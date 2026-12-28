@@ -2542,6 +2542,11 @@ Vector3 Humanoid::GetBestPossibleTouch(const Vector3 &desiredTouch, e_FunctionTy
   // difficult balls may go into a more random orientation, or, if the anim has a default outgoing direction, it may converge towards that (since it is the easiest direction for that anim)
   radian randomRotation = 0.0f;
   randomRotation = distanceFactor * 0.15f + heightFactor * 0.15f + ballMovementFactor * 0.3f + difficultyFactor * 0.5f;
+  // Jogador controlado na tela: a animacao nao decide o passe. Sem isso a bola saia ate 90 graus longe do pedido.
+  if (CastPlayer()->GetExternalController()) {
+    randomRotation *= 0.12f;
+    difficultyFactor *= 0.4f;
+  }
   if (Verbose()) printf("randomrotation base: %f\n", randomRotation);
   Vector3 animBallDirection = GetVectorFromString(currentAnim->anim->GetVariable("balldirection")).GetRotated2D(startAngle + currentAnim->rotationSmuggleOffset);
   if (animBallDirection.GetLength() > 0.01f) {

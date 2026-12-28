@@ -1167,6 +1167,8 @@ void AI_GetPass(Player *player, e_FunctionType passType, const Vector3 &inputDir
     }
   }
 
+  if (autoDirectionBias == 0.0f && autoPowerBias == 0.0f) fullAutoDirection = false; // passe no espaco pedido pelo risco
+
   float adaptedAutoDirectionBias = autoDirectionBias;
   float adaptedAutoPowerBias = autoPowerBias;
 

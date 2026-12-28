@@ -960,14 +960,17 @@ bool Match::PontoDaTela(float x, float y, Vector3 &ponto, bool &noGol) {
     }
   }
 
-  if (dir.coords[2] > -0.02f) { // apontou para a arquibancada: bola longa naquela direcao
+  bool longe = dir.coords[2] > -0.02f;
+  if (!longe) {
+    ponto = (de + dir * (-de.coords[2] / dir.coords[2])).Get2D();
+    longe = fabs(ponto.coords[0]) > pitchHalfW + 8.0f || fabs(ponto.coords[1]) > pitchHalfH + 8.0f;
+  }
+  if (longe) { // apontou para fora do campo ou para a arquibancada: bola longa naquela direcao
     ponto = ball->Predict(0).Get2D() + dir.Get2D().GetNormalized(Vector3(teams[1]->GetSide(), 0, 0)) * 30.0f;
     ponto.coords[0] = clamp(ponto.coords[0], -pitchHalfW, pitchHalfW);
     ponto.coords[1] = clamp(ponto.coords[1], -pitchHalfH, pitchHalfH);
     return true;
   }
-  ponto = (de + dir * (-de.coords[2] / dir.coords[2])).Get2D();
-  if (fabs(ponto.coords[0]) > pitchHalfW + 8.0f || fabs(ponto.coords[1]) > pitchHalfH + 12.0f) return false;
   ponto.coords[0] = clamp(ponto.coords[0], -pitchHalfW, pitchHalfW);
   ponto.coords[1] = clamp(ponto.coords[1], -pitchHalfH, pitchHalfH);
   return true;

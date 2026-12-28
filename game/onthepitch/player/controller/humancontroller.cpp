@@ -483,7 +483,11 @@ void HumanController::Process() {
       bool noGol = false;
       if ((cobrando || jogando) && match->PontoDaTela(g.x, g.y, alvo, noGol)) {
         mira = true;
-        miraNoGol = noGol && (g.chute || (alvo - player->GetPosition()).Get2D().GetLength() < 45.0f);
+        miraNoGol = noGol && (g.chute || (alvo - player->GetPosition()).Get2D().GetLength() < 60.0f);
+        if (miraNoGol && !g.chute) { // risco solto: fica dentro das traves (o alvo de falta pode errar de proposito)
+          alvo.coords[1] = clamp(alvo.coords[1], -goalHalfWidth * 0.92f, goalHalfWidth * 0.92f);
+          alvo.coords[2] = clamp(alvo.coords[2], 0.25f, goalHeight * 0.85f);
+        }
         miraAlvo = alvo;
         miraForca = g.forca;
         miraCurva = cobrando && team->GetController()->GetSetPieceType() == e_SetPiece_Penalty ? 0.0f : g.curva; // penalti vai reto
