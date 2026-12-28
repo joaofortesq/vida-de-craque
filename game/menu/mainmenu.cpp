@@ -625,12 +625,6 @@ bool MainMenuPage::GoImportDB() {
     */
 
     // public beta 2
-    if (club.name.compare("PSV") == 0) addClub = true;
-    if (club.name.compare("Ajax") == 0) addClub = true;
-    if (club.name.compare("R. Madrid") == 0) addClub = true;
-    if (club.name.compare("Barcelona") == 0) addClub = true;
-    if (club.name.compare("Arsenal") == 0) addClub = true;
-    if (club.name.compare("Man Utd") == 0) addClub = true;
 
     //printf("club: %s, rep: %i\n", club.name.c_str(), club.reputation);
 
