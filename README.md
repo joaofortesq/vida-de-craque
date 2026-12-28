@@ -27,7 +27,7 @@ Este projeto não foi feito do zero. A base é:
 
 ## Compilar
 
-Android (JDK 17, SDK 34, NDK 25.1.8937393, CMake 3.22.1):
+Android (JDK 17, SDK 34, NDK 27.2.12479018, CMake 3.22.1):
 
     git clone --recurse-submodules https://github.com/joaofortesq/vida-de-craque
     cd vida-de-craque/platform/android
