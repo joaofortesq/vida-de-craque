@@ -1047,7 +1047,7 @@ void Match::UpdateIngameCamera() {
     } else {
       // Free Play: 3rd-person follow cam tracking the active user-controlled player
       Player *activePlayer = GetDesignatedPossessionPlayer();
-      if (!activePlayer) activePlayer = teams[0]->GetDesignatedTeamPossessionPlayer();
+      if (!activePlayer || activePlayer->GetTeamID() != 0) activePlayer = teams[0]->GetDesignatedTeamPossessionPlayer(); // nunca atras do goleiro adversario
       Vector3 playerPos = activePlayer ? activePlayer->GetPosition() : currentBallPos;
 
       Vector3 toGoal = (goalTarget - playerPos).GetNormalized(Vector3(oppSide, 0, 0));
@@ -1057,6 +1057,8 @@ void Match::UpdateIngameCamera() {
       Vector3 lookDir = (toGoal * 0.70f + facingDir * 0.30f).GetNormalized(toGoal);
 
       Vector3 camPosDesired = playerPos - lookDir * 8.5f + Vector3(0, 0, 3.2f);
+      camPosDesired.coords[0] = clamp(camPosDesired.coords[0], -pitchHalfW - 3.0f, pitchHalfW + 3.0f);
+      camPosDesired.coords[1] = clamp(camPosDesired.coords[1], -pitchHalfH - 3.0f, pitchHalfH + 3.0f);
 
       // Smooth tracking towards player position
       cameraNodePosition = cameraNodePosition * 0.85f + camPosDesired * 0.15f;
