@@ -240,6 +240,13 @@ class Match {
     blunted::TrainingManager* GetTrainingManager() { return trainingManager; }
     Vector3 GetCamera2DForward() const { return camera2DForward; }
 
+    int atrasoGoleiro_ms = 0;
+    unsigned long chuteMirado_ms = 0; // ultimo chute com alvo escolhido pelo jogador
+    bool MiraAtiva() const { return miraAtiva; }  // falta perto do gol ou penalti a nosso favor, esperando a cobranca
+    bool CameraAtras() const;                     // camera atras do jogador (treino ou cobranca)
+    bool NaTela(const Vector3 &ponto, float &x, float &y);              // mundo -> tela, 0 .. 1
+    bool PontoDaTela(float x, float y, Vector3 &ponto, bool &noGol);    // tela -> mundo
+
     float GetMatchDurationFactor() const { return matchDurationFactor; }
     float GetMatchDifficulty() const { return matchDifficulty; }
 
@@ -370,6 +377,8 @@ class Match {
     Quaternion cameraNodeOrientation;
     Vector3 cameraNodePosition;
     Vector3 camera2DForward;
+    volatile bool miraAtiva = false;
+    unsigned long camCobrancaAte_ms = 0;
     float cameraFOV;
     float cameraNearCap;
     float cameraFarCap;

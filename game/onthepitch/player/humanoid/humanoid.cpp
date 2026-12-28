@@ -484,6 +484,7 @@ void Humanoid::Process() {
         Player *targetPlayer = currentAnim->originatingCommand.touchInfo.targetPlayer;
         Vector3 inputDirection = currentAnim->originatingCommand.touchInfo.inputDirection;
         if (CastPlayer()->GetExternalController()) inputDirection = CastPlayer()->GetExternalController()->GetDirection();
+        if (currentAnim->originatingCommand.touchInfo.mira) inputDirection = currentAnim->originatingCommand.touchInfo.inputDirection;
 
 
         // refine/change target, if new target is close enough to old target
@@ -590,8 +591,14 @@ void Humanoid::Process() {
         touchVec = touchVec * (1.0f - bumpyRideBias) + currentBallVec * bumpyRideBias;
         if (player->GetDebug() && bumpyRideBias > 0.01f) printf("bumpyridebias (shot): %f\n", bumpyRideBias);
 
+        if (currentAnim->originatingCommand.touchInfo.mira) {
+          const TouchInfo &toque = currentAnim->originatingCommand.touchInfo;
+          touchVec = GetAimedShotVector(match, CastPlayer(), toque.miraAlvo, toque.miraForca, toque.miraCurva, match->IsInSetPiece() || match->CameraAtras());
+          match->GetBall()->Touch(touchVec);
+        } else {
         match->GetBall()->Touch(touchVec);
         match->GetBall()->SetRotation(xRot, yRot, zRot, 0.7f * (1.0f - bumpyRideBias));
+        }
 #ifndef GPFB_HEADLESS
         match->GetBall()->TriggerBallTouchSound(pow(NormalizedClamp(touchVec.GetLength(), 4.0f, 40.0f), 0.7f));
 #endif

@@ -15,6 +15,7 @@ bool Match::IsTrainingMode() const {
 
 #include "gametask.hpp"
 #include "menu/menutask.hpp"
+#include "systems/graphics/graphics_system.hpp"
 #include "hid/ihidevice.hpp"
 #include "hid/gamepad.hpp"
 #include "framework/scheduler.hpp"
@@ -910,13 +911,62 @@ void Match::SetCameraParams(float zoom, float height, float fov, float angleFact
   cameraUserAngleFactor = angleFactor;
 }
 
+bool Match::CameraAtras() const {
+  return (trainingManager && trainingManager->IsPlayerCamActive()) || camCobrancaAte_ms > actualTime_ms;
+}
+
+bool Match::NaTela(const Vector3 &ponto, float &x, float &y) {
+  Vector3 tela = GetContext()->graphicsSystem->GetContextSize();
+  float f = 1.0f / tan(camera->GetFOV() * pi / 360.0f);
+  Vector3 rel = (ponto - camera->GetDerivedPosition());
+  rel.Rotate(camera->GetDerivedRotation().GetInverse());
+  if (rel.coords[2] > -0.1f) return false; // atras da camera
+  x = (rel.coords[0] * f / (tela.coords[0] / tela.coords[1])) / -rel.coords[2] * 0.5f + 0.5f;
+  y = 0.5f - (rel.coords[1] * f) / -rel.coords[2] * 0.5f;
+  return true;
+}
+
+bool Match::PontoDaTela(float x, float y, Vector3 &ponto, bool &noGol) {
+  Vector3 tela = GetContext()->graphicsSystem->GetContextSize();
+  float t = tan(camera->GetFOV() * pi / 360.0f);
+  Vector3 dir((x * 2.0f - 1.0f) * t * (tela.coords[0] / tela.coords[1]), (1.0f - y * 2.0f) * t, -1.0f);
+  dir.Rotate(camera->GetDerivedRotation());
+  Vector3 de = camera->GetDerivedPosition();
+  noGol = false;
+
+  // cruza o plano do gol adversario?
+  float golX = teams[1]->GetSide() * pitchHalfW;
+  if (fabs(dir.coords[0]) > 0.0001f) {
+    float k = (golX - de.coords[0]) / dir.coords[0];
+    Vector3 p = de + dir * k;
+    if (k > 0 && fabs(p.coords[1]) < goalHalfWidth + 1.2f && p.coords[2] > -0.6f && p.coords[2] < goalHeight + 0.8f) {
+      ponto = Vector3(golX, p.coords[1], std::max(p.coords[2], 0.25f));
+      noGol = true;
+      return true;
+    }
+  }
+  if (dir.coords[2] > -0.0001f) return false; // ceu
+  ponto = (de + dir * (-de.coords[2] / dir.coords[2])).Get2D();
+  if (fabs(ponto.coords[0]) > pitchHalfW + 8.0f || fabs(ponto.coords[1]) > pitchHalfH + 12.0f) return false;
+  ponto.coords[0] = clamp(ponto.coords[0], -pitchHalfW, pitchHalfW);
+  ponto.coords[1] = clamp(ponto.coords[1], -pitchHalfH, pitchHalfH);
+  return true;
+}
+
 void Match::UpdateIngameCamera() {
-  if (trainingManager && trainingManager->IsPlayerCamActive()) {
+  // cobranca nossa perto do gol: camera atras da bola e alvo na tela
+  const RefereeBuffer &apito = referee->GetBuffer();
+  miraAtiva = apito.active && inSetPiece && apito.teamID == 0 &&
+              (apito.desiredSetPiece == e_SetPiece_Penalty ||
+               (apito.desiredSetPiece == e_SetPiece_FreeKick && (Vector3(teams[1]->GetSide() * pitchHalfW, 0, 0) - apito.restartPos).GetLength() < 36.0f));
+  if (miraAtiva) camCobrancaAte_ms = actualTime_ms + 1800;
+
+  if (CameraAtras()) {
     float oppSide = teams[1]->GetSide();
     Vector3 goalTarget(oppSide * pitchHalfW, 0.0f, 1.0f);
     Vector3 currentBallPos = ball->Predict(0);
 
-    blunted::e_TrainingType drill = trainingManager->GetDrill();
+    blunted::e_TrainingType drill = camCobrancaAte_ms > actualTime_ms || !trainingManager ? blunted::e_TrainingType_FreeKick : trainingManager->GetDrill();
 
     if (drill == blunted::e_TrainingType_FreeKick || drill == blunted::e_TrainingType_Penalty) {
       // Behind-the-kicker set-piece view (focused on wall & goal)
@@ -1185,7 +1235,7 @@ void Match::Process() {
     MentalImage *mentalImage = new MentalImage(this);
     mentalImage->TakeSnapshot();
     mentalImages.insert(mentalImages.begin(), mentalImage);
-    if (mentalImages.size() > 30) {
+    if (mentalImages.size() > 60) {
       MentalImage *mentalImageToDelete = mentalImages.back();
       mentalImages.pop_back();
       delete mentalImageToDelete;

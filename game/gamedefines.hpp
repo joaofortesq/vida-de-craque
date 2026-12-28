@@ -48,13 +48,13 @@ const float _default_QuantizedDirectionBias = 0.0f;
 const float _default_AgilityFactor = 0.5f;
 const float _default_AccelerationFactor = 0.5f;
 
-const float _default_ShortPass_AutoDirection = 0.4f;
-const float _default_ShortPass_AutoPower = 0.7f;
-const float _default_ThroughPass_AutoDirection = 0.2f;
-const float _default_ThroughPass_AutoPower = 0.7f;
-const float _default_HighPass_AutoDirection = 0.2f;
-const float _default_HighPass_AutoPower = 0.5f;
-const float _default_Shot_AutoDirection = 0.2f;
+const float _default_ShortPass_AutoDirection = 0.95f;
+const float _default_ShortPass_AutoPower = 0.95f;
+const float _default_ThroughPass_AutoDirection = 0.85f;
+const float _default_ThroughPass_AutoPower = 0.9f;
+const float _default_HighPass_AutoDirection = 0.8f;
+const float _default_HighPass_AutoPower = 0.85f;
+const float _default_Shot_AutoDirection = 0.7f;
 
 const float distanceToVelocityMultiplier = 2.6f; // for example: when we need to travel 4 meters, we need to go at velo 4 * distanceToVelocityMultiplier
 
@@ -160,6 +160,9 @@ struct TouchInfo {
     targetPlayer = 0;
     forcedTargetPlayer = 0;
     desiredPower = 0;
+    mira = false;
+    miraForca = 0;
+    miraCurva = 0;
   }
 
   Vector3         inputDirection;
@@ -172,6 +175,12 @@ struct TouchInfo {
   float           desiredPower;
   Player          *targetPlayer; // null == do not use
   Player          *forcedTargetPlayer; // null == do not use
+
+  // toque na tela: ponto exato escolhido riscando ou com o alvo de falta
+  bool            mira;
+  Vector3         miraAlvo;
+  float           miraForca; // 0 .. 1
+  float           miraCurva; // -1 .. 1
 
 };
 

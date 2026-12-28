@@ -4,6 +4,8 @@
 
 #include "humancontroller.hpp"
 
+#include <mutex>
+
 #include "../../AIsupport/AIfunctions.hpp"
 
 #ifdef __ANDROID__
@@ -23,6 +25,15 @@
 #include "../../team.hpp"
 #include "../player.hpp"
 #include "training/training_manager.hpp"
+
+// Gestos da tela (risco e cobranca com alvo): a interface grava, o jogo consome no proximo passo
+static struct { bool novo; float x, y, forca, curva; bool chute; } gestoTela = {};
+static std::mutex gestoMutex;
+
+void GestoTela(float x, float y, float forca, float curva, bool chute) {
+  std::lock_guard<std::mutex> l(gestoMutex);
+  gestoTela = { true, x, y, clamp(forca, 0.0f, 1.0f), clamp(curva, -1.0f, 1.0f), chute };
+}
 
 HumanController::HumanController(Match *match, IHIDevice *hid) : PlayerController(match), hid(hid) {
   Reset();
@@ -137,6 +148,45 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
         command.touchInfo.forcedTargetPlayer = AI_GetClosestPlayer(team, desiredTargetPosition, false, CastPlayer());
 
         AI_GetPass(CastPlayer(), command.desiredFunctionType, command.touchInfo.inputDirection, command.touchInfo.inputPower, command.touchInfo.autoDirectionBias, command.touchInfo.autoPowerBias, command.touchInfo.desiredDirection, command.touchInfo.desiredPower, command.touchInfo.targetPlayer, command.touchInfo.forcedTargetPlayer);
+
+        commandQueue.push_back(command);
+
+
+      } else if (mira) {
+
+        // risco ou alvo: a direcao vem do ponto tocado, nao do direcional
+        Vector3 rel = (miraAlvo - CastPlayer()->GetPosition()).Get2D();
+        PlayerCommand command;
+        command.useDesiredMovement = false;
+        command.useDesiredLookAt = false;
+        command.touchInfo.mira = true;
+        command.touchInfo.miraAlvo = miraAlvo;
+        command.touchInfo.miraForca = miraForca;
+        command.touchInfo.miraCurva = miraCurva;
+        command.touchInfo.inputDirection = rel.GetNormalized(CastPlayer()->GetDirectionVec());
+
+        if (miraNoGol) {
+          command.desiredFunctionType = e_FunctionType_Shot;
+          command.desiredVelocityFloat = inputVelocityFloat;
+          command.touchInfo.autoDirectionBias = 1.0f;
+          command.touchInfo.desiredDirection = command.touchInfo.inputDirection;
+          command.touchInfo.desiredPower = miraForca;
+        } else {
+          // companheiro perto de onde o risco terminou; se nao houver, passe no espaco
+          std::vector<Player*> todos;
+          team->GetActivePlayers(todos);
+          float melhor = clamp(rel.GetLength() * 0.3f, 6.0f, 10.0f);
+          for (unsigned int i = 0; i < todos.size(); i++) {
+            if (todos.at(i) == CastPlayer()) continue;
+            float d = (todos.at(i)->GetPosition() + todos.at(i)->GetMovement() * 0.4f - miraAlvo).Get2D().GetLength();
+            if (d < melhor) { melhor = d; command.touchInfo.forcedTargetPlayer = todos.at(i); }
+          }
+          command.desiredFunctionType = rel.GetLength() > 32.0f ? e_FunctionType_HighPass : e_FunctionType_ShortPass;
+          command.touchInfo.inputPower = clamp(rel.GetLength() / 60.0f, 0.05f, 1.0f);
+          command.touchInfo.autoDirectionBias = command.touchInfo.forcedTargetPlayer ? 1.0f : 0.0f;
+          command.touchInfo.autoPowerBias = command.touchInfo.autoDirectionBias;
+          AI_GetPass(CastPlayer(), command.desiredFunctionType, command.touchInfo.inputDirection, command.touchInfo.inputPower, command.touchInfo.autoDirectionBias, command.touchInfo.autoPowerBias, command.touchInfo.desiredDirection, command.touchInfo.desiredPower, command.touchInfo.targetPlayer, command.touchInfo.forcedTargetPlayer);
+        }
 
         commandQueue.push_back(command);
 
@@ -418,6 +468,34 @@ void HumanController::Process() {
 
   _CalculateSituation();
 
+  // gesto na tela?
+
+  if (actionMode != 2) mira = false;
+  {
+    std::unique_lock<std::mutex> l(gestoMutex);
+    if (gestoTela.novo) {
+      auto g = gestoTela;
+      gestoTela.novo = false;
+      l.unlock();
+      bool cobrando = match->IsInSetPiece() && team->GetController()->GetPieceTaker() == player;
+      bool jogando = !match->IsInSetPiece() && (match->GetDesignatedPossessionPlayer() == player || team->HasPossession());
+      Vector3 alvo;
+      bool noGol = false;
+      if ((cobrando || jogando) && match->PontoDaTela(g.x, g.y, alvo, noGol)) {
+        mira = true;
+        miraNoGol = noGol && (g.chute || (alvo - player->GetPosition()).Get2D().GetLength() < 45.0f);
+        miraAlvo = alvo;
+        miraForca = g.forca;
+        miraCurva = cobrando && team->GetController()->GetSetPieceType() == e_SetPiece_Penalty ? 0.0f : g.curva; // penalti vai reto
+        actionMode = 2;
+        actionButton = miraNoGol ? e_ButtonFunction_Shot : e_ButtonFunction_ShortPass;
+        gauge_ms = 100;
+        actionBufferTime_ms = 0;
+      }
+    }
+  }
+
+
   // action?
 
   if (actionMode == 0 && (!match->IsInSetPiece() || team->GetController()->GetPieceTaker() == player)) {
@@ -527,7 +605,7 @@ void HumanController::Process() {
 }
 
 Vector3 HumanController::_TransformInputDirection(const Vector3 &inputDir) const {
-  if (match && match->GetTrainingManager() && match->GetTrainingManager()->IsPlayerCamActive()) {
+  if (match && match->CameraAtras()) {
     Vector3 camFwd = match->GetCamera2DForward();
     if (camFwd.GetLength() > 0.01f) {
       camFwd.Normalize();
@@ -562,6 +640,7 @@ int HumanController::GetReactionTime_ms() {
 void HumanController::Reset() {
   actionMode = 0;
   gauge_ms = 0;
+  mira = false;
   actionButton = e_ButtonFunction_ShortPass;
   actionBufferTime_ms = 0;
 

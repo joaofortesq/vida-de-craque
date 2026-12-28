@@ -179,6 +179,26 @@ extern "C" JNIEXPORT void JNICALL Java_org_libsdl_app_SDLActivity_stopReplay(JNI
     }
 }
 
+void GestoTela(float x, float y, float forca, float curva, bool chute); // humancontroller.cpp
+
+extern "C" JNIEXPORT void JNICALL Java_org_libsdl_app_SDLActivity_gesto(JNIEnv* env, jclass cls, jfloat x, jfloat y, jfloat forca, jfloat curva, jboolean chute) {
+    GestoTela(x, y, forca, curva, chute == JNI_TRUE);
+}
+
+// [ativa, esquerda, topo, direita, base] do gol na tela, 0 a 1; null fora de cobranca
+extern "C" JNIEXPORT jfloatArray JNICALL Java_org_libsdl_app_SDLActivity_getMira(JNIEnv* env, jclass cls) {
+    boost::shared_ptr<GameTask> gTask = GetGameTask();
+    Match* match = gTask ? gTask->GetMatch() : 0;
+    if (!match || !match->MiraAtiva()) return nullptr;
+    float x1, y1, x2, y2;
+    float golX = match->GetTeam(1)->GetSide() * pitchHalfW;
+    if (!match->NaTela(Vector3(golX, -goalHalfWidth, goalHeight), x1, y1) || !match->NaTela(Vector3(golX, goalHalfWidth, 0), x2, y2)) return nullptr;
+    jfloat v[4] = { std::min(x1, x2), std::min(y1, y2), std::max(x1, x2), std::max(y1, y2) };
+    jfloatArray r = env->NewFloatArray(4);
+    if (r) env->SetFloatArrayRegion(r, 0, 4, v);
+    return r;
+}
+
 extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_getEtapa(JNIEnv* env, jclass cls) {
     return env->NewStringUTF(blunted::g_etapa);
 }

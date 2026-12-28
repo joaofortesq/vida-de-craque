@@ -18,14 +18,18 @@ adb shell am start -n $P/org.libsdl.app.ui.SplashActivity; sleep 12; foto 00_men
 falhas=0
 rodada() { # nome, args
   n=$1; shift; adb logcat -c; abre "$@"
-  sleep 5; foto "${n}_05"; sleep 20; foto "${n}_25"
-  # botoes de verdade: passe (saida), direcional para a direita com corrida, chute
+  sleep 25; foto "${n}_1"
   set -- $(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tr x ' '); L=$2; A=$1; [ "$L" -lt "$A" ] && { L=$1; A=$2; }
-  passe="$((L*82/100)) $((A*89/100))"; chute="$((L*92/100)) $((A*62/100))"
-  adb shell "input swipe $passe $passe 1500"; sleep 8; foto "${n}_35_saida"
-  adb shell "input swipe $((L*16/100)) $((A*72/100)) $((L*24/100)) $((A*72/100)) 12000" & sleep 7; foto "${n}_42_andando"; wait $!
-  adb shell "input swipe $chute $chute 2500"; sleep 4; foto "${n}_55_chute"; sleep 25; foto "${n}_80"
-  adb shell input tap $((L*96/100)) $((A*8/100)); sleep 5; foto "${n}_85_pausa"
+  toca() { adb shell "input swipe $((L*$1/1000)) $((A*$2/1000)) $((L*$3/1000)) $((A*$4/1000)) $5"; }
+  case $n in
+    falta|penalti) toca 500 600 640 520 700; sleep 2; foto "${n}_2_mira"
+      toca 920 620 920 620 1500 & sleep 1.1; foto "${n}_3_forca"; wait $!; sleep 5; foto "${n}_4_chute"; sleep 15; foto "${n}_5" ;;
+    treino) toca 600 700 500 330 350; sleep 1; foto "${n}_2_risco"; sleep 6; foto "${n}_3" ;;
+    partida) toca 820 890 820 890 1200; sleep 6; foto "${n}_2_saida"; toca 600 600 480 300 300; sleep 4; foto "${n}_3_risco"
+      toca 160 720 240 720 6000; foto "${n}_4"
+      # sair pela pausa: nao pode derrubar o app
+      toca 945 80 945 80 60; sleep 4; foto "${n}_5_pausa" ;;
+  esac
   adb logcat -d > "saida/$n.txt"
   if grep -q "Done creating match" "saida/$n.txt" && adb shell pidof $P:jogo > /dev/null; then echo "$n: carregou e segue rodando"; else echo "$n: FALHOU"; falhas=1; adb shell "su 0 debuggerd -b \$(pidof $P:jogo)" > "saida/${n}_pilha.txt" 2>&1; fi
   grep -oE "FPS: [0-9.]+" "saida/$n.txt" | tail -1
@@ -34,6 +38,8 @@ rodada() { # nome, args
   adb shell am force-stop $P; sleep 3
 }
 rodada treino --ez isTrainingMode true --es trainingType 1
+rodada falta --ez isTrainingMode true --es trainingType 2
+rodada penalti --ez isTrainingMode true --es trainingType 4
 rodada partida --es matchDifficulty 0.5 --es matchDuration 0
 adb logcat -d -b crash > saida/quedas.txt
 exit $falhas

@@ -515,6 +515,13 @@ int main(int argc, const char** argv) {
 
   // exit
 
+#ifdef __ANDROID__
+  // O processo do jogo termina logo depois (SDLActivity.onDestroy). O desmonte original liberava a
+  // mesma fonte duas vezes e derrubava o app ao sair da partida.
+  LogClose();
+  return 0;
+#endif
+
   if (SuperDebug()) scene2D->DeleteObject(debugImage);
   if (GetDebugMode() == e_DebugMode_AI) scene2D->DeleteObject(debugOverlay);
 

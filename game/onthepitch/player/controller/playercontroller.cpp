@@ -65,6 +65,9 @@ Player *PlayerController::CastPlayer() { return static_cast<Player*>(player); }
 int PlayerController::GetReactionTime_ms() {
   int reactionTime_ms = IController::GetReactionTime_ms();
   if (team->GetHumanGamerCount() == 0) reactionTime_ms += (1.0f - GetMatch()->GetMatchDifficulty()) * 100;
+  // goleiro contra chute mirado: sem isso ele le a trajetoria inteira na hora e pega quase tudo
+  if (CastPlayer()->GetFormationEntry().role == e_PlayerRole_GK && match->chuteMirado_ms > 0 && match->GetActualTime_ms() - match->chuteMirado_ms < 1500)
+    reactionTime_ms += match->atrasoGoleiro_ms;
   return reactionTime_ms;
 }
 

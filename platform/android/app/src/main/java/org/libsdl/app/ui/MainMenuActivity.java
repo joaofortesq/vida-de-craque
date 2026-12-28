@@ -172,7 +172,7 @@ public class MainMenuActivity extends Activity {
 
         // ── Version text bottom-right ──
         TextView versionText = new TextView(this);
-        versionText.setText("Partida e treino  •  teste 2");
+        versionText.setText("Partida e treino  •  teste 3");
         versionText.setTextColor(BlurzTheme.TEXT_DIM);
         versionText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         versionText.setTypeface(BlurzTheme.FONT_REGULAR);

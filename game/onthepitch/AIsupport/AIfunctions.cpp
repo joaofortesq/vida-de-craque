@@ -1130,6 +1130,31 @@ void AI_GetAutoPass(e_FunctionType passType, const Vector3 &vector, Vector3 &res
       powerFactor;
 }
 
+// Nota de um companheiro como alvo do passe pelo toque: quanto menor, melhor.
+// Conta principalmente o angulo do dedo; depois a distancia pedida pelo tempo do toque,
+// adversario no caminho da bola e goleiro.
+static float RatePassTouch(Player *player, Player *mate, const Vector3 &from, const Vector3 &to, const Vector3 &inputDirection, float inputPower) {
+  Vector3 rel = to - from;
+  float distance = rel.GetLength();
+  float rating = fabs(rel.GetNormalized(0).GetAngle2D(inputDirection)) / pi * 2.2f;
+  float wanted = 12.0f + NormalizedClamp(inputPower, 0.3f, 1.0f) * 33.0f; // toque curto: perto; segurar: longe
+  rating += fabs(distance - wanted) / 70.0f * 0.6f;
+  if (distance < 4.0f) rating += 0.3f;
+  if (mate->GetFormationEntry().role == e_PlayerRole_GK) rating += 0.15f;
+
+  std::vector<Player*> opponents;
+  player->GetTeam()->GetMatch()->GetTeam(abs(player->GetTeamID() - 1))->GetActivePlayers(opponents);
+  Vector3 dir = rel.GetNormalized(0);
+  for (unsigned int i = 0; i < opponents.size(); i++) {
+    Vector3 o = opponents.at(i)->GetPosition() - from;
+    float along = o.GetDotProduct(dir);
+    if (along < 1.5f || along > distance) continue;
+    float side = (o - dir * along).GetLength();
+    if (side < 1.8f) rating += 0.12f * (1.0f - side / 1.8f);
+  }
+  return rating;
+}
+
 void AI_GetPass(Player *player, e_FunctionType passType, const Vector3 &inputDirection, float inputPower, float autoDirectionBias, float autoPowerBias, Vector3 &resultingDirection, float &resultingPower, Player *&targetPlayer, Player *forcedTargetPlayer) {
 
   // cheat for digital input
@@ -1208,8 +1233,10 @@ void AI_GetPass(Player *player, e_FunctionType passType, const Vector3 &inputDir
             0.8f;  // pow() this so small differences matter more - from some
                    // point on, it just doesn't really matter that much anymore
         float angleRating = fabs((targetPos - playerPos).GetNormalized(0).GetAngle2D(inputDirection) / (1.0f * pi)) * 1.0f;
-        if (distanceRating + angleRating < bestRating) {
-          bestRating = distanceRating + angleRating;
+        float rating = distanceRating + angleRating;
+        if (player->GetExternalController()) rating = RatePassTouch(player, players.at(i), playerPos, targetPos, inputDirection, inputPower);
+        if (rating < bestRating) {
+          bestRating = rating;
           bestTargetPlayer = players.at(i);
           autoTarget = targetPos;
         }
@@ -1259,7 +1286,14 @@ void AI_GetPass(Player *player, e_FunctionType passType, const Vector3 &inputDir
       adaptedAutoPowerBias *= distanceFactor;
       adaptedAutoPowerBias = clamp(adaptedAutoPowerBias * (1.0 + proximityBonus), 0.0f, 1.0f);
     }
-    //printf("adaptedAutoPowerBias: %f\n", adaptedAutoPowerBias);
+    // Toque na tela: a ajuda depende so do angulo entre o dedo e o companheiro escolhido.
+    // Perto da mira, vai nele; apontando para o vazio, respeita o dedo.
+    if (player->GetExternalController() && bestTargetPlayer != player) {
+      float graus = fabs(autoTargetRel.GetNormalized(0).GetAngle2D(inputDirection)) * 180.0f / pi;
+      float ajuda = 1.0f - NormalizedClamp(graus, 35.0f, 75.0f);
+      adaptedAutoDirectionBias = fullAutoDirection ? 1.0f : autoDirectionBias * ajuda;
+      adaptedAutoPowerBias = autoPowerBias * ajuda;
+    }
   }
 
   Vector3 offset;

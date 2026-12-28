@@ -450,7 +450,7 @@ void Team::Process() {
             targetPlayer = GetBestPossessionPlayer();
           } else {
             Vector3 switchDir = humanGamers.at(i)->GetHIDevice()->GetDirection();
-            if (match && match->GetTrainingManager() && match->GetTrainingManager()->IsPlayerCamActive()) {
+            if (match && match->CameraAtras()) {
               Vector3 camFwd = match->GetCamera2DForward();
               if (camFwd.GetLength() > 0.01f) {
                 camFwd.Normalize();

@@ -1181,6 +1181,8 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
     public static native void nativeSetenv(String name, String value);
     public static native float getFps();
     public static native String getEtapa();
+    public static native void gesto(float x, float y, float forca, float curva, boolean chute);
+    public static native float[] getMira();
     private org.libsdl.app.ui.TelaCarregando mCarregando;
     public static native void onNativeOrientationChanged(int orientation);
     public static native void nativeAddTouch(int touchId, String name);

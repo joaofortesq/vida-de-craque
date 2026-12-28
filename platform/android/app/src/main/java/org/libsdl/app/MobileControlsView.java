@@ -183,6 +183,122 @@ public class MobileControlsView extends View {
     private long lastJoyLogTime = 0;
 
     // Action Buttons
+    // ── Gestos: riscar para chutar ou passar; alvo e forca nas cobrancas ──
+    private int riscoId = -1;
+    private long riscoInicio = 0, riscoFim = 0;
+    private final ArrayList<float[]> risco = new ArrayList<>();
+    private boolean miraAtiva = false;
+    private float[] golTela;
+    private float miraU = 0.5f, miraV = 0.45f;  // posicao dentro do gol, 0 a 1
+    private float miraX, miraY, miraLX, miraLY; // miraX e miraY de 0 a 1
+    private int miraId = -1;
+    private long forcaInicio = 0;               // botao de passe ou chute apertado
+    private ActionButton forcaBotao;
+
+    private static boolean temForca(ActionButton b) { return !"CORRER".equals(b.labelOffense); }
+    private static boolean ehChute(ActionButton b) { return "CHUTE".equals(b.labelOffense); }
+    /** A bola sai por fora e volta para o lado mirado. */
+    private float efeitoCobranca() {
+        float meia = (golTela[2] - golTela[0]) / 2f;
+        return Math.max(-0.6f, Math.min(0.6f, (miraX - golTela[0] - meia) / meia * 0.75f));
+    }
+    private float forcaAtual() { return Math.min(1f, (System.currentTimeMillis() - forcaInicio) / (miraAtiva ? 1200f : 1000f)); }
+
+    private void atualizarMira() {
+        float[] m = null;
+        try { m = SDLActivity.getMira(); } catch (Throwable ignored) {}
+        if (m != null) golTela = m;
+        if (m != null && !miraAtiva) {
+            miraU = 0.5f;
+            miraV = 0.45f;
+        }
+        if (m != null) { // preso ao gol, que se mexe na tela enquanto a camera chega
+            miraX = m[0] + (m[2] - m[0]) * miraU;
+            miraY = m[1] + (m[3] - m[1]) * miraV;
+        }
+        miraAtiva = m != null;
+        if (!miraAtiva) miraId = -1;
+    }
+
+    private void moverMira(float x, float y) {
+        miraU = Math.max(-0.12f, Math.min(1.12f, miraU + (x - miraLX) / getWidth() * 0.6f / Math.max(0.05f, golTela[2] - golTela[0])));
+        miraV = Math.max(-0.2f, Math.min(1f, miraV + (y - miraLY) / getHeight() * 0.6f / Math.max(0.05f, golTela[3] - golTela[1])));
+        miraLX = x;
+        miraLY = y;
+    }
+
+    private void soltarRisco() {
+        riscoId = -1;
+        riscoFim = System.currentTimeMillis();
+        if (risco.size() < 2) { risco.clear(); return; }
+        float[] a = risco.get(0), b = risco.get(risco.size() - 1);
+        float dx = b[0] - a[0], dy = b[1] - a[1], comp = (float) Math.hypot(dx, dy), h = getHeight();
+        float seg = Math.max(0.04f, (riscoFim - riscoInicio) / 1000f);
+        if (comp < h * 0.10f || seg > 1.5f) { risco.clear(); return; }
+        float barriga = 0f; // maior desvio da linha reta, com sinal: vira efeito na bola
+        for (float[] p : risco) {
+            float d = (dx * (p[1] - a[1]) - dy * (p[0] - a[0])) / comp;
+            if (Math.abs(d) > Math.abs(barriga)) barriga = d;
+        }
+        float curva = Math.abs(barriga / comp) < 0.05f ? 0f : Math.max(-1f, Math.min(1f, barriga / comp / 0.25f));
+        float forca = Math.max(0.35f, Math.min(0.9f, 0.35f + (comp / h / seg - 1f) * 0.14f));
+        try { SDLActivity.gesto(b[0] / getWidth(), b[1] / h, forca, curva, false); } catch (Throwable ignored) {}
+    }
+
+    private void desenharGestos(Canvas canvas, int w, int h) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+
+        // rastro do risco
+        long passou = riscoId != -1 ? 0 : System.currentTimeMillis() - riscoFim;
+        if (risco.size() > 1 && passou < 450) {
+            Path t = new Path();
+            t.moveTo(risco.get(0)[0], risco.get(0)[1]);
+            for (float[] q : risco) t.lineTo(q[0], q[1]);
+            int alfa = (int) (230 * (1f - passou / 450f));
+            p.setColor(Color.argb(alfa, 255, 210, 31));
+            p.setStrokeWidth(h * 0.014f);
+            canvas.drawPath(t, p);
+            float[] f = risco.get(risco.size() - 1);
+            canvas.drawCircle(f[0], f[1], h * 0.03f, p);
+        }
+
+        // alvo da cobranca
+        if (miraAtiva && golTela != null) {
+            float cx = miraX * w, cy = miraY * h, r = h * 0.045f;
+            for (int i = 0; i < 2; i++) {
+                p.setColor(i == 0 ? Color.argb(170, 0, 0, 0) : Color.rgb(255, 210, 31));
+                p.setStrokeWidth(h * (i == 0 ? 0.014f : 0.007f));
+                canvas.drawCircle(cx, cy, r, p);
+                canvas.drawLine(cx - r * 1.5f, cy, cx - r * 0.45f, cy, p);
+                canvas.drawLine(cx + r * 0.45f, cy, cx + r * 1.5f, cy, p);
+                canvas.drawLine(cx, cy - r * 1.5f, cx, cy - r * 0.45f, p);
+                canvas.drawLine(cx, cy + r * 0.45f, cx, cy + r * 1.5f, p);
+            }
+            if (forcaBotao == null) {
+                textPaint.setTextAlign(Paint.Align.CENTER);
+                textPaint.setTypeface(Typeface.DEFAULT_BOLD);
+                textPaint.setColor(Color.WHITE);
+                textPaint.setTextSize(h * 0.042f);
+                canvas.drawText("Arraste para mirar. Segure CHUTE para dar força.", w * 0.5f, h * 0.93f, textPaint);
+            }
+        }
+
+        // barra de forca
+        if (forcaBotao != null && (isAttacking || miraAtiva)) {
+            float f = forcaAtual(), bw = w * 0.30f, bh = h * 0.034f, x = w * 0.5f - bw / 2f, y = h * 0.85f;
+            Paint c = new Paint(Paint.ANTI_ALIAS_FLAG);
+            c.setColor(Color.argb(190, 10, 14, 20));
+            canvas.drawRoundRect(new RectF(x - 6, y - 6, x + bw + 6, y + bh + 6), bh, bh, c);
+            c.setColor(f > 0.85f ? Color.rgb(255, 82, 82) : f > 0.6f ? Color.rgb(255, 210, 31) : Color.rgb(0, 230, 118));
+            canvas.drawRoundRect(new RectF(x, y, x + Math.max(bh, bw * f), y + bh), bh / 2f, bh / 2f, c);
+            c.setColor(Color.WHITE);
+            canvas.drawRect(x + bw * 0.85f - 1.5f, y - 3, x + bw * 0.85f + 1.5f, y + bh + 3, c); // daqui em diante a bola sobe
+        }
+    }
+
     private static class ActionButton {
         float cx, cy, radius;
         String labelOffense;
@@ -495,7 +611,7 @@ public class MobileControlsView extends View {
 
         // 3. THROUGH / PRESS (Gold Yellow outer ring)
         buttons.add(new ActionButton(throughX, throughY, normalRad,
-                "ENFIAR", "APERTAR", 3, 0, Color.parseColor("#FFD600")));
+                "ENFIAR", "PRESSÃO", 3, 0, Color.parseColor("#FFD600")));
 
         // 4. SHOOT / CLEAR (Orange outer ring)
         buttons.add(new ActionButton(shootX, shootY, normalRad,
@@ -608,6 +724,9 @@ public class MobileControlsView extends View {
             drawVirtualJoystick(canvas);
             drawActionButtons(canvas);
             drawTopRightHud(canvas);
+            atualizarMira();
+            desenharGestos(canvas, w, h);
+            postInvalidateDelayed(miraAtiva || forcaBotao != null || riscoId != -1 ? 16 : 50);
             drawCameraBanner(canvas, w, h);
             drawFps(canvas, w);
             if (!isTrainingModeActive() && "00:00".equals(matchTime)) {
@@ -1816,9 +1935,10 @@ public class MobileControlsView extends View {
 
         float rowsTop = sheetTop + headerH;
         float rowsH = sheetH - headerH;
-        float rowH = rowsH / 5f;
+        float rowH = rowsH / 6f;
 
         String[][] guides = {
+                { "Riscar na tela", "Até o gol chuta ali; até um companheiro passa. Risco curvo dá efeito" },
                 { "Direcional", "Anda em todas as direções e conduz a bola" },
                 { "Passe", "Toque rasteiro para o companheiro" },
                 { "Enfiar", "Bola no espaço, à frente dele" },
@@ -1826,7 +1946,7 @@ public class MobileControlsView extends View {
                 { "Correr", "Arranca na direção do movimento" }
         };
 
-        for (int r = 0; r < 5; r++) {
+        for (int r = 0; r < 6; r++) {
             float ry = rowsTop + r * rowH;
             if (r % 2 == 0) {
                 cardPaint.setColor(Color.parseColor("#EAF1F8"));
@@ -3444,7 +3564,20 @@ public class MobileControlsView extends View {
                 }
 
                 // Check Left Screen: Floating / Centered Virtual Joystick
-                if (x < getWidth() * 0.48f && joyPointerId == -1) {
+                ActionButton sobBotao = null;
+                for (ActionButton b : buttons) {
+                    float bx = x - b.cx, by = y - b.cy;
+                    if (bx * bx + by * by <= b.radius * b.radius * 1.7f) { sobBotao = b; break; }
+                }
+                if (miraAtiva && sobBotao == null) {
+                    if (miraId == -1) { miraId = pointerId; miraLX = x; miraLY = y; }
+                } else if (sobBotao == null && riscoId == -1 && !(x < getWidth() * 0.42f && y > getHeight() * 0.38f)) {
+                    // espaco livre da tela: comeca um risco
+                    riscoId = pointerId;
+                    riscoInicio = System.currentTimeMillis();
+                    risco.clear();
+                    risco.add(new float[] { x, y });
+                } else if (x < getWidth() * 0.48f && joyPointerId == -1) {
                     joyPointerId = pointerId;
                     float distToDefault = (float) Math.hypot(x - defaultJoyBaseX, y - defaultJoyBaseY);
                     if (distToDefault <= joyRadius * 1.3f) {
@@ -3467,9 +3600,11 @@ public class MobileControlsView extends View {
                     for (ActionButton btn : buttons) {
                         float dx = x - btn.cx;
                         float dy = y - btn.cy;
-                        if (dx * dx + dy * dy <= btn.radius * btn.radius * 2.8f && btn.pointerId == -1) {
+                        if (dx * dx + dy * dy <= btn.radius * btn.radius * 1.7f && btn.pointerId == -1) {
                             btn.pointerId = pointerId;
                             btn.isPressed = true;
+                            if (temForca(btn)) { forcaBotao = btn; forcaInicio = System.currentTimeMillis(); }
+                            if (miraAtiva && ehChute(btn)) break; // a cobranca sai ao soltar, no alvo
                             int keycode = isAttacking ? btn.keycodeOffense : btn.keycodeDefense;
                             Log.i("FOOTBALL_INPUT", "[TOUCH_BTN_DOWN] id=" + pointerId + " btn=" + (isAttacking ? btn.labelOffense : btn.labelDefense) + " code=" + keycode);
                             SDLActivity.setVirtualJoystickButton(keycode, true);
@@ -3484,6 +3619,11 @@ public class MobileControlsView extends View {
                     int pId = event.getPointerId(i);
                     if (pId == joyPointerId) {
                         updateJoystick(event.getX(i), event.getY(i));
+                    } else if (pId == riscoId) {
+                        for (int k = 0; k < event.getHistorySize(); k++) risco.add(new float[] { event.getHistoricalX(i, k), event.getHistoricalY(i, k) });
+                        risco.add(new float[] { event.getX(i), event.getY(i) });
+                    } else if (pId == miraId && golTela != null) {
+                        moverMira(event.getX(i), event.getY(i));
                     }
                 }
                 break;
@@ -3491,6 +3631,23 @@ public class MobileControlsView extends View {
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_POINTER_UP:
             case MotionEvent.ACTION_CANCEL:
+                if (pointerId == miraId) miraId = -1;
+                if (action == MotionEvent.ACTION_CANCEL) {
+                    riscoId = miraId = -1;
+                    risco.clear();
+                    forcaBotao = null;
+                } else {
+                    if (pointerId == riscoId) {
+                        risco.add(new float[] { event.getX(event.getActionIndex()), event.getY(event.getActionIndex()) });
+                        soltarRisco();
+                    }
+                    if (forcaBotao != null && forcaBotao.pointerId == pointerId) {
+                        if (miraAtiva && ehChute(forcaBotao)) {
+                            try { SDLActivity.gesto(miraX, miraY, forcaAtual(), efeitoCobranca(), true); } catch (Throwable ignored) {}
+                        }
+                        forcaBotao = null;
+                    }
+                }
                 if (action == MotionEvent.ACTION_CANCEL || (action == MotionEvent.ACTION_UP && event.getPointerCount() <= 1)) {
                     // All touches up or gesture canceled: fully reset
                     if (joyPointerId != -1) {

@@ -16,6 +16,8 @@
 // i do not offer support, so don't ask. to be used for inspiration :)
 
 #include "humanoid_utils.hpp"
+
+#include "../../ball.hpp"
 #include <cmath>
 
 #include "base/gamecontext.hpp"
@@ -533,4 +535,50 @@ Vector3 GetShotVector(Match *match, Player *player, const Vector3 &nextStartPos,
   //SetRedDebugPilon(match->GetBall()->Predict(0).Get2D() + touchVec.Get2D() * 0.4f);
 
   return shot;
+}
+
+// Chute com ponto escolhido na tela. Acha a velocidade inicial simulando a propria bola do jogo
+// (gravidade, ar, grama e efeito) e depois soma um erro humano que cresce com distancia e forca.
+Vector3 GetAimedShotVector(Match *match, Player *player, Vector3 alvo, float forca, float curva, bool parado) {
+  Ball *ball = match->GetBall();
+  Vector3 de = ball->Predict(0);
+  float distancia = (alvo - de).Get2D().GetLength();
+  float precisao = player->GetStat("technical_shot");
+
+  float excesso = std::max(forca - 0.85f, 0.0f) / 0.15f; // faixa vermelha da barra
+  float erro = (0.35f + distancia * 0.022f) * (1.35f - precisao) * (0.6f + forca * 0.8f) * (parado ? 1.0f : 1.35f);
+  alvo.coords[1] += (random(-1, 1) + random(-1, 1)) * erro * (1.0f + excesso);
+  alvo.coords[2] = std::max(alvo.coords[2] + (random(-1, 1) + random(-1, 1)) * erro * 0.5f + excesso * distancia * 0.05f, 0.15f);
+
+  float velocidade = (18.0f + 19.0f * forca) * (0.92f + 0.16f * player->GetStat("physical_shotpower"));
+  velocidade = std::max(velocidade, distancia * 0.62f);
+
+  // quanto mais no canto e mais forte, maior a chance de o goleiro sair atrasado
+  float canto = NormalizedClamp(fabs(alvo.coords[1]) / goalHalfWidth, 0.35f, 0.95f);
+  float chance = canto * (0.45f + 0.35f * forca) * (1.25f - 0.5f * match->GetMatchDifficulty());
+  match->chuteMirado_ms = match->GetActualTime_ms();
+  match->atrasoGoleiro_ms = random(0, 1) < chance ? 420 : 60;
+
+  float giro = curva * 170.0f;
+
+  Vector3 reto = (alvo - de).Get2D().GetNormalized(player->GetDirectionVec());
+  Vector3 lado(-reto.coords[1], reto.coords[0], 0);
+  float tempo = distancia / velocidade * 1.1f;
+  float desvio = 0.0f; // correcao lateral, em m/s
+  float sobe = (alvo.coords[2] - de.coords[2]) / tempo + 4.9f * tempo;
+  Vector3 v;
+  ball->SetRotation(0, 0, giro, 1.0f);
+  for (int i = 0; i < 10; i++) {
+    desvio = clamp(desvio, -velocidade * 0.45f, velocidade * 0.45f); // o efeito nao aumenta a forca do chute
+    v = reto * sqrt(velocidade * velocidade - desvio * desvio) + lado * desvio + Vector3(0, 0, sobe);
+    ball->SetMomentum(v);
+    int ms = 0;
+    Vector3 p;
+    do { ms += 10; p = ball->Predict(ms); } while (ms < 2900 && (p - de).Get2D().GetDotProduct(reto) < distancia);
+    if (ms >= 2900) { velocidade *= 1.2f; continue; }
+    float t = ms * 0.001f;
+    desvio += (alvo - p).Get2D().GetDotProduct(lado) / t * 0.9f;
+    sobe = clamp(sobe + (alvo.coords[2] - p.coords[2]) / t * 0.8f, 0.0f, 16.0f);
+  }
+  return v;
 }

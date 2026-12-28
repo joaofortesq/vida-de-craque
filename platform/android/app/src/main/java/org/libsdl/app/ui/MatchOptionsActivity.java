@@ -78,8 +78,8 @@ public class MatchOptionsActivity extends Activity {
         awayTeamId = getIntent().getIntExtra("awayTeamId", 8);
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        int savedDifficulty = prefs.getInt("match_difficulty", 50); // 0-100, maps to 0.0-1.0
-        int savedDuration = prefs.getInt("match_duration", 50);
+        int savedDifficulty = prefs.getInt("dificuldade", 25); // 0-100, maps to 0.0-1.0
+        int savedDuration = prefs.getInt("match_duration", 0);
 
         int dp8  = BlurzTheme.dpToPx(this, 8);
         int dp12 = BlurzTheme.dpToPx(this, 12);
@@ -244,7 +244,7 @@ public class MatchOptionsActivity extends Activity {
             float difficulty = difficultyBar.getProgress() / 100f;
             float duration = durationBar.getProgress() / 100f;
             prefs.edit()
-                .putInt("match_difficulty", difficultyBar.getProgress())
+                .putInt("dificuldade", difficultyBar.getProgress())
                 .putInt("match_duration", durationBar.getProgress())
                 .apply();
 

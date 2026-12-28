@@ -48,6 +48,13 @@ class HumanController : public PlayerController {
     int actionBufferTime_ms;
     int gauge_ms;
 
+    // acao pedida por gesto na tela (vale enquanto actionMode == 2)
+    bool mira = false;
+    bool miraNoGol = false;
+    Vector3 miraAlvo;
+    float miraForca = 0;
+    float miraCurva = 0;
+
     // stuff to keep track of analog stick (or keys even) so that we can use a direction once it's been pointed in for a while, instead of directly
     Vector3 previousDirection;
     Vector3 steadyDirection;
