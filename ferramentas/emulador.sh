@@ -18,7 +18,14 @@ adb shell am start -n $P/org.libsdl.app.ui.SplashActivity; sleep 12; foto 00_men
 falhas=0
 rodada() { # nome, args
   n=$1; shift; adb logcat -c; abre "$@"
-  for t in 05 15 30 50 75 100; do sleep $((10#$t - ${ant:-0})); ant=$((10#$t)); foto "${n}_$t"; done; ant=0
+  sleep 5; foto "${n}_05"; sleep 20; foto "${n}_25"
+  # botoes de verdade: passe (saida), direcional para a direita com corrida, chute
+  set -- $(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tr x ' '); L=$2; A=$1; [ "$L" -lt "$A" ] && { L=$1; A=$2; }
+  passe="$((L*82/100)) $((A*89/100))"; chute="$((L*92/100)) $((A*62/100))"
+  adb shell "input swipe $passe $passe 1500"; sleep 8; foto "${n}_35_saida"
+  adb shell "input swipe $((L*16/100)) $((A*72/100)) $((L*24/100)) $((A*72/100)) 12000" & sleep 7; foto "${n}_42_andando"; wait $!
+  adb shell "input swipe $chute $chute 2500"; sleep 4; foto "${n}_55_chute"; sleep 25; foto "${n}_80"
+  adb shell input tap $((L*96/100)) $((A*8/100)); sleep 5; foto "${n}_85_pausa"
   adb logcat -d > "saida/$n.txt"
   if grep -q "Done creating match" "saida/$n.txt" && adb shell pidof $P:jogo > /dev/null; then echo "$n: carregou e segue rodando"; else echo "$n: FALHOU"; falhas=1; adb shell "su 0 debuggerd -b \$(pidof $P:jogo)" > "saida/${n}_pilha.txt" 2>&1; fi
   grep -oE "FPS: [0-9.]+" "saida/$n.txt" | tail -1

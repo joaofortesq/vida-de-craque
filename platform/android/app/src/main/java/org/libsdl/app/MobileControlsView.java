@@ -491,7 +491,7 @@ public class MobileControlsView extends View {
 
         // 2. SPRINT & SKILL (Neon Green outer ring - Largest button)
         buttons.add(new ActionButton(sprintX, sprintY, dashRad,
-                "SPRINT\n&\nSKILL", "SPRINT\n&\nTACKLE", 5, 5, Color.parseColor("#00E676")));
+                "CORRER", "CARRINHO", 5, 5, Color.parseColor("#00E676")));
 
         // 3. THROUGH / PRESS (Gold Yellow outer ring)
         buttons.add(new ActionButton(throughX, throughY, normalRad,
@@ -610,6 +610,13 @@ public class MobileControlsView extends View {
             drawTopRightHud(canvas);
             drawCameraBanner(canvas, w, h);
             drawFps(canvas, w);
+            if (!isTrainingModeActive() && "00:00".equals(matchTime)) {
+                textPaint.setTextAlign(Paint.Align.CENTER);
+                textPaint.setTypeface(Typeface.DEFAULT_BOLD);
+                textPaint.setColor(Color.WHITE);
+                textPaint.setTextSize(h * 0.045f);
+                canvas.drawText("Toque em PASSE para dar a saída", w * 0.5f, h * 0.24f, textPaint);
+            }
         }
     }
 

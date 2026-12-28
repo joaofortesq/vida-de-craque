@@ -417,6 +417,10 @@ struct GLfunctions {
 
 #ifdef __ANDROID__
     SDL_GetWindowSize(window, &this->context_width, &this->context_height);
+    if (const char *w = std::getenv("VDC_W")) if (atoi(w) > 0) { // resolucao reduzida, ver SDL_egl.c
+      this->context_width = atoi(w);
+      this->context_height = atoi(std::getenv("VDC_H"));
+    }
 #endif
 
     // Unthrottle swap interval so rendering can achieve full 120 FPS without VSync blocking

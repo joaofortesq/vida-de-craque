@@ -1201,7 +1201,10 @@ EGLSurface *SDL_EGL_CreateSurface(_THIS, NativeWindowType nw)
                                         EGL_NATIVE_VISUAL_ID, &format_wanted);
 
     /* Format based on selected egl config. */
-    ANativeWindow_setBuffersGeometry(nw, 0, 0, format_wanted);
+    {   /* Vida de Craque: desenha em resolucao menor e o sistema amplia para a janela */
+        const char *w = SDL_getenv("VDC_W"), *h = SDL_getenv("VDC_H");
+        ANativeWindow_setBuffersGeometry(nw, w ? SDL_atoi(w) : 0, h ? SDL_atoi(h) : 0, format_wanted);
+    }
 #endif
 
     if (_this->gl_config.framebuffer_srgb_capable) {

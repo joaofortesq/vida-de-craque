@@ -326,7 +326,7 @@ void Referee::BallTouched() {
           buffer.restartPos = playerIter->second;
           buffer.teamID = abs(lastTouchTeamID - 1);
           buffer.active = true;
-          match->SpamMessage("offside!");
+          match->SpamMessage("Impedimento!");
           break;
         } else break;
       }

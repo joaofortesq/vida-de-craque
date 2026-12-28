@@ -72,19 +72,19 @@ public class MainMenuActivity extends Activity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_VERTICAL);
         // Reduced top padding so buttons fit
-        content.setPadding(dp64, dp24, dp32, dp24);
+        content.setPadding(dp64, dp16, dp32, dp16);
 
         // ── Logo and Title row ──
         LinearLayout titleRow = new LinearLayout(this);
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        titleRow.setPadding(0, 0, 0, dp24); // Reduced Space below title
+        titleRow.setPadding(0, 0, 0, dp16); // Reduced Space below title
 
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.logo);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(
-            BlurzTheme.dpToPx(this, 80), BlurzTheme.dpToPx(this, 80)
+            BlurzTheme.dpToPx(this, 60), BlurzTheme.dpToPx(this, 60)
         );
         logoParams.rightMargin = dp16;
         titleRow.addView(logo, logoParams);
@@ -94,7 +94,7 @@ public class MainMenuActivity extends Activity {
 
         TextView titleLine1 = new TextView(this);
         titleLine1.setText("VIDA DE");
-        titleLine1.setTextSize(TypedValue.COMPLEX_UNIT_SP, 46);
+        titleLine1.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32);
         titleLine1.setTypeface(BlurzTheme.FONT_BOLD);
         titleLine1.setTextColor(BlurzTheme.TEXT_PRIMARY);
         titleLine1.setLetterSpacing(0.15f);
@@ -103,7 +103,7 @@ public class MainMenuActivity extends Activity {
 
         TextView titleLine2 = new TextView(this);
         titleLine2.setText("CRAQUE");
-        titleLine2.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        titleLine2.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
         titleLine2.setTypeface(BlurzTheme.FONT_MEDIUM);
         titleLine2.setTextColor(BlurzTheme.ACCENT_CYAN);
         titleLine2.setLetterSpacing(0.3f);
@@ -143,7 +143,7 @@ public class MainMenuActivity extends Activity {
                 BlurzTheme.dpToPx(this, 260),
                 BlurzTheme.dpToPx(this, 48)
             );
-            btnParams.bottomMargin = BlurzTheme.dpToPx(this, 8);
+            btnParams.bottomMargin = BlurzTheme.dpToPx(this, 6);
             content.addView(btn, btnParams);
 
             // Staggered slide-in animation

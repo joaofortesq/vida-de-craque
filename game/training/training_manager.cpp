@@ -67,11 +67,11 @@ namespace blunted {
 
   std::string TrainingManager::GetDrillName() const {
     switch (config.type) {
-      case e_TrainingType_FreePlay: return "Free Play";
-      case e_TrainingType_FreeKick: return "Free Kick";
-      case e_TrainingType_Corner:   return "Corner Kick";
-      case e_TrainingType_Penalty:  return "Penalty Kick";
-      default:                      return "Training";
+      case e_TrainingType_FreePlay: return "Treino livre";
+      case e_TrainingType_FreeKick: return "Falta";
+      case e_TrainingType_Corner:   return "Escanteio";
+      case e_TrainingType_Penalty:  return "Pênalti";
+      default:                      return "Treino";
     }
   }
 
@@ -97,17 +97,17 @@ namespace blunted {
   std::string TrainingManager::GetVariationName() const {
     if (config.type == e_TrainingType_FreeKick) {
       switch (config.freeKickVariation) {
-        case e_FreeKick_Center:    return "Center (24m)";
-        case e_FreeKick_Left:      return "Left Angle";
-        case e_FreeKick_Right:     return "Right Angle";
-        case e_FreeKick_LongRange: return "Long Range (32m)";
+        case e_FreeKick_Center:    return "Centro (24 m)";
+        case e_FreeKick_Left:      return "Pela esquerda";
+        case e_FreeKick_Right:     return "Pela direita";
+        case e_FreeKick_LongRange: return "De longe (32 m)";
       }
     } else if (config.type == e_TrainingType_Corner) {
       return (config.cornerSide == e_Corner_Left) ? "Left Corner" : "Right Corner";
     } else if (config.type == e_TrainingType_FreePlay) {
-      return config.enableOpponentOutfield ? "Defenders: ON" : "Open Pitch (No AI)";
+      return config.enableOpponentOutfield ? "Com marcação" : "Sem marcação";
     }
-    return "Standard";
+    return "Padrão";
   }
 
   void TrainingManager::SetCornerSide(int side) {
@@ -120,13 +120,13 @@ namespace blunted {
   void TrainingManager::ToggleOpponents() {
     config.enableOpponentOutfield = !config.enableOpponentOutfield;
     ResetDrill();
-    match->SpamMessage(config.enableOpponentOutfield ? "Opponent Defenders: ON" : "Open Pitch: No AI Defenders", 1500);
+    match->SpamMessage(config.enableOpponentOutfield ? "Com marcação" : "Sem marcação", 1500);
   }
 
   void TrainingManager::OnGoalScored(int teamID) {
     drillAttempts++;
     drillScore++;
-    std::string msg = "GOAL! (" + std::to_string(drillScore) + " scored)";
+    std::string msg = "Gol! (" + std::to_string(drillScore) + " no treino)";
     match->SpamMessage(msg, 1500);
     ScheduleReset(1500);
   }
@@ -222,7 +222,7 @@ namespace blunted {
     match->GetBall()->SetMomentum(Vector3(0.0f, 0.0f, 0.0f));
     match->StartPlay();
     match->StopSetPiece();
-    match->SpamMessage("FREE PLAY: Center kick-off! Pass, dribble & explore freely.", 2500);
+    match->SpamMessage("Treino livre: passe, conduza e chute à vontade.", 2500);
   }
 
   void TrainingManager::SetupFreeKick() {
@@ -244,7 +244,7 @@ namespace blunted {
         break;
     }
     match->GetReferee()->TriggerSetPiece(e_SetPiece_FreeKick, config.humanTeamID, restartPos, 50);
-    match->SpamMessage("FREE KICK (" + GetVariationName() + "): Shoot or cross over the wall!", 2500);
+    match->SpamMessage("Falta (" + GetVariationName() + "): passe a bola pela barreira.", 2500);
     setPieceTaken = false;
   }
 
@@ -253,7 +253,7 @@ namespace blunted {
     float y = (config.cornerSide == e_Corner_Left) ? pitchHalfH - 0.5f : -pitchHalfH + 0.5f;
     Vector3 restartPos(oppSide * (pitchHalfW - 0.5f), y, 0.0f);
     match->GetReferee()->TriggerSetPiece(e_SetPiece_Corner, config.humanTeamID, restartPos, 50);
-    match->SpamMessage("CORNER KICK (" + std::string(config.cornerSide == e_Corner_Left ? "Left" : "Right") + "): Deliver the cross!", 2500);
+    match->SpamMessage("Escanteio (" + std::string(config.cornerSide == e_Corner_Left ? "esquerda" : "direita") + "): cruze na área.", 2500);
     setPieceTaken = false;
   }
 
@@ -261,7 +261,7 @@ namespace blunted {
     float oppSide = match->GetTeam(1 - config.humanTeamID)->GetSide();
     Vector3 restartPos(oppSide * (pitchHalfW - 11.0f), 0.0f, 0.0f);
     match->GetReferee()->TriggerSetPiece(e_SetPiece_Penalty, config.humanTeamID, restartPos, 50);
-    match->SpamMessage("PENALTY DRILL: Beat the keeper from 11m!", 2500);
+    match->SpamMessage("Pênalti: vença o goleiro.", 2500);
     setPieceTaken = false;
   }
 
@@ -336,7 +336,7 @@ namespace blunted {
         }
 
         if (std::fabs(ballPos.coords[0]) > pitchHalfW || std::fabs(ballPos.coords[1]) > pitchHalfH) {
-          match->SpamMessage("Out of bounds - Try again!", 1200);
+          match->SpamMessage("Bola fora. Tente de novo.", 1200);
           ScheduleReset(1200);
           return;
         }
@@ -359,12 +359,12 @@ namespace blunted {
         return;
       }
       if (std::fabs(ballPos.coords[0]) > pitchHalfW || std::fabs(ballPos.coords[1]) > pitchHalfH) {
-        match->SpamMessage("Ball out of play - Resetting drill", 1200);
+        match->SpamMessage("Bola fora. Recomeçando.", 1200);
         ScheduleReset(1200);
         return;
       }
       if (match->GetBallRetainer() && match->GetBallRetainer() == match->GetTeam(1 - config.humanTeamID)->GetGoalie()) {
-        match->SpamMessage("Saved by the keeper! Resetting...", 1200);
+        match->SpamMessage("O goleiro pegou! Recomeçando.", 1200);
         ScheduleReset(1500);
         return;
       }

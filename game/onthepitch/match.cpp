@@ -414,7 +414,8 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
   perfCaption->SetOutlineColor(Vector3(0, 0, 0));
   perfCaption->SetTransparency(0.1f);
   root->AddView(perfCaption);
-  perfCaption->Show();
+  if (!IsReleaseVersion()) perfCaption->Show(); // o celular ja mostra o FPS na propria interface
+  else perfCaption->Hide();
   lastPerfUpdateTime_ms = 0;
 #endif
 
@@ -1303,18 +1304,18 @@ void Match::Process() {
         if (!ownGoal) {
           lastGoalScorer = teams[GetLastGoalTeamID()]->GetLastTouchPlayer();
           if (lastGoalScorer) {
-            SpamMessage("GOAL for " + matchData->GetTeamData(GetLastGoalTeamID())->GetName() + "! " + lastGoalScorer->GetPlayerData()->GetLastName() + " scores!", 4000);
+            SpamMessage("GOL do " + matchData->GetTeamData(GetLastGoalTeamID())->GetName() + "! " + lastGoalScorer->GetPlayerData()->GetLastName() + " marcou.", 4000);
           } else {
-            SpamMessage("GOAL!!!", 4000);
+            SpamMessage("GOOOL!", 4000);
           }
         }
 
         else { // own goal
           lastGoalScorer = teams[abs(GetLastGoalTeamID() - 1)]->GetLastTouchPlayer();
           if (lastGoalScorer) {
-            SpamMessage("OWN GOAL! " + lastGoalScorer->GetPlayerData()->GetLastName() + " is so unlucky!", 4000);
+            SpamMessage("Gol contra! " + lastGoalScorer->GetPlayerData()->GetLastName() + " deu azar.", 4000);
           } else {
-            SpamMessage("It's an OWN GOAL! oh noes!", 4000);
+            SpamMessage("Gol contra!", 4000);
           }
         }
 

@@ -250,6 +250,8 @@ void Humanoid::Process() {
     }
 
     if (interruptAnim == e_InterruptAnim_Switch && !found) {
+      // Era um aviso de 6 linhas por jogador parado, gravado em disco a cada quadro do treino
+      if (!IsReleaseVersion()) {
       Log(e_Warning, "Humanoid", "Process", "RED ALERT! NO APPLICABLE ANIM FOUND! NOOOO!");
       Log(e_Warning, "Humanoid", "Process", "currentanimtype: " + currentAnim->anim->GetVariable("type"));
       for (unsigned int i = 0; i < commandQueue.size(); i++) {
@@ -261,6 +263,7 @@ void Humanoid::Process() {
       Log(e_Warning, "Humanoid", "Process", "current body angle: abs: " + real_to_str(spatialState.bodyAngle) + ", rel: " + real_to_str(spatialState.relBodyAngle));
       Log(e_Warning, "Humanoid", "Process", "current position: " + real_to_str(spatialState.position.coords[0]) + ", " + real_to_str(spatialState.position.coords[1]) + ", " + real_to_str(spatialState.position.coords[2]));
       Log(e_Warning, "Humanoid", "Process", "special state: " + currentAnim->anim->GetVariable("outgoing_special_state"));
+      }
 
       if (!IsReleaseVersion()) {
 #ifdef __ANDROID__

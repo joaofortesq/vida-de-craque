@@ -40,10 +40,12 @@ public class TelaCarregando extends LinearLayout {
         t.setTextColor(Color.WHITE);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
         t.setTypeface(BlurzTheme.FONT_BOLD);
+        t.setGravity(Gravity.CENTER);
         addView(t);
         barra = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
         barra.setMax(100);
-        barra.getProgressDrawable().setColorFilter(BlurzTheme.ACCENT_GREEN, android.graphics.PorterDuff.Mode.SRC_IN);
+        barra.setProgressTintList(android.content.res.ColorStateList.valueOf(BlurzTheme.ACCENT_GREEN));
+        barra.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(90, 110, 98)));
         LayoutParams p = new LayoutParams(BlurzTheme.dpToPx(c, 300), BlurzTheme.dpToPx(c, 10));
         p.topMargin = p.bottomMargin = BlurzTheme.dpToPx(c, 14);
         addView(barra, p);

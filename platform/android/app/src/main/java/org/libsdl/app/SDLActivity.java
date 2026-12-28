@@ -386,14 +386,6 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         surface.setZOrderMediaOverlay(true);
         // Make the SurfaceView opaque to prevent any background apps/OS from bleeding through
         surface.getHolder().setFormat(android.graphics.PixelFormat.OPAQUE);
-        // Qualidade escolhida no menu: o jogo desenha em menos linhas e o proprio celular amplia
-        int linhas = org.libsdl.app.ui.Qualidade.linhas(context);
-        if (linhas > 0) {
-            DisplayMetrics tela = new DisplayMetrics();
-            getWindowManager().getDefaultDisplay().getRealMetrics(tela);
-            int maior = Math.max(tela.widthPixels, tela.heightPixels), menor = Math.min(tela.widthPixels, tela.heightPixels);
-            if (menor > linhas) surface.getHolder().setFixedSize(Math.round(maior * (float) linhas / menor) / 2 * 2, linhas);
-        }
         return surface;
     }
 
@@ -535,6 +527,15 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
 
         // Get filename from "Open with" of another application
         intent = getIntent();
+        // Qualidade escolhida no menu: o motor desenha em menos pontos (SDL_egl.c e opengl_renderer3d.cpp
+        // leem VDC_W e VDC_H) e o Android amplia para a tela inteira
+        int linhas = org.libsdl.app.ui.Qualidade.linhas(this);
+        DisplayMetrics tela = new DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(tela);
+        int maior = Math.max(tela.widthPixels, tela.heightPixels), menor = Math.min(tela.widthPixels, tela.heightPixels);
+        boolean reduz = linhas > 0 && menor > linhas;
+        nativeSetenv("VDC_W", String.valueOf(reduz ? Math.round(maior * (float) linhas / menor) / 2 * 2 : 0));
+        nativeSetenv("VDC_H", String.valueOf(reduz ? linhas : 0));
         nativeSetenv("VDC_LEVE", org.libsdl.app.ui.Qualidade.leve(this) ? "1" : "0");
         nativeSetenv("TRAINING_MODE", "0"); // partida depois de treino, no mesmo processo
         if (intent != null) {
