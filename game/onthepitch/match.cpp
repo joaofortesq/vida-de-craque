@@ -779,7 +779,7 @@ void Match::UpdateControllerSetup() {
 void Match::SpamMessage(const std::string &msg, int time_ms) {
   messageCaption->SetCaption(msg);
   float w = messageCaption->GetTextWidthPercent();
-  messageCaption->SetPosition(50 - w * 0.5f, 5);
+  messageCaption->SetPosition(50 - w * 0.5f, 14); // abaixo da barra do topo
   messageCaption->Show();
   messageCaptionRemoveTime_ms = actualTime_ms + time_ms;
 }
@@ -945,7 +945,27 @@ bool Match::PontoDaTela(float x, float y, Vector3 &ponto, bool &noGol) {
       return true;
     }
   }
-  if (dir.coords[2] > -0.0001f) return false; // ceu
+
+  // dedo nao e mouse: terminar perto do gol na tela tambem vale, puxando para dentro das traves
+  float x1, y1, x2, y2;
+  if (NaTela(Vector3(golX, -goalHalfWidth, goalHeight), x1, y1) && NaTela(Vector3(golX, goalHalfWidth, 0), x2, y2)) {
+    float u = (x - x1) / (fabs(x2 - x1) < 0.001f ? 0.001f : x2 - x1); // 0 = trave -y, 1 = trave +y
+    float foraX = std::max(std::max(std::min(x1, x2) - x, x - std::max(x1, x2)), 0.0f);
+    float foraY = std::max(std::max(std::min(y1, y2) - y, y - std::max(y1, y2)), 0.0f);
+    if (foraX < 0.05f && foraY < 0.10f) {
+      float v = clamp((y2 - y) / (fabs(y2 - y1) < 0.001f ? 0.001f : y2 - y1), 0.12f, 0.85f);
+      ponto = Vector3(golX, (clamp(u, 0.06f, 0.94f) * 2.0f - 1.0f) * goalHalfWidth, v * goalHeight);
+      noGol = true;
+      return true;
+    }
+  }
+
+  if (dir.coords[2] > -0.02f) { // apontou para a arquibancada: bola longa naquela direcao
+    ponto = ball->Predict(0).Get2D() + dir.Get2D().GetNormalized(Vector3(teams[1]->GetSide(), 0, 0)) * 30.0f;
+    ponto.coords[0] = clamp(ponto.coords[0], -pitchHalfW, pitchHalfW);
+    ponto.coords[1] = clamp(ponto.coords[1], -pitchHalfH, pitchHalfH);
+    return true;
+  }
   ponto = (de + dir * (-de.coords[2] / dir.coords[2])).Get2D();
   if (fabs(ponto.coords[0]) > pitchHalfW + 8.0f || fabs(ponto.coords[1]) > pitchHalfH + 12.0f) return false;
   ponto.coords[0] = clamp(ponto.coords[0], -pitchHalfW, pitchHalfW);

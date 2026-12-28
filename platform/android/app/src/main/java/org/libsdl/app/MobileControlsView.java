@@ -2499,8 +2499,8 @@ public class MobileControlsView extends View {
         cardPaint.setColor(Color.argb(230, 8, 10, 18));
         canvas.drawRect(0, 0, w, h, cardPaint);
 
-        float cardW = Math.min(w * 0.52f, 560f);
-        float cardH = Math.min(h * 0.44f, 260f);
+        float cardW = Math.min(w * 0.52f, 1300f);
+        float cardH = Math.min(h * 0.44f, 640f);
         float cardX = (w - cardW) * 0.5f;
         float cardY = (h - cardH) * 0.5f;
 
@@ -3444,8 +3444,8 @@ public class MobileControlsView extends View {
 
             // 2.G: CONFIRM_QUIT TOUCHES
             if (pauseSubView == PauseSubView.CONFIRM_QUIT) {
-                float cardW = Math.min(getWidth() * 0.52f, 560f);
-                float cardH = Math.min(getHeight() * 0.44f, 260f);
+                float cardW = Math.min(getWidth() * 0.52f, 1300f);
+                float cardH = Math.min(getHeight() * 0.44f, 640f);
                 float cardX = (getWidth() - cardW) * 0.5f;
                 float cardY = (getHeight() - cardH) * 0.5f;
                 float btnW = cardW * 0.38f;

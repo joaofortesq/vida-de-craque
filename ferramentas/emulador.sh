@@ -24,14 +24,18 @@ rodada() { # nome, args
   case $n in
     falta|penalti) toca 500 600 640 520 700; sleep 2; foto "${n}_2_mira"
       toca 920 620 920 620 1500 & sleep 1.1; foto "${n}_3_forca"; wait $!; sleep 5; foto "${n}_4_chute"; sleep 15; foto "${n}_5" ;;
-    treino) toca 600 700 500 330 350; sleep 1; foto "${n}_2_risco"; sleep 6; foto "${n}_3" ;;
+    treino) toca 600 700 510 340 350 & sleep 0.45; foto "${n}_2_risco"; wait $!; sleep 4; foto "${n}_3" ;;
     partida) toca 820 890 820 890 1200; sleep 6; foto "${n}_2_saida"; toca 600 600 480 300 300; sleep 4; foto "${n}_3_risco"
       toca 160 720 240 720 6000; foto "${n}_4"
       # sair pela pausa: nao pode derrubar o app
-      toca 945 80 945 80 60; sleep 4; foto "${n}_5_pausa" ;;
+      toca 945 80 945 80 60; sleep 4; foto "${n}_5_pausa"
+      toca 741 466 741 466 60; sleep 2; toca 716 800 716 800 60; sleep 2; foto "${n}_6_desistir"
+      toca 609 614 609 614 60; sleep 10; foto "${n}_7_menu" ;;
   esac
   adb logcat -d > "saida/$n.txt"
-  if grep -q "Done creating match" "saida/$n.txt" && adb shell pidof $P:jogo > /dev/null; then echo "$n: carregou e segue rodando"; else echo "$n: FALHOU"; falhas=1; adb shell "su 0 debuggerd -b \$(pidof $P:jogo)" > "saida/${n}_pilha.txt" 2>&1; fi
+  if [ $n = partida ]; then
+    if adb logcat -d | grep -E "Fatal signal|FATAL EXCEPTION" | grep -q SDL; then echo "saida da partida: DERRUBOU"; falhas=1; else echo "saida da partida: sem erro"; fi
+  elif grep -q "Done creating match" "saida/$n.txt" && adb shell pidof $P:jogo > /dev/null; then echo "$n: carregou e segue rodando"; else echo "$n: FALHOU"; falhas=1; adb shell "su 0 debuggerd -b \$(pidof $P:jogo)" > "saida/${n}_pilha.txt" 2>&1; fi
   grep -oE "FPS: [0-9.]+" "saida/$n.txt" | tail -1
   echo "--- registro $n"; grep -E "Match::Match|GameplayFootball.*(ERROR|FATAL|Warning)|LIBGL|FATAL|SIG|backtrace|AndroidRuntime" "saida/$n.txt" | grep -v PlayerBase | cut -c1-230 | tail -60
   [ -f "saida/${n}_pilha.txt" ] && head -80 "saida/${n}_pilha.txt"
