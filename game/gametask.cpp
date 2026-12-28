@@ -5,6 +5,7 @@
 #include "gametask.hpp"
 
 #include "base/gamecontext.hpp"
+#include "cidade/cidade.hpp"
 
 #include "framework/scheduler.hpp"
 #include "managers/taskmanager.hpp"
@@ -24,6 +25,7 @@ GameTask::GameTask(GameContext *context) : context(context) {
 
   match = 0;
   menuScene = 0;
+  cidade = 0;
 
   // prohibits deletion of the scene before this object is dead
   scene3D = context->scene3D;
@@ -39,6 +41,7 @@ void GameTask::Exit() {
 
   Action(e_GameTaskMessage_StopMatch);
   Action(e_GameTaskMessage_StopMenuScene);
+  Action(e_GameTaskMessage_StopCidade);
 
   ResourceManagerPool::GetInstance().CleanUp();
 
@@ -108,6 +111,24 @@ void GameTask::Action(e_GameTaskMessage message) {
         delete menuScene;
         menuScene = 0;
       }
+      menuSceneLifetimeMutex.unlock();
+      context->graphicsSystem->getPhaseMutex.unlock();
+      break;
+
+    case e_GameTaskMessage_StartCidade:
+      context->graphicsSystem->getPhaseMutex.lock();
+      menuSceneLifetimeMutex.lock();
+      if (!cidade) cidade = new Cidade();
+      GetScheduler()->ResetTaskSequenceTime("game");
+      menuSceneLifetimeMutex.unlock();
+      context->graphicsSystem->getPhaseMutex.unlock();
+      break;
+
+    case e_GameTaskMessage_StopCidade:
+      context->graphicsSystem->getPhaseMutex.lock();
+      menuSceneLifetimeMutex.lock();
+      delete cidade;
+      cidade = 0;
       menuSceneLifetimeMutex.unlock();
       context->graphicsSystem->getPhaseMutex.unlock();
       break;
@@ -195,6 +216,7 @@ void GameTask::PutPhase() {
 
   menuSceneLifetimeMutex.lock();
   if (menuScene) menuScene->Put();
+  if (cidade) cidade->Put();
   menuSceneLifetimeMutex.unlock();
 
 }

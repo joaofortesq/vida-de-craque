@@ -556,6 +556,8 @@ struct GLfunctions {
     // shaders
 
     LoadShader("simple", "media/shaders/simple");
+    LoadShader("cidade", "media/shaders/cidade");
+    LoadShader("recorte", "media/shaders/recorte");
     LoadShader("lighting", "media/shaders/lighting");
     LoadShader("ambient", "media/shaders/ambient");
     LoadShader("zphase", "media/shaders/zphase");
@@ -631,7 +633,9 @@ struct GLfunctions {
     BindFrameBuffer(view.gBufferID);
 
     // texture buffers
-    view.gBuffer_DepthTexID = CreateTexture(e_InternalPixelFormat_DepthComponent16, e_PixelFormat_DepthComponent, gBufWidth, gBufHeight, false, false, false, false, false);
+    // Na cidade ha placas e rodapes colados na parede: 16 bits de profundidade piscam de longe
+    bool naCidade = std::getenv("VDC_CIDADE") && std::string(std::getenv("VDC_CIDADE")) == "1";
+    view.gBuffer_DepthTexID = CreateTexture(naCidade ? e_InternalPixelFormat_DepthComponent24 : e_InternalPixelFormat_DepthComponent16, e_PixelFormat_DepthComponent, gBufWidth, gBufHeight, false, false, false, false, false);
     SetFrameBufferTexture2D(e_TargetAttachment_Depth, view.gBuffer_DepthTexID);
 
 #ifdef __ANDROID__
@@ -1150,7 +1154,7 @@ struct GLfunctions {
     // draw buffer
     if (count > 0) {
       #define BUFFER_OFFSET( i ) ((char *)NULL + (i))
-      mapping.glDrawRangeElements(GL_TRIANGLES, startIndex, startIndex + count, count, GL_UNSIGNED_INT, BUFFER_OFFSET(startIndex * sizeof(unsigned int)));
+      mapping.glDrawRangeElements(GL_TRIANGLES, 0, startIndex + count, count, GL_UNSIGNED_INT, BUFFER_OFFSET(startIndex * sizeof(unsigned int)));
     }
   }
 
@@ -1340,12 +1344,12 @@ struct GLfunctions {
               //SetUniformFloat("simple", "specular", vbIndex->material.specular_amount);
               //SetUniformFloat("simple", "self_illumination", vbIndex->material.self_illumination.coords[0]);
               //SetUniformFloat3("simple", "materialparams", vbIndex->material.shininess * 60 + 1, vbIndex->material.specular_amount, vbIndex->material.self_illumination.coords[0]);
-              SetUniformFloat3("simple", "materialparams", vbIndex->material.shininess, vbIndex->material.specular_amount, vbIndex->material.self_illumination.coords[0]);
+              SetUniformFloat3(currentShader->first, "materialparams", vbIndex->material.shininess, vbIndex->material.specular_amount, vbIndex->material.self_illumination.coords[0]);
 
               //SetUniformInt("simple", "has_normal", (int)has_normal);
               //SetUniformInt("simple", "has_specular", (int)has_specular);
               //SetUniformInt("simple", "has_illumination", (int)has_illumination);
-              SetUniformFloat3("simple", "materialbools", (int)has_normal, (int)has_specular, (int)has_illumination);
+              SetUniformFloat3(currentShader->first, "materialbools", (int)has_normal, (int)has_specular, (int)has_illumination);
             }
 
             currentDiffuseTextureID = diffuseTextureID;
@@ -2116,7 +2120,7 @@ struct GLfunctions {
       mapping.glBindAttribLocation(shader.programID, 6, "boneWeights");
       mapping.glBindFragDataLocation(shader.programID, 0, "stdout");
     }
-    if (name == "simple") {
+    if (name == "simple" || name == "cidade" || name == "recorte") {
       mapping.glBindAttribLocation(shader.programID, 0, "position");
       mapping.glBindAttribLocation(shader.programID, 1, "normal");
       mapping.glBindAttribLocation(shader.programID, 2, "texcoord");
@@ -2165,11 +2169,11 @@ struct GLfunctions {
     mapping.glUseProgram(shader.programID);
 
     GLint location;
-    if (name == "simple") {
-      SetUniformInt("simple", "map_albedo", 0);
-      SetUniformInt("simple", "map_normal", 1);
-      SetUniformInt("simple", "map_specular", 2);
-      SetUniformInt("simple", "map_illumination", 3);
+    if (name == "simple" || name == "cidade" || name == "recorte") {
+      SetUniformInt(name, "map_albedo", 0);
+      SetUniformInt(name, "map_normal", 1);
+      SetUniformInt(name, "map_specular", 2);
+      SetUniformInt(name, "map_illumination", 3);
     }
     if (name == "ambient") {
       SetUniformInt("ambient", "map_albedo", 0);

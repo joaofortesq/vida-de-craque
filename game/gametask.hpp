@@ -20,6 +20,8 @@
 using namespace blunted;
 
 
+class Cidade;
+
 class UpdateFullbodyModel : public Command {
 
   public:
@@ -65,6 +67,8 @@ enum e_GameTaskMessage {
   e_GameTaskMessage_StopMatch,
   e_GameTaskMessage_StartMenuScene,
   e_GameTaskMessage_StopMenuScene,
+  e_GameTaskMessage_StartCidade,
+  e_GameTaskMessage_StopCidade,
   e_GameTaskMessage_None
 };
 
@@ -83,6 +87,7 @@ class GameTask : public IUserTask {
     virtual void PutPhase();
 
     Match *GetMatch() { return match; }
+    Cidade *GetCidade() { return cidade; }
     MenuScene *GetMenuScene() { return menuScene; }
 
     MessageQueue<e_GameTaskMessage> messageQueue;
@@ -94,6 +99,7 @@ class GameTask : public IUserTask {
   protected:
     Match *match;
     MenuScene *menuScene;
+    Cidade *cidade;
 
     boost::timed_mutex matchPutBufferMutex;
     boost::mutex menuSceneLifetimeMutex;

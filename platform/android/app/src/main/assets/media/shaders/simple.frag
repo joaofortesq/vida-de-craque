@@ -26,6 +26,7 @@ void main(void) {
 
   vec4 base = texture(map_albedo, frag_texcoord.st);
   if (base.a < 0.5) discard;
+  if (materialparams.z < 0.0) base.rgb *= base.rgb; // pessoa da cidade: textura guardada como raiz da cor
   vec3 bump;
   if (materialbools.x == 1.0) {
     bump = normalize(texture(map_normal, frag_texcoord.st).xyz * 2.0 - 1.0);
@@ -42,7 +43,7 @@ void main(void) {
   if (materialbools.z == 1.0) {
     illumination = texture(map_illumination, frag_texcoord.st).x;
   } else {
-    illumination = materialparams.z;
+    illumination = max(materialparams.z, 0.0);
   }
 
 

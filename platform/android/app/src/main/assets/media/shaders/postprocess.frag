@@ -16,6 +16,28 @@ uniform vec2 cameraClip;
 
 uniform float fogScale;
 
+// Ceu da cidade: direcao do olhar em cada ponto da tela
+uniform float ceuLigado;
+uniform vec3 ceuFrente;
+uniform vec3 ceuLado;
+uniform vec3 ceuCima;
+uniform vec3 ceuSol;
+
+float ru(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.85); }
+float rv(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(ru(i), ru(i + vec2(1, 0)), f.x), mix(ru(i + vec2(0, 1)), ru(i + vec2(1, 1)), f.x), f.y); }
+vec3 Ceu(vec3 d) {
+  float h = max(d.z, 0.0);
+  vec3 c = mix(vec3(0.60, 0.72, 0.84), vec3(0.13, 0.32, 0.68), pow(h, 0.55));
+  float s = max(dot(d, ceuSol), 0.0);
+  c += vec3(1.0, 0.8, 0.5) * (pow(s, 900.0) * 3.0 + pow(s, 12.0) * 0.16);
+  if (d.z > 0.03) {
+    vec2 p = d.xy / (d.z + 0.12) * 1.3;
+    float n = rv(p) * 0.5 + rv(p * 2.1 + 3.0) * 0.27 + rv(p * 4.3 + 7.0) * 0.15 + rv(p * 8.9) * 0.08;
+    c = mix(c, vec3(0.92, 0.93, 0.95), smoothstep(0.50, 0.78, n) * smoothstep(0.03, 0.2, d.z) * 0.85);
+  }
+  return c;
+}
+
 layout(location = 0) out vec4 stdout;
 
 // http://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
@@ -110,7 +132,10 @@ void main(void) {
   float fogFactor = clamp(fragDepth * 0.01 * (1.0 - fogScale) - 0.16 * fogScale, 0.0, 0.25);
 
   fragColor = fragColor * (1.0 - fogFactor) + fogColor * fogFactor;
-  if (depth > 0.999) fragColor = fogColor; // fill 'background'/sky
+  if (ceuLigado > 0.5) {
+    if (depth > 0.99999) fragColor = Ceu(normalize(ceuFrente + ceuLado * (texCoord.x * 2.0 - 1.0) + ceuCima * (texCoord.y * 2.0 - 1.0)));
+    else fragColor = mix(base * SSAO, vec3(0.60, 0.70, 0.80), clamp((fragDepth - 25.0) / 260.0, 0.0, 0.55));
+  } else if (depth > 0.999) fragColor = fogColor; // fill 'background'/sky
 
   float brightness = 1.0;
   float contrastBias = 0.3;//0.1; // 0 == normal .. 1 == 'fake hdri'

@@ -154,6 +154,15 @@ void MenuTask::ProcessPhase() {
 
     windowManager->GetPagePath()->Clear();
 
+    // Vida de Craque: passeio pela cidade no lugar da partida
+    const char *cid = std::getenv("VDC_CIDADE");
+    if (m_quickStarted && cid && std::string(cid) == "1") {
+      m_quickStarted = false;
+      menuAction = e_MenuAction_None;
+      GetContext()->gameTask->Action(e_GameTaskMessage_StartCidade);
+      return;
+    }
+
     GetContext()->gameTask->Action(e_GameTaskMessage_StopMatch);
 
     Properties properties;

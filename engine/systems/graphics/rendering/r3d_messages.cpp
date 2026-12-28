@@ -7,7 +7,12 @@
 #include "../resources/texture.hpp"
 #include "base/profiler.hpp"
 
+#include <cmath>
+
 namespace blunted {
+
+  EstadoCidade g_cidade;
+
 
   bool R3DM_SortVertexBufferQueueEntries(const VertexBufferQueueEntry &vb1, const VertexBufferQueueEntry &vb2) {
     return vb1.vertexBuffer->GetResource()->GetID() < vb2.vertexBuffer->GetResource()->GetID();
@@ -153,7 +158,28 @@ namespace blunted {
       renderer->ClearBuffer(Vector3(0, 0, 0), true, true);
     }
 
-    renderer->RenderVertexBuffer(buffer.visibleGeometry, e_RenderMode_Full);
+    // Na cidade cada tipo de peca tem o seu programa: 1 rua e casa, 2 folha e letreiro; o resto segue como no estadio
+    if (g_cidade.ligada) {
+      std::deque<VertexBufferQueueEntry> tipo[3];
+      for (const VertexBufferQueueEntry &e : buffer.visibleGeometry) {
+        int k = e.vertexBufferIndices.empty() ? 0 : (int)(e.vertexBufferIndices.front().material.self_illumination.coords[1] + 0.5f);
+        tipo[k < 0 || k > 2 ? 0 : k].push_back(e);
+      }
+      renderer->RenderVertexBuffer(tipo[0], e_RenderMode_Full);
+      renderer->SetCullingMode(e_CullingMode_Off);
+      const char *nomes[3] = { "", "cidade", "recorte" };
+      Matrix4 olho = viewMatrix.GetInverse();
+      for (int k = 1; k < 3; k++) {
+        renderer->UseShader(nomes[k]);
+        renderer->SetMatrix("projectionMatrix", projectionMatrix);
+        renderer->SetMatrix("viewMatrix", viewMatrix);
+        renderer->SetUniformFloat3(nomes[k], "olho", olho.elements[3], olho.elements[7], olho.elements[11]);
+        renderer->RenderVertexBuffer(tipo[k], e_RenderMode_Full);
+      }
+      renderer->SetCullingMode(e_CullingMode_Back);
+    } else {
+      renderer->RenderVertexBuffer(buffer.visibleGeometry, e_RenderMode_Full);
+    }
     geomMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - geomStart).count();
 
 
@@ -188,6 +214,7 @@ namespace blunted {
     renderer->SetUniformFloat("ambient", "contextX", (float)0);
     renderer->SetUniformFloat("ambient", "contextY", (float)0);
     renderer->SetUniformFloat2("ambient", "cameraClip", depthParamNear, depthParamFar);
+    renderer->SetUniformFloat("ambient", "luzCeu", g_cidade.ligada ? g_cidade.luzCeu : 0.0f);
     Matrix4 inverseProjectionViewMatrix = (projectionMatrix * viewMatrix).GetInverse();
     renderer->SetUniformMatrix4("ambient", "inverseProjectionViewMatrix", inverseProjectionViewMatrix);
     renderer->SetUniformMatrix4("ambient", "projectionMatrix", projectionMatrix);
@@ -257,6 +284,15 @@ namespace blunted {
     renderer->SetUniformFloat("postprocess", "contextX", (float)view.x);
     renderer->SetUniformFloat("postprocess", "contextY", (float)(height - (view.y + view.height)));
     renderer->SetUniformFloat2("postprocess", "cameraClip", depthParamNear, depthParamFar);
+    renderer->SetUniformFloat("postprocess", "ceuLigado", g_cidade.ligada ? 1.0f : 0.0f);
+    if (g_cidade.ligada) {
+      Matrix4 m = viewMatrix.GetInverse();
+      float ty = tan(buffer.cameraFOV * 0.5f * 3.14159265f / 180.0f), tx = ty * view.width / (view.height * 1.0f);
+      renderer->SetUniformFloat3("postprocess", "ceuLado", m.elements[0] * tx, m.elements[4] * tx, m.elements[8] * tx);
+      renderer->SetUniformFloat3("postprocess", "ceuCima", m.elements[1] * ty, m.elements[5] * ty, m.elements[9] * ty);
+      renderer->SetUniformFloat3("postprocess", "ceuFrente", -m.elements[2], -m.elements[6], -m.elements[10]);
+      renderer->SetUniformFloat3("postprocess", "ceuSol", g_cidade.sol.coords[0], g_cidade.sol.coords[1], g_cidade.sol.coords[2]);
+    }
     renderer->SetUniformFloat("postprocess", "fogScale", 0.8f - NormalizedClamp(buffer.cameraFOV, 20, 100) * 0.6f);
 
     renderer->SetViewport(view.x, height - (view.y + view.height), view.width, view.height);
@@ -331,6 +367,7 @@ namespace blunted {
     map.texture->GetResource()->GetSize(shadowW, shadowH);
     renderer->SetViewport(0, 0, shadowW, shadowH);
 
+    renderer->SetDepthMask(true); // sem isto a limpeza nao apaga nada e a sombra antiga fica
     renderer->ClearBuffer(Vector3(0, 0, 0), true, false);
 
     renderer->SetMatrix("projectionMatrix", map.lightProjectionMatrix);
@@ -341,13 +378,19 @@ namespace blunted {
     renderer->SetRenderTargets(targets);
     targets.clear();
 
-    renderer->SetCullingMode(e_CullingMode_Front);
+    renderer->SetCullingMode(g_cidade.ligada ? e_CullingMode_Off : e_CullingMode_Front);
     renderer->SetBlendingMode(e_BlendingMode_Off);
     renderer->SetDepthFunction(e_DepthFunction_Less);
     renderer->SetDepthTesting(true);
     renderer->SetDepthMask(true);
 
-    renderer->RenderVertexBuffer(map.visibleGeometry, e_RenderMode_GeometryOnly);
+    if (g_cidade.ligada) {
+      std::deque<VertexBufferQueueEntry> perto;
+      for (const VertexBufferQueueEntry &e : map.visibleGeometry) if (e.vertexBufferIndices.empty() || e.vertexBufferIndices.front().material.self_illumination.coords[2] < 0.5f) perto.push_back(e);
+      renderer->RenderVertexBuffer(perto, e_RenderMode_GeometryOnly);
+    } else {
+      renderer->RenderVertexBuffer(map.visibleGeometry, e_RenderMode_GeometryOnly);
+    }
 
     renderer->BindFrameBuffer(0);
     renderer->UseShader("");

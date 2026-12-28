@@ -28,6 +28,7 @@
 #include <SDL_system.h>
 
 #include "main.hpp"
+#include "cidade/cidade.hpp"
 #include "onthepitch/match.hpp"
 #include "onthepitch/team.hpp"
 #include "data/teamdata.hpp"
@@ -177,6 +178,22 @@ extern "C" JNIEXPORT void JNICALL Java_org_libsdl_app_SDLActivity_stopReplay(JNI
             match->StopReplay();
         }
     }
+}
+
+extern "C" JNIEXPORT void JNICALL Java_org_libsdl_app_SDLActivity_cidadeArrasta(JNIEnv* env, jclass cls, jfloat giro, jfloat sobe) {
+    float a = g_comandoCidade.giro.load(); while (!g_comandoCidade.giro.compare_exchange_weak(a, a + giro)) {}
+    float b = g_comandoCidade.sobe.load(); while (!g_comandoCidade.sobe.compare_exchange_weak(b, b + sobe)) {}
+}
+
+extern "C" JNIEXPORT void JNICALL Java_org_libsdl_app_SDLActivity_cidadeOlhar(JNIEnv* env, jclass cls, jfloat giro, jfloat sobe) {
+    g_comandoCidade.giroVel = giro;
+    g_comandoCidade.sobeVel = sobe;
+}
+
+extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_cidadeLugar(JNIEnv* env, jclass cls) {
+    boost::shared_ptr<GameTask> gTask = GetGameTask();
+    Cidade *c = gTask ? gTask->GetCidade() : 0;
+    return env->NewStringUTF(c ? c->GetLugar().c_str() : "");
 }
 
 void GestoTela(float x, float y, float forca, float curva, bool chute); // humancontroller.cpp

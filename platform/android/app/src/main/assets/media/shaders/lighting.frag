@@ -113,6 +113,8 @@ void main(void) {
 
     float offset = -0.002;
     vec4 projectedFrag = lightViewProjectionMatrix * vec4(worldPosition, 1.0);
+    vec2 borda = abs(projectedFrag.xy / projectedFrag.w - 0.5);
+    if (max(borda.x, borda.y) < 0.498) // fora do mapa de sombra: sol aberto
     for (int i = 0; i < poisson_size; i++) {
       float lightOccluderDist = textureProj(map_shadow, projectedFrag + (vec4(poisson[i], 0.0, 0.0) / 1500.0) + vec4(0.0, 0.0, offset, 0.0));
       shaded -= (1.0 - lightOccluderDist) * (1.0 / float(poisson_size));//0.25;

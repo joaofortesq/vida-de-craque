@@ -1,7 +1,8 @@
-# Vida de Craque: partida e treino
+# Vida de Craque: partida, treino e cidade
 
 Versão de teste, só para Android: partida de 11 contra 11 e quatro treinos (livre, falta, escanteio e pênalti).
-A carreira e a cidade ainda não estão aqui.
+Também dá para andar pela cidade (menu CIDADE), por enquanto sem moradores nem interiores. Aceita controle de PS4, Xbox e parecidos.
+A carreira ainda não está aqui.
 
 ## Baixar
 
@@ -17,6 +18,7 @@ Este projeto não foi feito do zero. A base é:
 
 ## O que mudou aqui
 
+- A cidade é do Vida de Craque: ruas com peças do KayKit City Builder Bits (CC0), atleta do Microsoft Rocketbox (MIT) com movimentos do Rocketbox e do CMU Mocap.
 - Saíram os modelos, uniformes, escudos, bola e placas que lembravam jogadores, clubes e marcas reais.
 - Entraram oito clubes fictícios, com elencos, uniformes e escudos próprios, e a Copa Nova Araçá.
 - Menus e telas em português.

@@ -22,6 +22,7 @@ uniform float contextX;
 uniform float contextY;
 
 uniform vec2 cameraClip;
+uniform float luzCeu; // 0 no estadio; na cidade, claridade do ceu nas sombras
 
 const int SSAO_kernelSize = 8; // Reduced to 8 for mobile performance
 //uniform int SSAO_kernelSize; // won't work until glsl 4.3 or so.
@@ -79,7 +80,9 @@ void main(void) {
   // blueish tint + brightness
   vec3 baseDesaturated = vec3((base.r + base.g + base.b) / 3.0);
   base = baseDesaturated * 0.7 + base * 0.3;
+  vec3 naCidade = texture(map_albedo, texCoord).xyz * mix(vec3(0.62, 0.56, 0.48), vec3(0.86, 0.98, 1.2), texture(map_normal, texCoord).z) * luzCeu;
   base *= vec3(0.9, 1.0, 1.2) * brightness;
+  if (luzCeu > 0.0) base = naCidade;
 
   // screen space ambient occlusion
   // normal-oriented hemisphere method, (c) john chapman

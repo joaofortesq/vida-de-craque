@@ -113,10 +113,11 @@ public class MainMenuActivity extends Activity {
         content.addView(titleRow);
 
         // ── Menu Buttons ──
-        String[] labels  = { "▶  PARTIDA", "⚽  TREINO", "▦  QUALIDADE: " + Qualidade.nome(this), "ℹ  CRÉDITOS", "✕  SAIR" };
+        String[] labels  = { "▶  PARTIDA", "⚽  TREINO", "⌂  CIDADE", "▦  QUALIDADE: " + Qualidade.nome(this), "ℹ  CRÉDITOS", "✕  SAIR" };
         View.OnClickListener[] actions = {
             v -> startActivity(new Intent(this, TeamSelectActivity.class)),
             v -> showTrainingDialog(),
+            v -> abrirCidade(),
             v -> { Qualidade.trocar(this); ((TextView) v).setText("▦  QUALIDADE: " + Qualidade.nome(this)); },
             v -> startActivity(new Intent(this, CreditsActivity.class)),
             v -> finishAffinity()
@@ -141,7 +142,7 @@ public class MainMenuActivity extends Activity {
 
             LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
                 BlurzTheme.dpToPx(this, 260),
-                BlurzTheme.dpToPx(this, 48)
+                BlurzTheme.dpToPx(this, 44)
             );
             btnParams.bottomMargin = BlurzTheme.dpToPx(this, 6);
             content.addView(btn, btnParams);
@@ -172,7 +173,7 @@ public class MainMenuActivity extends Activity {
 
         // ── Version text bottom-right ──
         TextView versionText = new TextView(this);
-        versionText.setText("Partida e treino  •  teste 3");
+        versionText.setText("Partida, treino e cidade  •  teste 4");
         versionText.setTextColor(BlurzTheme.TEXT_DIM);
         versionText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         versionText.setTypeface(BlurzTheme.FONT_REGULAR);
@@ -325,11 +326,21 @@ public class MainMenuActivity extends Activity {
         cancelBtn.setGravity(Gravity.CENTER);
         cancelBtn.setPadding(0, dp12, 0, dp12 / 2);
         cancelBtn.setClickable(true);
+        cancelBtn.setFocusable(true);
         cancelBtn.setOnClickListener(v -> dialog.dismiss());
         card.addView(cancelBtn);
 
         dialog.setContentView(card);
         dialog.show();
+        BlurzTheme.destacarFoco(dialog.getWindow());
+    }
+
+    private void abrirCidade() {
+        Intent intent = new Intent(this, org.libsdl.app.SDLActivity.class);
+        intent.putExtra("startQuickMatch", true);
+        intent.putExtra("cidade", true);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+        startActivity(intent);
     }
 
     private void launchTraining(int type) {

@@ -221,8 +221,12 @@ namespace blunted {
     bottom = -75;
     top = 75;
 
-    float nearCap = -150;//-80;
-    float farCap = 150;//80;
+    if (g_cidade.ligada) { left = bottom = -g_cidade.raioSombra; right = top = g_cidade.raioSombra; }
+
+    // Era 150: a folga contra riscos virava 60 cm e comia a sombra dos jogadores
+    float nearCap = -95;
+    float farCap = 95;
+    if (g_cidade.ligada) { nearCap = -80; farCap = 80; }
 
     Matrix4 proj;
     proj.elements[0] = 2 / (right - left);
@@ -238,6 +242,7 @@ namespace blunted {
     // view matrix
     Quaternion ident(QUATERNION_IDENTITY);
     Vector3 pos = (caller->GetPosition().GetNormalized(Vector3(0, 0, -1))) + camera->GetDerivedPosition().Get2D() + Vector3(0, 70, 0);
+    if (g_cidade.ligada) pos = g_cidade.foco;
     //Vector3 pos = caller->GetPosition().GetNormalized();
     Quaternion rot; rot = caller->GetPosition().GetNormalized(Vector3(0, 0, -1));
     caller->shadowMaps.at(index).lightViewMatrix.ConstructInverse(pos, Vector3(1, 1, 1), rot);

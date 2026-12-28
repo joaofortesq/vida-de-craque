@@ -22,8 +22,13 @@ rodada() { # nome, args
   set -- $(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tr x ' '); L=$2; A=$1; [ "$L" -lt "$A" ] && { L=$1; A=$2; }
   toca() { adb shell "input swipe $((L*$1/1000)) $((A*$2/1000)) $((L*$3/1000)) $((A*$4/1000)) $5"; }
   case $n in
+    cidade) sleep 12; foto cidade_2; sleep 12; foto cidade_3; sleep 12; foto cidade_4
+      toca 800 400 600 400 500; sleep 1; foto cidade_5_giro
+      pad 99; sleep 1; foto cidade_6_controle; pad 108; sleep 2; foto cidade_7_pausa; pad 108; sleep 1 ;;
     falta|penalti) toca 500 600 640 520 700; sleep 2; foto "${n}_2_mira"
-      toca 920 620 920 620 1500 & sleep 1.1; foto "${n}_3_forca"; wait $!; sleep 5; foto "${n}_4_chute"; sleep 15; foto "${n}_5" ;;
+      toca 920 620 920 620 1500 & sleep 1.1; foto "${n}_3_forca"; wait $!; sleep 5; foto "${n}_4_chute"; sleep 15; foto "${n}_5"
+      pad 99; sleep 1; foto "${n}_6_controle"; pad --longpress 99 & sleep 0.6; foto "${n}_7_controle_forca"; wait $!; sleep 4; foto "${n}_8_controle_chute"
+      pad 108; sleep 2; foto "${n}_9_controle_pausa"; pad 108; sleep 1 ;;
     treino) toca 600 700 510 340 350 & sleep 0.45; foto "${n}_2_risco"; wait $!; sleep 4; foto "${n}_3" ;;
     partida) toca 820 890 820 890 1200; sleep 6; foto "${n}_2_saida"; toca 600 600 480 300 300; sleep 4; foto "${n}_3_risco"
       toca 160 720 240 720 6000; foto "${n}_4"
@@ -35,12 +40,16 @@ rodada() { # nome, args
   adb logcat -d > "saida/$n.txt"
   if [ $n = partida ]; then
     if adb logcat -d | grep -E "Fatal signal|FATAL EXCEPTION" | grep -q SDL; then echo "saida da partida: DERRUBOU"; falhas=1; else echo "saida da partida: sem erro"; fi
-  elif grep -q "Done creating match" "saida/$n.txt" && adb shell pidof $P:jogo > /dev/null; then echo "$n: carregou e segue rodando"; else echo "$n: FALHOU"; falhas=1; adb shell "su 0 debuggerd -b \$(pidof $P:jogo)" > "saida/${n}_pilha.txt" 2>&1; fi
+  elif grep -qE "Done creating match|Cidade pronta" "saida/$n.txt" && adb shell pidof $P:jogo > /dev/null; then echo "$n: carregou e segue rodando"; else echo "$n: FALHOU"; falhas=1; adb shell "su 0 debuggerd -b \$(pidof $P:jogo)" > "saida/${n}_pilha.txt" 2>&1; fi
   grep -oE "FPS: [0-9.]+" "saida/$n.txt" | tail -1
   echo "--- registro $n"; grep -E "Match::Match|GameplayFootball.*(ERROR|FATAL|Warning)|LIBGL|FATAL|SIG|backtrace|AndroidRuntime" "saida/$n.txt" | grep -v PlayerBase | cut -c1-230 | tail -60
   [ -f "saida/${n}_pilha.txt" ] && head -80 "saida/${n}_pilha.txt"
   adb shell am force-stop $P; sleep 3
 }
+# menu pelo controle: desce duas vezes e abre a cidade
+pad() { adb shell input gamepad keyevent "$@"; }
+adb logcat -c; pad 20; sleep 1; pad 20; sleep 1; pad 20; sleep 1; foto 01_menu_controle
+rodada cidade --ez cidade true --ez robo true
 rodada treino --ez isTrainingMode true --es trainingType 1
 rodada falta --ez isTrainingMode true --es trainingType 2
 rodada penalti --ez isTrainingMode true --es trainingType 4

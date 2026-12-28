@@ -231,7 +231,7 @@ namespace blunted {
       camera->GetCapping(nearCap, farCap);
       // todo
       float fov = camera->GetFOV() * 2.0f;
-      float wideScreenMultiplier = 2.5f;
+      float wideScreenMultiplier = g_cidade.ligada ? 2.0f : 2.5f; // na cidade a camera olha baixo: folga em cima e embaixo
       vector_Planes bounding;
       Plane plane(cameraPos + cameraRot * Vector3(0, 0, -nearCap), cameraRot * Vector3(0, 0, -1).GetNormalized());
       bounding.push_back(plane);
@@ -318,13 +318,15 @@ namespace blunted {
     if (success) {
       std::deque < boost::intrusive_ptr<Geometry> > visibleGeometry;
       vector_Planes bounding;
-      Plane plane(Vector3(0, -40, 0), Vector3(0, 1, 0.3).GetNormalized());
+      const float bx = g_cidade.ligada ? g_cidade.raioSombra : 60.0f, by = g_cidade.ligada ? g_cidade.raioSombra : 40.0f;
+      const float cx = g_cidade.ligada ? g_cidade.foco.coords[0] : 0.0f, cy = g_cidade.ligada ? g_cidade.foco.coords[1] : 0.0f;
+      Plane plane(Vector3(0, cy - by, 0), Vector3(0, 1, 0.3).GetNormalized());
       bounding.push_back(plane);
-      plane.Set(Vector3(0, 40, 0), Vector3(0, -1, 0.3).GetNormalized());
+      plane.Set(Vector3(0, cy + by, 0), Vector3(0, -1, 0.3).GetNormalized());
       bounding.push_back(plane);
-      plane.Set(Vector3(-60, 0, 0), Vector3(1, 0, 0.3).GetNormalized());
+      plane.Set(Vector3(cx - bx, 0, 0), Vector3(1, 0, 0.3).GetNormalized());
       bounding.push_back(plane);
-      plane.Set(Vector3(60, 0, 0), Vector3(-1, 0, 0.3).GetNormalized());
+      plane.Set(Vector3(cx + bx, 0, 0), Vector3(-1, 0, 0.3).GetNormalized());
       bounding.push_back(plane);
       boost::static_pointer_cast<Scene3D>(scene)->GetObjects<Geometry>(e_ObjectType_Geometry, visibleGeometry, bounding);
       //boost::static_pointer_cast<Scene3D>(scene)->GetObjects<Geometry>(e_ObjectType_Geometry, visibleGeometry);

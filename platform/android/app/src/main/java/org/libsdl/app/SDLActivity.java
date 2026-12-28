@@ -297,6 +297,27 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
     }
 
     public static MobileControlsView mControls;
+    private org.libsdl.app.ui.CidadeView mCidade;
+    public static native void cidadeArrasta(float giro, float sobe);
+    public static native void cidadeOlhar(float giro, float sobe);
+    public static native String cidadeLugar();
+
+    /** Controle fisico: vai para a cidade ou para o campo, nunca para o SDL, que duplicaria o comando. */
+    private org.libsdl.app.ui.Controle.Alvo alvoDoControle() {
+        if (mCidade != null) return mCidade;
+        return mCarregando == null && mControls != null && mControls.getVisibility() == View.VISIBLE ? mControls : null;
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (org.libsdl.app.ui.Controle.veioDoControle(event)) {
+            org.libsdl.app.ui.Controle.Alvo alvo = alvoDoControle();
+            if (alvo != null) org.libsdl.app.ui.Controle.movimento(event, alvo);
+            return true;
+        }
+        return super.dispatchGenericMotionEvent(event);
+    }
+
 
     public void setMatchMode(final boolean matchMode) {
         runOnUiThread(new Runnable() {
@@ -307,7 +328,14 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
                     mLayout.removeView(mCarregando);
                     mCarregando = null;
                 }
-                if (mControls != null) {
+                if (matchMode && getIntent() != null && getIntent().getBooleanExtra("cidade", false)) {
+                    if (mCidade == null) {
+                        mCidade = new org.libsdl.app.ui.CidadeView(SDLActivity.this);
+                        mLayout.addView(mCidade, new RelativeLayout.LayoutParams(
+                            RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.MATCH_PARENT));
+                        mCidade.requestApplyInsets();
+                    }
+                } else if (mControls != null) {
                     mControls.setVisibility(View.VISIBLE);
                     mControls.setMatchMode(matchMode);
                 }
@@ -538,6 +566,8 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         nativeSetenv("VDC_H", String.valueOf(reduz ? linhas : 0));
         nativeSetenv("VDC_LEVE", org.libsdl.app.ui.Qualidade.leve(this) ? "1" : "0");
         nativeSetenv("TRAINING_MODE", "0"); // partida depois de treino, no mesmo processo
+        nativeSetenv("VDC_CIDADE", intent != null && intent.getBooleanExtra("cidade", false) ? "1" : "0");
+        if (intent != null && intent.getBooleanExtra("robo", false)) nativeSetenv("VDC_ROBO", "1"); // teste no Android virtual
         if (intent != null) {
             if (intent.getBooleanExtra("startQuickMatch", false)) {
                 nativeSetenv("SKIP_MAIN_MENU", "1");
@@ -925,7 +955,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         // regular Views in the compositor and would steal all touches.
         // By intercepting at the Activity level, we ensure our controls get priority.
         if (mControls != null) {
-            return mControls.onTouchEvent(event);
+            return mCidade != null ? mCidade.onTouchEvent(event) : mControls.onTouchEvent(event);
         }
         return super.dispatchTouchEvent(event);
     }
@@ -946,6 +976,15 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
             keyCode == KeyEvent.KEYCODE_ZOOM_OUT /* API 11 */
             ) {
             return false;
+        }
+        if (org.libsdl.app.ui.Controle.veioDoControle(event)) {
+            org.libsdl.app.ui.Controle.Alvo alvo = alvoDoControle();
+            if (alvo != null) org.libsdl.app.ui.Controle.tecla(event, alvo);
+            return true;
+        }
+        if (mCidade != null && keyCode == KeyEvent.KEYCODE_BACK) { // voltar do celular abre a pausa
+            if (event.getAction() == KeyEvent.ACTION_UP) mCidade.voltar();
+            return true;
         }
         return super.dispatchKeyEvent(event);
     }

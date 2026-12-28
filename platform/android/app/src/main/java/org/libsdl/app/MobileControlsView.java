@@ -38,7 +38,7 @@ import java.util.List;
  * - Sleek circular Pause Button and Glassmorphic Pause Modal
  * - Full-Time Match Result Screen with possession bars and shot statistics
  */
-public class MobileControlsView extends View {
+public class MobileControlsView extends View implements org.libsdl.app.ui.Controle.Alvo {
 
     // Paints
     private Paint bgPaint;
@@ -227,6 +227,135 @@ public class MobileControlsView extends View {
         miraLY = y;
     }
 
+    // ── Controle de PS4, Xbox e parecidos ──
+    private boolean controleLigado = false, toqueDoControle = false;
+    private float eixoX, eixoY, cursorX = -1, cursorY;
+    private long ultimoPasso;
+
+    private void tocar(float x, float y) { // toque feito pelo controle nos menus de pausa
+        toqueDoControle = true;
+        long t = android.os.SystemClock.uptimeMillis();
+        for (int a : new int[] { MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP }) {
+            MotionEvent e = MotionEvent.obtain(t, t, a, x, y, 0);
+            onTouchEvent(e);
+            e.recycle();
+        }
+        toqueDoControle = false;
+    }
+
+    private void soltarControle() {
+        SDLActivity.setVirtualJoystickAxis(0, 0f);
+        SDLActivity.setVirtualJoystickAxis(1, 0f);
+        for (int i = 0; i < 6; i++) SDLActivity.setVirtualJoystickButton(i, false);
+        forcaBotao = null;
+        eixoX = eixoY = 0;
+        ultimoPasso = 0;
+    }
+
+    @Override
+    public void padBotao(int b, boolean apertou) {
+        if (!controleLigado) { controleLigado = true; invalidate(); }
+        if (isGameOver) {
+            if (b == org.libsdl.app.ui.Controle.A && apertou) tocar(getWidth() * 0.5f, getHeight() * 0.88f);
+            return;
+        }
+        if (isPaused) {
+            if (!apertou) return;
+            if (b == org.libsdl.app.ui.Controle.A) tocar(cursorX, cursorY);
+            else if (b == org.libsdl.app.ui.Controle.START || b == org.libsdl.app.ui.Controle.B) {
+                PauseSubView inicio = isTrainingModeActive() ? PauseSubView.TRAINING_MENU : PauseSubView.SETTINGS_GRID;
+                if (pauseSubView == PauseSubView.REPLAY_PLAYBACK) {
+                    isReplayPlaying = false;
+                    removeCallbacks(replayStepper);
+                    try { SDLActivity.stopReplay(); } catch (Throwable ignored) {}
+                }
+                if (b == org.libsdl.app.ui.Controle.B && pauseSubView != inicio) pauseSubView = inicio;
+                else {
+                    isPaused = false;
+                    try { SDLActivity.setMatchPaused(false); } catch (Throwable ignored) {}
+                }
+                saveSettingsToPrefs();
+                soltarControle();
+                invalidate();
+            }
+            return;
+        }
+        if (!isMatchMode) return;
+        if (b == org.libsdl.app.ui.Controle.START) {
+            if (apertou) {
+                soltarControle();
+                cursorX = getWidth() * 0.5f;
+                cursorY = getHeight() * 0.5f;
+                tocar(pauseRect.centerX(), pauseRect.centerY());
+            }
+            return;
+        }
+        if (b == org.libsdl.app.ui.Controle.SELECT) { if (apertou) tocar(cameraRect.centerX(), cameraRect.centerY()); return; }
+        ActionButton botao = null;
+        for (ActionButton q : buttons) if (q.keycodeOffense == b && temForca(q)) botao = q;
+        if (apertou) {
+            if (botao != null) { forcaBotao = botao; forcaInicio = System.currentTimeMillis(); }
+            if (miraAtiva && b == org.libsdl.app.ui.Controle.X) { invalidate(); return; } // a cobranca sai ao soltar
+        } else if (botao != null && forcaBotao == botao) {
+            if (miraAtiva && b == org.libsdl.app.ui.Controle.X) {
+                try { SDLActivity.gesto(miraX, miraY, forcaAtual(), efeitoCobranca(), true); } catch (Throwable ignored) {}
+            }
+            forcaBotao = null;
+        }
+        SDLActivity.setVirtualJoystickButton(b, apertou);
+        invalidate();
+    }
+
+    @Override
+    public void padEixos(float ex, float ey, float dx, float dy) {
+        if (!controleLigado) {
+            if (ex == 0 && ey == 0 && dx == 0 && dy == 0) return;
+            controleLigado = true;
+        }
+        eixoX = ex;
+        eixoY = ey;
+        boolean cursor = isPaused || miraAtiva;
+        SDLActivity.setVirtualJoystickAxis(0, cursor ? 0f : ex);
+        SDLActivity.setVirtualJoystickAxis(1, cursor ? 0f : ey);
+        if (cursor) invalidate();
+    }
+
+    /** Anda com o alvo da cobranca ou com o cursor da pausa enquanto o analogico esta inclinado. */
+    private void passoDoControle() {
+        long t = System.currentTimeMillis();
+        float dt = ultimoPasso == 0 ? 0 : Math.min(0.05f, (t - ultimoPasso) / 1000f);
+        boolean mexe = controleLigado && (eixoX != 0 || eixoY != 0) && (isPaused || miraAtiva);
+        ultimoPasso = mexe ? t : 0;
+        if (!mexe) return;
+        float v = (float) Math.hypot(eixoX, eixoY);
+        if (isPaused) {
+            cursorX = Math.max(0, Math.min(getWidth(), cursorX + eixoX * v * getHeight() * 1.1f * dt));
+            cursorY = Math.max(0, Math.min(getHeight(), cursorY + eixoY * v * getHeight() * 1.1f * dt));
+        } else {
+            miraU = Math.max(-0.12f, Math.min(1.12f, miraU + eixoX * v * 0.85f * dt));
+            miraV = Math.max(-0.2f, Math.min(1f, miraV + eixoY * v * 1.1f * dt));
+        }
+        postInvalidateOnAnimation();
+    }
+
+    private void desenharCursor(Canvas c, int h) {
+        if (!controleLigado || cursorX < 0) return;
+        Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float r = h * 0.026f;
+        q.setColor(Color.argb(170, 0, 0, 0));
+        c.drawCircle(cursorX, cursorY, r * 1.25f, q);
+        q.setColor(Color.rgb(255, 210, 31));
+        c.drawCircle(cursorX, cursorY, r, q);
+        q.setColor(Color.rgb(20, 24, 30));
+        c.drawCircle(cursorX, cursorY, r * 0.35f, q);
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        textPaint.setTextSize(h * 0.032f);
+        textPaint.setColor(Color.WHITE);
+        textPaint.setShadowLayer(6, 0, 1, Color.BLACK);
+        c.drawText("Analógico move, ✕ / A escolhe, ○ / B volta", getWidth() * 0.5f, h * 0.985f, textPaint);
+        textPaint.clearShadowLayer();
+    }
+
     private void soltarRisco() {
         riscoId = -1;
         riscoFim = System.currentTimeMillis();
@@ -282,7 +411,7 @@ public class MobileControlsView extends View {
                 textPaint.setTypeface(Typeface.DEFAULT_BOLD);
                 textPaint.setColor(Color.WHITE);
                 textPaint.setTextSize(h * 0.042f);
-                canvas.drawText("Arraste para mirar. Segure CHUTE para dar força.", w * 0.5f, h * 0.93f, textPaint);
+                canvas.drawText(controleLigado ? "Mire no analógico. Segure ▢ / X para dar força." : "Arraste para mirar. Segure CHUTE para dar força.", w * 0.5f, h * 0.93f, textPaint);
             }
         }
 
@@ -715,16 +844,21 @@ public class MobileControlsView extends View {
         // 2. PAUSE MENU OVERLAY
         if (isPaused) {
             drawPauseMenu(canvas, w, h);
+            passoDoControle();
+            desenharCursor(canvas, h);
             return;
         }
 
         // 3. MATCH MODE HUD
         if (isMatchMode) {
             drawScoreboard(canvas, w, h);
-            drawVirtualJoystick(canvas);
-            drawActionButtons(canvas);
+            if (!controleLigado) {
+                drawVirtualJoystick(canvas);
+                drawActionButtons(canvas);
+            }
             drawTopRightHud(canvas);
             atualizarMira();
+            passoDoControle();
             desenharGestos(canvas, w, h);
             postInvalidateDelayed(miraAtiva || forcaBotao != null || riscoId != -1 ? 16 : 50);
             drawCameraBanner(canvas, w, h);
@@ -734,7 +868,7 @@ public class MobileControlsView extends View {
                 textPaint.setTypeface(Typeface.DEFAULT_BOLD);
                 textPaint.setColor(Color.WHITE);
                 textPaint.setTextSize(h * 0.045f);
-                canvas.drawText("Toque em PASSE para dar a saída", w * 0.5f, h * 0.24f, textPaint);
+                canvas.drawText(controleLigado ? "Aperte ✕ / A para dar a saída" : "Toque em PASSE para dar a saída", w * 0.5f, h * 0.24f, textPaint);
             }
         }
     }
@@ -1937,7 +2071,14 @@ public class MobileControlsView extends View {
         float rowsH = sheetH - headerH;
         float rowH = rowsH / 6f;
 
-        String[][] guides = {
+        String[][] guides = controleLigado ? new String[][] {
+                { "Analógico esquerdo", "Anda e conduz a bola; na falta e no pênalti move o alvo" },
+                { "✕ / A", "Passe rasteiro; sem a bola, pressiona" },
+                { "▢ / X", "Chute: segure para dar mais força" },
+                { "△ / Y  e  ○ / B", "△ / Y enfia a bola; ○ / B levanta e, sem a bola, dá o carrinho" },
+                { "R1 ou R2  e  L1", "R1 ou R2 corre; L1 troca de jogador" },
+                { "Options e Share", "Options pausa; Share muda a câmera" }
+        } : new String[][] {
                 { "Riscar na tela", "Até o gol chuta ali; até um companheiro passa. Risco curvo dá efeito" },
                 { "Direcional", "Anda em todas as direções e conduz a bola" },
                 { "Passe", "Toque rasteiro para o companheiro" },
@@ -2856,6 +2997,7 @@ public class MobileControlsView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (controleLigado && !toqueDoControle) { controleLigado = false; soltarControle(); invalidate(); }
         int action = event.getActionMasked();
         int pointerIndex = event.getActionIndex();
         int pointerId = event.getPointerId(pointerIndex);

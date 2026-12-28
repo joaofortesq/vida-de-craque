@@ -74,7 +74,7 @@ public class CreditsActivity extends Activity {
 
         // Build credits content
         addCreditSection(creditsContainer, "VIDA DE CRAQUE", "");
-        addCreditSection(creditsContainer, "", "Partida e treino, versão de teste");
+        addCreditSection(creditsContainer, "", "Partida, treino e cidade, versão de teste");
         addCreditSection(creditsContainer, "", "");
         addCreditSection(creditsContainer, "MOTOR ORIGINAL", "");
         addCreditSection(creditsContainer, "Gameplay Football", "de Bastiaan Konings Schuiling, com partes do Google Research Football");
@@ -83,6 +83,10 @@ public class CreditsActivity extends Activity {
         addCreditSection(creditsContainer, "Android Native Football", "blurz17 e colaboradores (GPL v3)");
         addCreditSection(creditsContainer, "SDL2", "Equipe SDL");
         addCreditSection(creditsContainer, "", "");
+        addCreditSection(creditsContainer, "", "");
+        addCreditSection(creditsContainer, "CIDADE", "");
+        addCreditSection(creditsContainer, "Ruas", "KayKit City Builder Bits, de Kay Lousberg (CC0)");
+        addCreditSection(creditsContainer, "Atleta", "Microsoft Rocketbox (MIT), com movimentos do Rocketbox e do CMU Mocap");
         addCreditSection(creditsContainer, "", "");
         addCreditSection(creditsContainer, "BIBLIOTECAS", "");
         addCreditSection(creditsContainer, "", "SDL2 2.28.5");

@@ -29,6 +29,16 @@ namespace blunted {
     int size[2];
   };
 
+  // Cidade (game/cidade): o que o desenho precisa saber quando nao ha estadio
+  struct EstadoCidade {
+    bool ligada = false;
+    Vector3 foco;          // centro da sombra do sol
+    Vector3 sol;           // direcao do sol
+    float raioSombra = 36.0f;
+    float luzCeu = 0.3f;
+  };
+  extern EstadoCidade g_cidade;
+
   struct Renderer3DMaterial {
     boost::intrusive_ptr < Resource<Texture> > diffuseTexture;
     boost::intrusive_ptr < Resource<Texture> > normalTexture;

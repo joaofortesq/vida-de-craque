@@ -53,6 +53,23 @@ public final class BlurzTheme {
 
     private BlurzTheme() {} // No instantiation
 
+    /** Contorno amarelo no item escolhido pelo controle. No toque nada muda, porque ali nao existe foco. */
+    public static void destacarFoco(Window janela) {
+        if (janela == null) return;
+        View raiz = janela.getDecorView();
+        if (raiz.getTag() != null) return;
+        raiz.setTag("foco");
+        float d = raiz.getResources().getDisplayMetrics().density;
+        raiz.getViewTreeObserver().addOnGlobalFocusChangeListener((antes, agora) -> {
+            if (antes != null) antes.setForeground(null);
+            if (agora == null || agora == raiz) return;
+            GradientDrawable g = new GradientDrawable();
+            g.setCornerRadius(12 * d);
+            g.setStroke(Math.round(3 * d), ACCENT_GOLD);
+            agora.setForeground(g);
+        });
+    }
+
     /** Apply full-screen immersive mode to an Activity. */
     public static void applyImmersive(Activity activity) {
         try {
@@ -64,6 +81,7 @@ public final class BlurzTheme {
             WindowManager.LayoutParams.FLAG_FULLSCREEN,
             WindowManager.LayoutParams.FLAG_FULLSCREEN
         );
+        destacarFoco(activity.getWindow());
         if (Build.VERSION.SDK_INT >= 19) {
             activity.getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
