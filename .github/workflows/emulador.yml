@@ -3,13 +3,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 concurrency:
   group: emulador
   cancel-in-progress: true
 jobs:
   emulador:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,3 +36,11 @@ jobs:
         with:
           name: emulador
           path: saida/
+      - name: Guardar fotos em Releases
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar czf emulador.tar.gz saida
+          gh release delete emulador --yes --cleanup-tag 2>/dev/null || true
+          gh release create emulador emulador.tar.gz --prerelease --target "$GITHUB_SHA" --title "Fotos do teste automático" --notes "Fotos e registro do jogo num Android virtual. Não é para instalar."
