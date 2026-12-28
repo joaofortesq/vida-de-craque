@@ -1,6 +1,6 @@
 package org.libsdl.app.ui;
 
-import android.content.Context;
+import android.app.Activity;
 import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
@@ -29,7 +29,7 @@ public class TelaCarregando extends LinearLayout {
     private String etapa = "Preparando o jogo";
     private int parte = 4;
 
-    public TelaCarregando(Context c) {
+    public TelaCarregando(Activity c) {
         super(c);
         setOrientation(VERTICAL);
         setGravity(Gravity.CENTER);
