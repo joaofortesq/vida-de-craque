@@ -1,0 +1,7 @@
+build/
+.gradle/
+.cxx/
+.idea/
+*.apk
+local.properties
+__pycache__/
