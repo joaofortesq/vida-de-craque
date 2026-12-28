@@ -302,6 +302,11 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
+                if (matchMode && mCarregando != null) {
+                    mCarregando.terminar();
+                    mLayout.removeView(mCarregando);
+                    mCarregando = null;
+                }
                 if (mControls != null) {
                     mControls.setVisibility(View.VISIBLE);
                     mControls.setMatchMode(matchMode);
@@ -495,6 +500,12 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         mLayout.addView(mControls, new RelativeLayout.LayoutParams(
             RelativeLayout.LayoutParams.MATCH_PARENT, 
             RelativeLayout.LayoutParams.MATCH_PARENT));
+
+        if (isQuickMatch) {
+            mCarregando = new org.libsdl.app.ui.TelaCarregando(this);
+            mLayout.addView(mCarregando, new RelativeLayout.LayoutParams(
+                RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.MATCH_PARENT));
+        }
 
         // Get our current screen orientation and pass it down.
         mCurrentOrientation = SDLActivity.getCurrentOrientation();
@@ -1168,6 +1179,8 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
     public static native boolean nativeGetHintBoolean(String name, boolean default_value);
     public static native void nativeSetenv(String name, String value);
     public static native float getFps();
+    public static native String getEtapa();
+    private org.libsdl.app.ui.TelaCarregando mCarregando;
     public static native void onNativeOrientationChanged(int orientation);
     public static native void nativeAddTouch(int touchId, String name);
     public static native void nativePermissionResult(int requestCode, boolean result);

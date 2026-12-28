@@ -33,4 +33,7 @@ set(NOX11 ON CACHE BOOL "No X11 on Android" FORCE)
 set(NO_GBM ON CACHE BOOL "No GBM on Android" FORCE)
 set(USE_ANDROID_LOG ON CACHE BOOL "Use Android logcat" FORCE)
 set(DEFAULT_ES 2 CACHE STRING "Default to GLES2" FORCE)
+# Sem construtor automatico: ele abria o EGL durante o System.loadLibrary e travava contra a
+# thread de desenho do Android, que abria o EGL ao mesmo tempo. main() chama initialize_gl4es().
+set(NO_INIT_CONSTRUCTOR ON CACHE BOOL "" FORCE)
 add_subdirectory(gl4es)

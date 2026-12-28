@@ -17,6 +17,8 @@ import java.util.List;
 
 /** Se o jogo fechou sozinho, mostra o motivo que o Android registrou e deixa copiar os detalhes. */
 final class Relatorio {
+    static final String VERSAO = "teste 2";
+
     private Relatorio() {}
 
     static void conferir(Activity a) {
@@ -39,7 +41,7 @@ final class Relatorio {
                 case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE: motivo = "O jogo não conseguiu abrir"; break;
                 default: return;
             }
-            final String texto = "Vida de Craque, teste 1\n" + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
+            final String texto = "Vida de Craque, " + VERSAO + "\n" + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
                 + ", qualidade " + Qualidade.nome(a) + "\n" + motivo + ": " + e.getDescription() + "\n\n" + rastro(e) + "\n\n" + registro();
             new AlertDialog.Builder(a)
                 .setTitle("O jogo fechou sozinho")
@@ -73,14 +75,37 @@ final class Relatorio {
         } catch (Throwable x) { return "(rastro indisponível: " + x + ")"; }
     }
 
+    static void copiar(Context a, String motivo) {
+        String texto = "Vida de Craque, " + VERSAO + "\n" + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
+            + ", qualidade " + Qualidade.nome(a) + "\n" + motivo + "\n\n" + linhas() + "\n" + registro();
+        ((ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Vida de Craque", texto));
+    }
+
+    /** O que cada thread do jogo esta fazendo: estado e tempo de processador gasto. */
+    private static String linhas() {
+        StringBuilder s = new StringBuilder();
+        java.io.File[] fs = new java.io.File("/proc/self/task").listFiles();
+        if (fs != null) for (java.io.File f : fs) {
+            try (BufferedReader r = new BufferedReader(new java.io.FileReader(new java.io.File(f, "stat")))) {
+                String l = r.readLine();
+                String[] c = l.substring(l.lastIndexOf(')') + 2).split(" ");
+                s.append(f.getName()).append(' ').append(l.substring(l.indexOf('('), l.lastIndexOf(')') + 1)).append(' ').append(c[0]).append(" cpu=").append(c[11]).append('\n');
+            } catch (Throwable ignored) {}
+        }
+        return s.toString();
+    }
+
     private static String registro() {
         try {
-            Process p = new ProcessBuilder("logcat", "-d", "-t", "120", "-v", "brief").redirectErrorStream(true).start();
+            Process p = new ProcessBuilder("logcat", "-d", "-t", "900", "-v", "time").redirectErrorStream(true).start();
             StringBuilder s = new StringBuilder();
             try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-                for (String l; (l = r.readLine()) != null && s.length() < 9000; ) s.append(l).append('\n');
+                for (String l; (l = r.readLine()) != null; ) {
+                    if (l.contains("PlayerBase") || l.contains("RandomizeAdboards") || l.contains("MIUIInput") || l.contains("PERF_SPIKE")) continue;
+                    s.append(l).append('\n');
+                }
             }
-            return s.toString();
+            return s.length() > 14000 ? s.substring(s.length() - 14000) : s.toString();
         } catch (Throwable x) { return ""; }
     }
 }

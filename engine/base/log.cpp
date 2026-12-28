@@ -16,6 +16,7 @@ namespace blunted {
 
   std::ofstream logFile;
   boost::mutex mutex;
+  char g_etapa[96] = "";
 
   void LogOpen() {
     logFile.open("log.txt", std::ios::out);
@@ -44,6 +45,7 @@ namespace blunted {
     callback(logType, className.c_str(), methodName.c_str(), message.c_str());
 
     mutex.lock();
+    if (className == "Match" && methodName == "Match") snprintf(g_etapa, sizeof(g_etapa), "%s", message.c_str());
 #ifdef __ANDROID__
     __android_log_print(ANDROID_LOG_INFO, "GameplayFootball", "%s", bla);
 #endif

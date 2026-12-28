@@ -19,6 +19,7 @@
 
 #include "environmentmanager.hpp"
 #include "base/profiler.hpp"
+#include "base/log.hpp"
 
 #ifdef __ANDROID__
 #include <jni.h>
@@ -176,6 +177,10 @@ extern "C" JNIEXPORT void JNICALL Java_org_libsdl_app_SDLActivity_stopReplay(JNI
             match->StopReplay();
         }
     }
+}
+
+extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_getEtapa(JNIEnv* env, jclass cls) {
+    return env->NewStringUTF(blunted::g_etapa);
 }
 
 extern "C" JNIEXPORT jfloat JNICALL Java_org_libsdl_app_SDLActivity_getFps(JNIEnv* env, jclass cls) {

@@ -9,6 +9,10 @@
 
 namespace blunted {
 
+  // ultima etapa do carregamento da partida, mostrada na tela do celular
+  extern char g_etapa[96];
+
+
   enum e_LogType {
     e_Notice,
     e_Warning,

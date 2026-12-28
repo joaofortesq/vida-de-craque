@@ -3,6 +3,8 @@
 #ifndef GPFB_HEADLESS
 
 #include <cmath>
+#include <thread>
+#include <vector>
 
 #include "misc/perlin.h"
 
@@ -21,6 +23,10 @@
 #include "framework/scheduler.hpp"
 #include "onthepitch/match.hpp"
  // for getconfig
+// Sorteio por thread: o fastrandom do motor usa uma semente unica, disputada pelas 4 threads do gramado
+static thread_local unsigned int sementeGramado = 12345;
+static inline float sorteio() { sementeGramado = 214013u * sementeGramado + 2531011u; return (sementeGramado >> 8) * (2.0f / 16777215.0f) - 1.0f; }
+static float vermelhoAzul = 1.0f; // lido uma vez da configuracao, nao a cada pixel
 float *perlinTex;
 int perlinTexW;
 int perlinTexH;
@@ -66,7 +72,7 @@ Uint32 GetPitchDiffuseColor(SDL_Surface *pitchSurf, float xCoord, float yCoord) 
   float r, g, b;
 
   float contrast = 0.4f; // g <=> rb contrast. lower = less saturation, higher = greener
-  float rToB = GetContext()->config->GetReal("graphics_pitchredtoblueratio", 0.5f) * 2.0f; // 0 .. 2, higher is more red, lower is more blue
+  float rToB = vermelhoAzul; // 0 .. 2, higher is more red, lower is more blue
   r = ((35 - contrast * 10) * rToB ) * brightness;
   g = 46 * brightness;
   b = ((25 - contrast * 10) * (2.0f - rToB) ) * brightness;
@@ -84,9 +90,9 @@ Uint32 GetPitchDiffuseColor(SDL_Surface *pitchSurf, float xCoord, float yCoord) 
   float perlX = ((xCoord / pitchFullHalfW) * 0.5 + 0.5) * perlinTexW;
   float perlY = ((yCoord / pitchFullHalfH) * 0.5 + 0.5) * perlinTexH;
   float randomSpread = 2.5f;
-  float randomX = fastrandom(-1, 1);
+  float randomX = sorteio();
   perlX = clamp(perlX + randomX * randomSpread, 0, perlinTexW - 1);
-  float randomY = fastrandom(-1, 1);
+  float randomY = sorteio();
   perlY = clamp(perlY + randomY * randomSpread, 0, perlinTexH - 1);
   float perlinNoise = BilinearSample(perlinTex, perlX, perlY, perlinTexW, perlinTexH) - 0.5f;
   float perlinNoiseR = perlinNoise;
@@ -103,7 +109,7 @@ Uint32 GetPitchDiffuseColor(SDL_Surface *pitchSurf, float xCoord, float yCoord) 
 */
 
   float randomNoise = 0.0f;
-  if (randomNoiseMultiplier > 0.0f) randomNoise = fastrandom(-1, 1);
+  if (randomNoiseMultiplier > 0.0f) randomNoise = sorteio();
   r += ((perlinNoiseR * perlinNoiseMultiplier) + (randomNoise * randomNoiseMultiplier)) * 40.0f;
   g += ((perlinNoiseG * perlinNoiseMultiplier) + (randomNoise * randomNoiseMultiplier)) * 40.0f;
   b += ((perlinNoiseB * perlinNoiseMultiplier) + (randomNoise * randomNoiseMultiplier)) * 40.0f;
@@ -135,9 +141,9 @@ inline Uint32 GetPitchSpecularColor(SDL_Surface *pitchSurf, float xCoord, float 
   float perlX = ((xCoord / pitchFullHalfW) * 0.5 + 0.5) * perlinTexW;
   float perlY = ((yCoord / pitchFullHalfH) * 0.5 + 0.5) * perlinTexH;
   float randomSpread = 2.5f;
-  float randomX = fastrandom(-1, 1);
+  float randomX = sorteio();
   perlX = clamp(perlX + randomX * randomSpread, 0, perlinTexW - 1);
-  float randomY = fastrandom(-1, 1);
+  float randomY = sorteio();
   perlY = clamp(perlY + randomY * randomSpread, 0, perlinTexH - 1);
   float noise = base + BilinearSample(perlinTex, perlX, perlY, perlinTexW, perlinTexH) * noisefac;
 
@@ -180,8 +186,8 @@ Uint32 GetPitchNormalColor(SDL_Surface *pitchSurf, float xCoord, float yCoord, f
 
   }
 
-  normal.coords[0] += fastrandom(-1, 1) * noisefac;
-  normal.coords[1] += fastrandom(-1, 1) * noisefac;
+  normal.coords[0] += sorteio() * noisefac;
+  normal.coords[1] += sorteio() * noisefac;
 
   normal.Normalize();
 
@@ -293,6 +299,8 @@ void DrawMud(SDL_PixelFormat *pixelFormat, Uint32 *diffuseBitmap, int resX, int 
 
 void CreateChunk(int i, int resX, int resY, int resSpecularX, int resSpecularY, int resNormalX, int resNormalY, float grassNormalRepeatMultiplier = 0.5f) {
 
+  sementeGramado = 7919u * i + (unsigned int)time(NULL);
+
   signed int offsetW, offsetH;
   if (i == 1 || i == 3) offsetW = -1; else
                         offsetW = 0;
@@ -390,6 +398,8 @@ void CreateChunk(int i, int resX, int resY, int resSpecularX, int resSpecularY, 
 
 void GeneratePitch(int resX, int resY, int resSpecularX, int resSpecularY, int resNormalX, int resNormalY) {
 
+  vermelhoAzul = GetContext()->config->GetReal("graphics_pitchredtoblueratio", 0.5f) * 2.0f;
+
   SDL_Surface *seamless = IMG_Load("media/textures/pitch/seamlessgrass08.png");
   SDL_PixelFormat seamlessFormat = *seamless->format;
   seamlessTexW = seamless->w;
@@ -436,12 +446,14 @@ void GeneratePitch(int resX, int resY, int resSpecularX, int resSpecularY, int r
   // generate sine
   float noiseFactor = 0.15; // 'random grid of canals'
   float sinScale = 4.0f; // smaller is larger (heh)
-  float ynoise[perlinTexH];
+  std::vector<float> ynoise(perlinTexH);
   for (int y = 0; y < perlinTexH; y++) {
     ynoise[y] = (sin(y / (float)perlinTexH * 13 * sinScale) + sin(y / (float)perlinTexH * 43 * sinScale) + sin(y / (float)perlinTexH * 107 * sinScale) + sin(y / (float)perlinTexH * 245 * sinScale)) * 0.25f;
   }
 
-  for (int x = 0; x < perlinTexW; x++) {
+  perlin1->Get(0, 0); perlin2->Get(0, 0); // prepara as tabelas antes de dividir entre threads
+  auto ruido = [&](int x0, int x1) {
+  for (int x = x0; x < x1; x++) {
     float xnoise = (sin(x / (float)perlinTexW * 15 * sinScale) + sin(x / (float)perlinTexW * 41 * sinScale) + sin(x / (float)perlinTexW * 109 * sinScale) + sin(x / (float)perlinTexW * 241 * sinScale)) * 0.25f;
     for (int y = 0; y < perlinTexH; y++) {
       float noise = xnoise * 0.65f + ynoise[y] * 0.35f;
@@ -454,6 +466,13 @@ void GeneratePitch(int resX, int resY, int resSpecularX, int resSpecularY, int r
       perlinTex[y * perlinTexW + x] = clamp(perlinTex[y * perlinTexW + x], 0.2f, 0.8f); // clamp in range; there'll be some clipping otherwise
       perlinTex[y * perlinTexW + x] = curve(perlinTex[y * perlinTexW + x], 0.4f);
     }
+  }
+
+  };
+  {
+    std::vector<std::thread> ts;
+    for (int k = 0; k < 4; k++) ts.emplace_back(ruido, perlinTexW * k / 4, perlinTexW * (k + 1) / 4);
+    for (auto &t : ts) t.join();
   }
 
   boost::thread pitchThread[4];

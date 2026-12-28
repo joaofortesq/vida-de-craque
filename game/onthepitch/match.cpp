@@ -269,7 +269,10 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
 
   Log(e_Notice, "Match", "Match", "Generating pitch");
 
-  if (IsReleaseVersion()) {
+  const char *leve = std::getenv("VDC_LEVE");
+  if (leve && leve[0] == '1') {
+    GeneratePitch(1024, 512, 512, 256, 1024, 512);
+  } else if (IsReleaseVersion()) {
     GeneratePitch(2048, 1024, 1024, 512, 2048, 1024);
   } else {
     GeneratePitch(1024, 512, 1024, 512, 2048, 1024);

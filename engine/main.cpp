@@ -287,7 +287,9 @@ class ThreadHudThread : public Thread {
 #ifdef __ANDROID__
 #include "platform/android/android_assets.hpp"
 
+extern "C" void initialize_gl4es(void);
 extern "C" __attribute__((visibility("default"))) int SDL_main(int argc, char** argv) {
+  initialize_gl4es(); // fora do System.loadLibrary, para nao disputar o EGL com a interface
   InitAndroidAssets();
 #else
 int main(int argc, const char** argv) {
