@@ -42,10 +42,10 @@ class Cidade {
     typedef boost::intrusive_ptr < Resource<GeometryData> > Dados;
     struct Osso { Vector3 loc; Matrix4 inv; };
     struct Clipe { int n; std::vector<float> v; };     // por quadro: 24 quaternions e a posicao da pelve
-    struct Corpo { bool mulher; float quadril; Vector3 escala; std::vector<Osso> ossos; Dados dados; };
+    struct Corpo { bool mulher; float quadril; Vector3 escala; std::vector<Osso> ossos; Dados dados, simples; };  // simples: malha para quem esta longe
     struct Gente {
       std::string id, sala;
-      const Corpo *corpo; boost::intrusive_ptr<Geometry> malha;
+      const Corpo *corpo; boost::intrusive_ptr<Geometry> malha, simples;
       Vector3 pos, casa; float escala, larg, rumo, rumoCasa, vel, v, fase, relogio, falando; int modo; bool fixo, ativo, novo; int anda;   // anda: 1 vai ate a casa a pe, 2 segue o atleta
       Vector3 mao[2]; bool leva; float perna;          // onde estao as maos, se leva algo com as duas, e a perna da embaixadinha
       float rota[4]; int sentido;                      // so para quem passeia na calcada
@@ -70,6 +70,7 @@ class Cidade {
     void AndaGente(float dt);
     void MostraLugar();
     void LeCorpo(Leitor &f, Corpo &c, const std::string &nome);
+    void CarregaSimples(const std::vector<std::string> &ordem);
     void Cumpre(const std::string &ordem);
     void Elenco(const std::vector<std::string> &c);
     void Foca(const std::string &id, const std::string &avatar, float altura);

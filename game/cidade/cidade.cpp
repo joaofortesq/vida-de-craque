@@ -31,6 +31,7 @@ namespace {
 const float PI_ = 3.14159265f;
 
 float Angulo(float a) { while (a > PI_) a -= 2 * PI_; while (a < -PI_) a += 2 * PI_; return a; }
+void Esconde(boost::intrusive_ptr<Geometry> &a, boost::intrusive_ptr<Geometry> &b) { a->Disable(); if (b) b->Disable(); }
 float Suave(float a, float b, float x) { x = std::min(1.0f, std::max(0.0f, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
 
 }
@@ -195,9 +196,30 @@ void Cidade::CarregaGente() {
   clipes.resize(nc);
   for (int c = 0; c < nc; c++) { clipes[c].n = f.I(); clipes[c].v = f.V<float>(clipes[c].n * (no * 4 + 3)); }
   int ng = f.I();
+  std::vector<std::string> ordem;
   for (int g = 0; g < ng; g++) {
-    std::string nome(f.Pega(24));
+    std::string nome(f.Pega(24)); ordem.push_back(nome);
     LeCorpo(f, corpos[nome], nome);
+  }
+  CarregaSimples(ordem);
+}
+
+// Moradores longe da camera: os mesmos vertices e texturas, com um terco dos triangulos. Sem o arquivo, segue a malha inteira
+void Cidade::CarregaSimples(const std::vector<std::string> &ordem) {
+  SDL_RWops *q = SDL_RWFromFile("media/cidade/gente_longe.bin", "rb"); if (!q) return; SDL_RWclose(q);
+  Leitor f("media/cidade/gente_longe.bin"); if (memcmp(f.Pega(4), "VDL1", 4) != 0) return;
+  const int E = GetTriangleMeshElementCount();
+  for (const std::string &nome : ordem) {
+    Corpo &c = corpos[nome]; Dados d(new Resource<GeometryData>("simples_" + nome));
+    std::vector<MaterializedTriangleMesh> &ms = c.dados->GetResource()->GetTriangleMeshesRef();
+    for (MaterializedTriangleMesh &m : ms) {
+      std::vector<unsigned int> id = f.V<unsigned int>(f.I()); const int nv = m.verticesDataSize / (3 * E); std::vector<int> novo(nv, -1), usa;
+      for (unsigned int &i : id) { if (i >= (unsigned int)nv) { Log(e_Warning, "Cidade", "CarregaSimples", "indice fora de " + nome); return; } if (novo[i] < 0) { novo[i] = usa.size(); usa.push_back(i); } i = novo[i]; }
+      const int n = usa.size(); if (!n) continue; float *o = new float[(size_t)n * 3 * E];
+      for (int e = 0; e < E; e++) for (int i = 0; i < n; i++) memcpy(o + (e * n + i) * 3, m.vertices + (e * nv + usa[i]) * 3, 3 * sizeof(float));
+      d->GetResource()->AddTriangleMesh(m.material, o, n * 3 * E, id);
+    }
+    c.simples = d;
   }
 }
 
@@ -237,7 +259,9 @@ Cidade::Gente Cidade::NovaPessoa(const std::string &avatar, float altura) {
   std::map<std::string, Corpo>::iterator c = corpos.find(avatar);
   if (c == corpos.end()) { Log(e_Warning, "Cidade", "NovaPessoa", "sem corpo para " + avatar); c = corpos.find("Male_Adult_06"); }
   Gente g;
-  g.corpo = &c->second; g.malha = Cria("gente_" + int_to_str(n++), c->second.dados);
+  g.corpo = &c->second; g.malha = Cria("gente_" + int_to_str(n), c->second.dados);
+  if (c->second.simples) { g.simples = Cria("simples_" + int_to_str(n), c->second.simples); g.simples->Disable(); }
+  n++;
   g.escala = altura > 0 ? altura / 100 : 1; g.larg = 1;
   g.rumo = g.rumoCasa = g.vel = g.v = g.falando = 0; g.fase = random(0, 1); g.relogio = random(0, 30);
   g.modo = DE_PE; g.anda = 0; g.leva = false; g.perna = 0; g.fixo = g.ativo = true; g.novo = false; g.sentido = 1; for (int i = 0; i < 4; i++) g.rota[i] = 0;
@@ -345,13 +369,14 @@ void Cidade::Anima(Gente &g, float dt, float v, bool pedala) {
     m[i] = k * corpo.ossos[i].inv;
     for (int r = 0; r < 3; r++) for (int c = 0; c < 4; c++) m[i].elements[r * 4 + c] *= esc.coords[r];
   }
-  g.malha->SetBoneMatrices(m);
+  boost::intrusive_ptr<Geometry> &malha = g.simples && g.simples->IsEnabled() ? g.simples : g.malha;
+  malha->SetBoneMatrices(m);
   Quaternion rot; rot.SetAngleAxis(g.rumo + PI_ / 2, Vector3(0, 0, 1));  // o modelo olha para -y
   Vector3 onde = g.pos;
   if (g.modo == SENTA && !pedala) onde.coords[2] = 0.57f - pose[NO * 4 + 2] * corpo.quadril * esc.coords[2] + g.v;  // quadril na altura do assento
   if ((g.modo == DEITA || g.modo == EMPURRA) && !pedala) { Quaternion d; d.SetAngleAxis(-PI_ / 2, Vector3(1, 0, 0)); rot = rot * d; onde.coords[2] = g.v * esc.coords[2]; }  // o apoio e nos pes, com a cabeca para tras
   if (g.modo == DANCA) onde.coords[2] += std::fabs(std::sin(g.relogio * 6.6f)) * 0.025f;
-  g.malha->SetRotation(rot); g.malha->SetPosition(onde);
+  malha->SetRotation(rot); malha->SetPosition(onde);
   for (int k = 0; k < 2; k++) { Vector3 h = p[11 + k * 4]; for (int r = 0; r < 3; r++) h.coords[r] *= esc.coords[r]; g.mao[k] = onde + rot * h; }
 }
 
@@ -437,7 +462,7 @@ void Cidade::MostraLugar() {
   for (auto &g : bike) liga(g, fora && naBike && cena == 0);
   int k = fora ? -1 : (int)((salas[sala].x - 370) / 60);
   for (auto &m : moveis) liga(m.second, m.first == k);
-  for (auto &g : gente) liga(g.malha, false);
+  for (auto &g : gente) Esconde(g.malha, g.simples);
   if (fora) sol->Enable(); else sol->Disable();
   for (int i = 0; i < 4; i++) g_cidade.sala[i] = fora ? 0 : i == 0 ? salas[sala].x : i == 1 ? salas[sala].y : i == 2 ? salas[sala].w / 2 : salas[sala].d / 2;
 }
@@ -474,7 +499,7 @@ void Cidade::AndaGente(float dt) {
   Vector3 olho = camera->GetPosition(), frente(std::cos(camGiro), std::sin(camGiro), 0);
   for (auto &g : gente) {
     bool aqui = cena == 0 && g.ativo && (g.fixo ? g.sala == (sala >= 0 ? salas[sala].id : "cidade") : sala < 0 && (minuto > 360 && minuto < 1290 || &g - &gente[0] < 3));  // de madrugada quase ninguem passa
-    if (!aqui) { g.malha->Disable(); continue; }
+    if (!aqui) { Esconde(g.malha, g.simples); continue; }
     float vx = eu.pos.coords[0] - g.pos.coords[0], vy = eu.pos.coords[1] - g.pos.coords[1], longe = std::sqrt(vx * vx + vy * vy), v = 0, quer = g.rumoCasa;
     if (!g.fixo) {
       float dx = g.rota[2] - g.rota[0], dy = g.rota[3] - g.rota[1], c = std::max(0.1f, std::sqrt(dx * dx + dy * dy)), ux = dx / c * g.sentido, uy = dy / c * g.sentido;
@@ -497,8 +522,9 @@ void Cidade::AndaGente(float dt) {
     } else if ((g.falando > 0 || foco >= 0 && &g == &gente[foco]) && g.modo == DE_PE && g.v == 0) quer = std::atan2(vy, vx);
     if (g.modo == DE_PE) g.rumo = Angulo(g.rumo + Angulo(quer - g.rumo) * std::min(1.0f, dt * 6));
     bool ve = longe < 60 && (longe < 6 || (g.pos - olho).GetDotProduct(frente) > 0);
-    if (!ve) { g.malha->Disable(); continue; }
-    g.malha->Enable();
+    if (!ve) { Esconde(g.malha, g.simples); continue; }
+    const float olhar = (g.pos - olho).Get2D().GetLength(); const bool usaSimples = g.simples && olhar > (g.simples->IsEnabled() ? 12.5f : 14.0f);  // folga para nao ficar trocando
+    if (usaSimples) { g.simples->Enable(); g.malha->Disable(); } else { g.malha->Enable(); if (g.simples) g.simples->Disable(); }
     if (g.fixo && g.modo == DE_PE) g.pos.coords[2] = Altura(g.pos.coords[0], g.pos.coords[1]);
     Anima(g, dt, g.fixo && !g.anda && g.modo == DE_PE ? g.v : v, false);
     if (sala >= 0 && g.modo != DEITA && g.modo != EMPURRA) pe(g);

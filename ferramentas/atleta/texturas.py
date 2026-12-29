@@ -39,9 +39,14 @@ def poe(t, x, y, w, h):
 for k in range(26): poe(chr(65 + k), k % 13 * 39, k // 13 * 40, 39, 40)
 for k in range(10): poe(str(k), k % 5 * 102, 80 + k // 5 * 88, 102, 88)
 Image.fromarray(np.dstack([np.full((256, 512, 3), 255, np.uint8), np.asarray(g)]), 'RGBA').save(D / 'letras.png', optimize=True)
+# fios soltos pintados na testa destas duas cabecas: cobre com a pele logo abaixo
+def testa(L):
+    n = len(L); y, x = np.mgrid[0:n, 0:n] / n; w = np.clip(1 - np.maximum(abs(x - .512) / .115, abs(y - .188) / .036), 0, 1); w = np.clip(w * 3, 0, 1)[..., None]; r = int(.232 * n); L += w * (nd.gaussian_filter1d(L[r - 3:r + 4].mean(0), n * .012, axis=0)[None] - L)
 # ---------- cabecas ----------
 for h in 'Sports_Male_02 Male_Child_01 Male_Adult_01 Male_Adult_04 Male_Adult_06 Male_Adult_16 Male_Adult_10 Sports_Male_03 Male_Adult_11 Male_Adult_12'.split():
-    n = 512; L = lin(le(O / f'{h}_c.webp', n)); hp = next((p / f'{h}_h.png' for p in HM if (p / f'{h}_h.png').exists()), None); M = le(hp, n, 'L') if hp else np.zeros((n, n))
+    n = 512; L = lin(le(O / f'{h}_c.webp', n))
+    if h in ('Male_Adult_04', 'Sports_Male_03'): testa(L)
+    hp = next((p / f'{h}_h.png' for p in HM if (p / f'{h}_h.png').exists()), None); M = le(hp, n, 'L') if hp else np.zeros((n, n))
     yy, xx = (np.mgrid[0:n, 0:n] + .5) / n; olho = ((yy > .64) & (xx < .16)) | ((yy > .83) & (xx < .37)); M = M * ~olho
     pt = np.concatenate([L[a:b, e:f].reshape(-1, 3) for a, b, e, f in ((150, 165, 225, 285), (215, 235, 190, 215), (215, 235, 297, 322))]); ref = np.median(pt, 0); lu = L @ LU; HL = (lu * M).sum() / max(M.sum(), 1)
     fio = np.clip(lu / max(HL, 1e-3), .2, 2.6)[..., None] * .95 / K; a, b = (1 - M[..., None]) * .4, M[..., None] * .02; cor = (L / ref / K * a + fio * b) / (a + b); cor[olho] = L[olho] * .42; al = np.where(olho, 1., .8 - .2 * M)

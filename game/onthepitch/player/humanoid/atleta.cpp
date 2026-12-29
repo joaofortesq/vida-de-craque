@@ -143,8 +143,9 @@ Vector3 CorpoAtleta::Cor(const std::string &hex) { return Hex(hex); }
 // Os rostos rodam pelo elenco, para o time nao ter gemeos; dreads e black so com pele que combine
 int CorpoAtleta::CabecaPara(const std::string &estilo, int tom, unsigned int vez) {
   static const int roda[10] = { 0, 4, 9, 2, 8, 3, 1, 6, 7, 5 }; const int n = Tudo().cabecas.size(); int c = roda[vez % 10];
-  if (estilo == "bald") { static const int raspa[4] = { 8, 9, 0, 5 }; c = raspa[vez % 4]; }  // cabeca raspada: so as de cabelo rente
+  if (estilo == "bald") { static const int raspa[4] = { 8, 0, 8, 5 }; c = tom > 3 ? 9 : raspa[vez % 4]; }  // cabeca raspada: so as de cabelo rente
   if ((c == 3 || c == 7) && tom < 3) c = c == 3 ? 4 : 2;
+  if (c == 9 && tom < 3) c = vez % 2 ? 0 : 8;
   if (c == 5 && tom > 3) c = 9;
   return std::min(c, n - 1);
 }
