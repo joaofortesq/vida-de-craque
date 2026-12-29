@@ -33,6 +33,7 @@ class HumanoFalso : public IHIDevice {
       if (modo == "passe" || modo == "bobinho") { Player *q = Perto(nos, eu, p, 5); if (q) dir = (q->GetPosition() - p).GetNormalized(0) * (tenho ? 1.0f : 0.0f); if (comBola > 500 && !solta) Aperta(e_ButtonFunction_ShortPass, 120); return; }
       if (tenho || nos->GetDesignatedTeamPossessionPlayer() == eu) {
         dir = tenho ? (gol - p).GetNormalized(0) : (m->GetBall()->Predict(300).Get2D() - p).GetNormalized(0); if (solta) return;
+        if (jeito == 4 && (gol - p).GetLength() > 18) { b[e_ButtonFunction_Sprint] = true; Player *r = eles->GetDesignatedTeamPossessionPlayer(); std::vector<Player*> l; eles->GetActivePlayers(l); for (Player *x : l) if ((x->GetPosition() - p).GetLength() < (r->GetPosition() - p).GetLength()) r = x; Vector3 d = r->GetPosition() - p; if (tenho && d.GetLength() < 2.8f && d.GetNormalized(0).GetDotProduct(dir) > 0.3f && t > desde + 1500) { desde = t; Aperta(e_ButtonFunction_Switch, 100); } return; }
         if (tenho && Carreira::Get().ZonaDeCruzar() && comBola > 500) { Aperta(e_ButtonFunction_LongPass, 200); return; }
         if (Carreira::Get().PasseParaMim() && (gol - p).GetLength() < 16 && eu->GetTimeNeededToGetToBall_ms() < 1200) { if (t > desde + 1500) { desde = t; Aperta(e_ButtonFunction_Shot, 400); } return; }
         if (tenho && (gol - p).GetLength() < 21 && comBola > 300) Aperta(e_ButtonFunction_Shot, 300);
@@ -41,7 +42,7 @@ class HumanoFalso : public IHIDevice {
         Vector3 alvo = nos->GetController()->GetAdaptedFormationPosition(eu); if ((alvo - p).GetLength() > 3) dir = (alvo - p).GetNormalized(0);
         b[e_ButtonFunction_Pressure] = false; bool deles = m->GetBestPossessionTeamID() == 1; Player *q = eles->GetDesignatedTeamPossessionPlayer();
         if (deles && q && (q->GetPosition() - p).GetLength() < 9) { b[e_ButtonFunction_Pressure] = true; dir = (q->GetPosition() - p).GetNormalized(0); }
-        else if (!deles && !solta && t % 3000 < 10 && (bola - p).GetLength() < 30) Aperta(e_ButtonFunction_ShortPass, 100);
+        else if (!deles && !solta && t > desde + 2500 && (bola - p).GetLength() < 30 && ((desde = t), true)) Aperta(e_ButtonFunction_ShortPass, 100);
       }
     }
   private:
@@ -52,6 +53,7 @@ class HumanoFalso : public IHIDevice {
 
 // Contagem por time (sem o atleta, no time 0)
 struct Medida {
+  int pedidos = 0, atendidos = 0, posses = 0, perdidas = 0; double espera = 0, conduziu = 0, andou = 0; float pediuEm = -1;
   int passes[2] = {}, certos[2] = {}, chutes[2] = {}, roubadas[2] = {}, gols[2] = {}, seg[2] = {}; long posse[2] = {}, sozinha = 0, preso[2] = {}; long conduz = 0; Player *dono = 0; Player *passou = 0; long ignora = 0; std::string fim;
   void Toque(Player *p, Player *antes) { int t = p->GetTeamID(); if (antes && antes->GetTeamID() != t && p != Carreira::Get().Atleta()) roubadas[t]++; if (passou && p != passou) { if (p->GetTeamID() == passou->GetTeamID()) certos[passou->GetTeamID()]++; passou = 0; } }
   void Passo(Match *m, Player *ultimo) {
@@ -59,7 +61,7 @@ struct Medida {
     if (ultimo) { int t = ultimo->GetTeamID(); if (q[t]->HasPossession() || !q[1 - t]->HasPossession()) posse[t] += 10; if (ultimo == dono) conduz += 10; else { dono = ultimo; conduz = 0; } if (conduz > 4000 && ultimo != Carreira::Get().Atleta() && ultimo->HasPossession()) preso[t] += 10; }
     if (!q[0]->HasPossession() && !q[1]->HasPossession() && b.coords[2] < 1 && !m->GetBallRetainer()) { bool perto = false; for (int t = 0; t < 2; t++) { std::vector<Player*> l; q[t]->GetActivePlayers(l); for (Player *p : l) if (p != Carreira::Get().Atleta() && (p->GetPosition() - b.Get2D()).GetLength() < 2.2f) perto = true; } ignora = perto ? ignora + 10 : 0; if (ignora > 700) sozinha += 10; } else ignora = 0;
   }
-  std::string Texto() { char x[400]; snprintf(x, sizeof(x), "posse %ld/%ld s, passes %d/%d (certos %d/%d), chutes %d/%d, roubadas %d/%d, travado com a bola %.1f/%.1f s, bola largada %.1f s", posse[0] / 1000, posse[1] / 1000, passes[0], passes[1], certos[0], certos[1], chutes[0], chutes[1], roubadas[0], roubadas[1], preso[0] / 1000.f, preso[1] / 1000.f, sozinha / 1000.f); return x; }
+  std::string Texto() { char x[700]; snprintf(x, sizeof(x), "posse %ld/%ld s, passes %d/%d (certos %d/%d), chutes %d/%d, roubadas %d/%d, travado com a bola %.1f/%.1f s, bola largada %.1f s; pedidos %d atendidos %d espera %.1f s; conduziu %d vezes %.1f s %.1f m, perdeu %d", posse[0] / 1000, posse[1] / 1000, passes[0], passes[1], certos[0], certos[1], chutes[0], chutes[1], roubadas[0], roubadas[1], preso[0] / 1000.f, preso[1] / 1000.f, sozinha / 1000.f, pedidos, atendidos, atendidos ? espera / atendidos : 0.0, posses, posses ? conduziu / posses : 0.0, posses ? andou / posses : 0.0, perdidas); return x; }
 };
 extern Medida g_medida;
 #endif

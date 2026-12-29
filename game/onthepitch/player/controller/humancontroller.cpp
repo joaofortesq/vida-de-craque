@@ -66,6 +66,7 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
 
 
   // carreira: sem a bola, os botoes de passe pedem
+  if (Carreira::Get().Preso() && hid->GetButton(e_ButtonFunction_Switch) && !hid->GetPreviousButtonState(e_ButtonFunction_Switch)) Carreira::Get().Dribla();
   for (e_ButtonFunction f : { e_ButtonFunction_ShortPass, e_ButtonFunction_LongPass, e_ButtonFunction_HighPass })
     if (hid->GetButton(f) && !hid->GetPreviousButtonState(f) && !CastPlayer()->HasPossession() && team->GetID() == 0) Carreira::Get().Pede(f != e_ButtonFunction_ShortPass);
 
@@ -401,6 +402,7 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
   Vector3 inputDirectionSaveNonsteady = inputDirection;
   //SetGreenDebugPilon(player->GetPosition() + inputDirection * (inputVelocityFloat * 0.5f + 0.5f));
   inputDirection = steadyDirection;
+  { Vector3 d; if (actionMode != 2 && Carreira::Get().Preso() && Carreira::Get().Driblando(d)) { inputDirection = d; inputVelocityFloat = sprintVelocity; } }
   //SetBlueDebugPilon(player->GetPosition() + inputDirection * (inputVelocityFloat * 0.5f + 0.6f));
 
   if (match->IsInPlay() && !match->IsInSetPiece()) {
@@ -625,6 +627,10 @@ void HumanController::Process() {
         allowHighPass = false;
         allowShot = false;
       }
+
+      // carreira: sem a bola, os botoes de passe so pedem. E o toque que sobrou do pedido, logo que ela chega, nao vira passe
+      if (Carreira::Get().Preso() && !match->IsInSetPiece() && (!Carreira::Get().ComABola() || (Carreira::Get().PediuAgora() && Carreira::Get().TempoComABola() < 0.45f)))
+        allowShortPass = allowLongPass = allowHighPass = false;
 
       if (hid->GetButton(e_ButtonFunction_ShortPass) && !hid->GetPreviousButtonState(e_ButtonFunction_ShortPass) && allowShortPass) {
         actionMode = 2;

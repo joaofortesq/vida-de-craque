@@ -2318,6 +2318,7 @@ void Match::CheckHumanoidCollision(Player *p1, Player *p2, std::vector<PlayerBou
       // divided by elements active
       p1sensitivity /= 5.0f + balanceWeight + penetrationWeight;
       p2sensitivity /= 5.0f + balanceWeight + penetrationWeight;
+      if (Carreira::Get().ComABola()) { if (p1 == Carreira::Get().Atleta()) p1sensitivity *= 0.82f; if (p2 == Carreira::Get().Atleta()) p2sensitivity *= 0.82f; } // encostar no atleta nao derruba tao facil
 
       float trip0threshold = 0.38f;
       float trip1threshold = 0.48f;

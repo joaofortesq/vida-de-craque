@@ -42,7 +42,16 @@ class Carreira {
     Player *Cobrador(Team *t, int tipo, const Vector3 &bola) const;   // falta perto do gol e penalti: do atleta, se ele joga na frente
     bool pedidoNaFrente = false;
     void Pede(bool naFrente = false);                                         // "toca em mim"
-    bool Pedido(Player *quemTem) const;
+    bool Pedido(Player *quemTem);                        // livre: a bola vem sempre. Marcado: depende da moral com o time
+    float Moral() const { return moral; }
+    bool ComABola() const { return comBola; }
+    float TempoComABola() const { return comBola ? Agora() - ganhouEm : 0; }
+    bool PediuAgora() const { return Agora() - pediuEm < 4.0f; }
+
+    void Dribla();                                       // botao de drible: sai para o lado livre e deixa o marcador no lugar
+    bool Driblando(Vector3 &direcao) const { if (Agora() > dribleAte) return false; direcao = dribleDir; return true; }
+    bool Enganado(PlayerBase *p) const;
+    bool Respeita(Player *rival) const;                  // o marcador chega, mas da um tempo antes do bote
     void PasseVai(Player *de, Player *para);             // saiu um passe com destino
     bool PasseParaMim() const;                           // a bola esta vindo para o atleta
     bool VaiNaBola() const { return vaiNaBola; }         // o atleta esta indo buscar a bola? senao, um companheiro vai
@@ -73,6 +82,9 @@ class Carreira {
     Match *match; Player *atleta; int vaga;
 
     int gols, assist, passes, certos, desarmes, chutes, noAlvo, perdas, seguidos;
+    float moral = 55, pediuEm = -99, pedidoPode = 0, pedidoDura = 1, sorte = 0, sorteEm = -99, ganhouEm = 0, dribleAte = 0, driblePode = 0; bool comBola = false; int recusa = 0; Vector3 dribleDir;
+    std::map<const void*, float> enganados, pertoDesde;
+    void MudaMoral(float q) { moral = clamp(moral + q, 5.0f, 100.0f); }
     float pedidoAte, praMimAte, foiAte; bool vaiNaBola; void Decide();
     Player *ultimo, *recebeu; int ultimoTime; bool passeNoAr, chuteNoAr; float passeEm, chuteEm;
 

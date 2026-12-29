@@ -86,6 +86,18 @@ void ElizaController::RequestCommand(PlayerCommandQueue &commandQueue) {
     }
   }
 
+  if (match->IsInPlay() && !match->IsInSetPiece() && Carreira::Get().Enganado(player)) { // levou o drible: segue no embalo errado
+    PlayerCommand command;
+    command.desiredFunctionType = e_FunctionType_Movement;
+    command.useDesiredMovement = true;
+    command.useDesiredLookAt = true;
+    command.desiredDirection = player->GetDirectionVec();
+    command.desiredVelocityFloat = std::min(player->GetFloatVelocity(), (float)dribbleVelocity);
+    command.desiredLookAt = player->GetPosition() + player->GetDirectionVec() * 10.0f;
+    commandQueue.push_back(command);
+    return;
+  }
+
   lastSwitchTimeDuration_ms = 0;
   lastSwitchTime_ms = 0;
 
@@ -847,7 +859,20 @@ void ElizaController::Reset() {
 
 void ElizaController::GetOnTheBallCommands(std::vector<PlayerCommand> &commandQueue, Vector3 &rawInputDirection, float &rawInputVelocityFloat) {
 
-  if (!Carreira::Get().Pedido(CastPlayer()) && _FinalizaDePrimeira(commandQueue)) {
+  if (Carreira::Get().Respeita(CastPlayer())) return;
+  const bool pediu = Carreira::Get().Pedido(CastPlayer());
+  if (pediu && !Carreira::Get().Exercicio()) { // o atleta pediu e pode receber: a bola vai nele, sem ficar escolhendo
+    Player *eu = Carreira::Get().Atleta(); std::vector<PlayerImage> op; _mentalImage->GetTeamPlayerImages(abs(team->GetID() - 1), -1, op);
+    float longe = (eu->GetPosition() - CastPlayer()->GetPosition()).GetLength(), curto = _GetPassingOdds(eu, e_FunctionType_ShortPass, op);
+    const float ld = -team->GetSide(); Vector3 p = CastPlayer()->GetPosition(), q = eu->GetPosition();
+    bool cruza = p.coords[0] * ld > pitchHalfW - 34 && fabs(p.coords[1]) > 12 && q.coords[0] * ld > pitchHalfW - 20 && fabs(q.coords[1]) < 15;
+    bool alto = cruza || (longe > 12 && (curto < 0.25f || longe > 30));
+    if (alto) { _AddPass(commandQueue, eu, e_FunctionType_HighPass); _AddPass(commandQueue, eu, e_FunctionType_ShortPass); }
+    else { if (Carreira::Get().pedidoNaFrente) _AddPass(commandQueue, eu, e_FunctionType_LongPass); _AddPass(commandQueue, eu, e_FunctionType_ShortPass); if (longe > 12) _AddPass(commandQueue, eu, e_FunctionType_HighPass); }
+    rawInputDirection = (q - p).GetNormalized(player->GetDirectionVec()); rawInputVelocityFloat = dribbleVelocity; // ja vira o corpo para ele
+    return;
+  }
+  if (!pediu && _FinalizaDePrimeira(commandQueue)) {
     AI_GetBestDribbleMovement(match, player->GetID(), _mentalImage, rawInputDirection, rawInputVelocityFloat, team->GetTeamData()->GetTactics());
     return;
   }
@@ -932,7 +957,8 @@ void ElizaController::GetOnTheBallCommands(std::vector<PlayerCommand> &commandQu
 
       // carreira: os companheiros procuram o atleta quando ele esta livre
       const bool ele = Carreira::Get().Preso() && mates.at(i) == Carreira::Get().Atleta();
-      if (ele) mateTacticalRating += 0.05f;
+      const float moral = Carreira::Get().Moral() / 100.0f;
+      if (ele) mateTacticalRating += 0.09f * moral;
       if (mateTacticalRating > tacticalRating + tacticalImprovementThreshold) {
 
         float tacticalDiffRating = mateRating.tacticalRating - tacticalRating;
@@ -957,7 +983,7 @@ void ElizaController::GetOnTheBallCommands(std::vector<PlayerCommand> &commandQu
                             oneTouchIsHard;
 
         totalRating /= totalWeight2;
-        if (ele && mateRating.passRating > 0.4f) totalRating = totalRating * 1.25f + 0.05f;
+        if (ele && mateRating.passRating > 0.4f) totalRating = totalRating * (1.0f + 0.5f * moral) + 0.09f * moral;
 
         if (totalRating > bestTotalRating && totalRating > passThreshold && mateRating.passRating > passMinimum) {
           bestTotalRating = totalRating;
@@ -970,7 +996,7 @@ void ElizaController::GetOnTheBallCommands(std::vector<PlayerCommand> &commandQu
   }
 
   // carreira: o atleta pediu a bola
-  if (Carreira::Get().Pedido(CastPlayer())) {
+  if (pediu) {
     Player *eu = Carreira::Get().Atleta();
     float curto = _GetPassingOdds(eu, e_FunctionType_ShortPass, opponentPlayerImages), alto = _GetPassingOdds(eu, e_FunctionType_HighPass, opponentPlayerImages);
     float longe = (eu->GetPosition() - CastPlayer()->GetPosition()).GetLength();

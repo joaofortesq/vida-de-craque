@@ -195,7 +195,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
     private long forcaInicio = 0;               // botao de passe ou chute apertado
     private ActionButton forcaBotao;
 
-    private static boolean temForca(ActionButton b) { return !"CORRER".equals(b.labelOffense); }
+    private static boolean temForca(ActionButton b) { return !"CORRER".equals(b.labelOffense) && !"DRIBLE".equals(b.labelOffense); }
     private static boolean ehChute(ActionButton b) { return "CHUTE".equals(b.labelOffense); }
     /** A bola sai por fora e volta para o lado mirado. */
     private float efeitoCobranca() {
@@ -478,6 +478,8 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
     // Situação do atleta na partida: 0 com a bola, 1 o time tem a bola, 2 o adversário tem; -1 quando se controla o time todo
     private int situacao = -1, botaoDica = 0;
     private boolean podeCruzar = false;
+    private int moral = -1;
+    private float pedido = 100;
     private String dica = "";
 
     private void lerCarreira() {
@@ -488,6 +490,9 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
         dica = exercicio[9];
         try { botaoDica = Integer.parseInt(exercicio[10]); situacao = Integer.parseInt(exercicio[11]); } catch (NumberFormatException ignored) {}
         podeCruzar = "1".equals(exercicio[12]);
+        moral = -1;
+        pedido = 100;
+        try { if (exercicio.length > 13) moral = Integer.parseInt(exercicio[13]); if (exercicio.length > 14) pedido = Float.parseFloat(exercicio[14]); } catch (NumberFormatException ignored) {}
     }
 
     private String rotulo(ActionButton b) {
@@ -495,6 +500,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
         switch (b.keycodeOffense) {
             case 0: return situacao == 0 ? "PASSE" : situacao == 1 ? "PEDIR" : "MARCAR";
             case 5: return "CORRER";
+            case 4: return "DRIBLE";
             case 3: return situacao == 2 ? "PRESSÃO\nDO TIME" : podeCruzar && situacao == 0 ? "CRUZAR" : situacao == 1 ? "PEDIR\nNA FRENTE" : "ENFIAR";
             default: return situacao == 2 ? "CARRINHO" : "CHUTE";
         }
@@ -502,7 +508,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
 
     private int codigo(ActionButton b) {
         if (situacao < 0) return isAttacking ? b.keycodeOffense : b.keycodeDefense;
-        if (situacao < 2 || b.keycodeOffense == 0 || b.keycodeOffense == 5) return b.keycodeOffense;
+        if (situacao < 2 || b.keycodeOffense == 0 || b.keycodeOffense >= 4) return b.keycodeOffense;
         return b.keycodeOffense == 3 ? 2 : 1;   // pressão do time e carrinho
     }
 
@@ -531,9 +537,30 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
                 c.drawText(Math.round(m[i + 2]) + " m", mx, my - r * 1.4f, textPaint);
             }
         }
+        if (moral >= 0 && situacao >= 0) { // moral com o time: decide se arriscam o passe quando você está marcado
+            float x = Math.max(w * 0.035f, safeInsetLeft + 16f), y = h * 0.150f;
+            textPaint.setTypeface(Typeface.DEFAULT_BOLD);
+            textPaint.setTextAlign(Paint.Align.LEFT);
+            textPaint.setTextSize(h * 0.030f);
+            textPaint.setColor(Color.WHITE);
+            c.drawText("MORAL COM O TIME", x, y, textPaint);
+            float bx = x + textPaint.measureText("MORAL COM O TIME") + h * 0.018f, bw = h * 0.20f, bh = h * 0.016f;
+            cardPaint.setColor(Color.argb(150, 10, 16, 30));
+            c.drawRect(bx, y - bh * 1.25f, bx + bw, y - bh * 0.25f, cardPaint);
+            cardPaint.setColor(moral < 40 ? Color.rgb(255, 96, 80) : moral < 65 ? Color.rgb(255, 201, 40) : Color.rgb(90, 230, 130));
+            c.drawRect(bx, y - bh * 1.25f, bx + bw * moral / 100f, y - bh * 0.25f, cardPaint);
+            if (controleLigado && situacao == 1) {
+                float y2 = y + h * 0.040f;
+                c.drawText(pedido < 99 ? "PEDIDO" : "PEDIR: ✕ / A", x, y2, textPaint);
+                cardPaint.setColor(Color.argb(150, 10, 16, 30));
+                c.drawRect(bx, y2 - bh * 1.25f, bx + bw, y2 - bh * 0.25f, cardPaint);
+                cardPaint.setColor(Color.rgb(0, 176, 255));
+                c.drawRect(bx, y2 - bh * 1.25f, bx + bw * pedido / 100f, y2 - bh * 0.25f, cardPaint);
+            }
+        }
         if (dica.isEmpty()) return;
         String t = dica;
-        if (controleLigado) t = t.replace("CHUTE", "▢ / X").replace("CRUZAR", "△ / Y").replace("CORRER", "R1").replace("PASSE", "✕ / A").replace("MARCAR", "✕ / A").replace("PEDIR", "✕ / A");
+        if (controleLigado) t = t.replace("CHUTE", "▢ / X").replace("CRUZAR", "△ / Y").replace("CORRER", "R1").replace("PASSE", "✕ / A").replace("MARCAR", "✕ / A").replace("PEDIR", "✕ / A").replace("DRIBLE", "L1");
         textPaint.setTypeface(Typeface.DEFAULT_BOLD);
         textPaint.setTextAlign(Paint.Align.CENTER);
         textPaint.setTextSize(h * 0.042f);
@@ -852,6 +879,10 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
         // 4. SHOOT / CLEAR (Orange outer ring)
         buttons.add(new ActionButton(shootX, shootY, normalRad,
                 "CHUTE", "AFASTAR", 2, 1, Color.parseColor("#FF6D00")));
+
+        // Drible: só com o seu atleta e com a bola no pé
+        if (carreira) buttons.add(new ActionButton(sprintX - h * 0.150f, sprintY - h * 0.335f, h * 0.070f,
+                "DRIBLE", "DRIBLE", 4, 4, Color.parseColor("#E040FB")));
 
         // Top-Right HUD Bar (Scoreboard-aligned height)
         float trH = Math.max(h * 0.076f, 36f);
@@ -1258,6 +1289,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
      */
     private void drawActionButtons(Canvas canvas) {
         for (ActionButton btn : buttons) {
+            if (btn.keycodeOffense == 4 && situacao != 0) continue;
             float scale = btn.isPressed ? 0.93f : 1.0f;
             float r = btn.radius * scale;
             float cx = btn.cx;
@@ -1282,6 +1314,14 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
             btnBorderPaint.setStrokeWidth(strokeW);
             btnBorderPaint.setStyle(Paint.Style.STROKE);
             canvas.drawCircle(cx, cy, r, btnBorderPaint);
+            boolean esperando = situacao == 1 && pedido < 99 && (btn.keycodeOffense == 0 || btn.keycodeOffense == 3);
+            if (esperando) { // anel que enche: só dá para pedir de novo quando completar
+                btnBorderPaint.setColor(Color.rgb(60, 70, 84));
+                btnBorderPaint.setStrokeWidth(strokeW * 2.4f);
+                canvas.drawCircle(cx, cy, r, btnBorderPaint);
+                btnBorderPaint.setColor(btn.accentColor);
+                canvas.drawArc(new RectF(cx - r, cy - r, cx + r, cy + r), -90, 3.6f * pedido, false, btnBorderPaint);
+            }
             if (botaoDica > 0 && btn.keycodeOffense == (botaoDica == 1 ? 0 : botaoDica)) { // o botão da dica pulsa
                 btnBorderPaint.setColor(Color.WHITE);
                 btnBorderPaint.setStrokeWidth(strokeW * 1.6f);
@@ -1324,7 +1364,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
             // 5. Contextual Bold White Labels
             String primaryLabel = rotulo(btn);
             textPaint.setTextAlign(Paint.Align.CENTER);
-            textPaint.setColor(Color.WHITE);
+            textPaint.setColor(esperando ? Color.rgb(130, 140, 155) : Color.WHITE);
             textPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
 
             if (primaryLabel.contains("\n")) {
@@ -3868,6 +3908,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
                 } else {
                     // Check Right Screen: Action Button Cluster
                     for (ActionButton btn : buttons) {
+                        if (btn.keycodeOffense == 4 && situacao != 0) continue;
                         float dx = x - btn.cx;
                         float dy = y - btn.cy;
                         if (dx * dx + dy * dy <= btn.radius * btn.radius * 1.7f && btn.pointerId == -1) {

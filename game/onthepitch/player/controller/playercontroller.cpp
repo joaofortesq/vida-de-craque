@@ -291,6 +291,7 @@ void PlayerController::_SetPieceCommand(PlayerCommandQueue &commandQueue) {
 }
 
 void PlayerController::_BallControlCommand(PlayerCommandQueue &commandQueue, bool idleTurnToOpponentGoal, bool knockOn, bool stickyRunDirection, bool keepCurrentBodyDirection) {
+  if (Carreira::Get().Respeita(CastPlayer())) return; // toma a bola no bote, nao so por encostar
   if (match->GetBall()->Predict(200).GetDistance(player->GetPosition()) > ballDistanceOptimizeThreshold) return;
   if (match->GetBallRetainer() != 0) return;
 
@@ -343,6 +344,7 @@ void PlayerController::_BallControlCommand(PlayerCommandQueue &commandQueue, boo
 }
 
 void PlayerController::_TrapCommand(PlayerCommandQueue &commandQueue, bool idleTurnToOpponentGoal, bool knockOn) {
+  if (Carreira::Get().Respeita(CastPlayer())) return; // toma a bola no bote, nao so por encostar
 
   if (match->GetBall()->GetMovement().Get2D().GetLength() < 2.0f) return;// - CastPlayer()->GetMovement()).GetLength()
 
@@ -380,6 +382,7 @@ void PlayerController::_TrapCommand(PlayerCommandQueue &commandQueue, bool idleT
 }
 
 void PlayerController::_InterfereCommand(PlayerCommandQueue &commandQueue, bool byAnyMeans) {
+  if (Carreira::Get().Respeita(CastPlayer())) return;
   if (match->GetBall()->Predict(200).GetDistance(player->GetPosition()) > ballDistanceOptimizeThreshold) return;
   if (match->GetBallRetainer() != 0) return;
 
@@ -405,6 +408,7 @@ void PlayerController::_InterfereCommand(PlayerCommandQueue &commandQueue, bool 
 }
 
 void PlayerController::_SlidingCommand(PlayerCommandQueue &commandQueue) {
+  if (Carreira::Get().Respeita(CastPlayer())) return;
   if (!team->JogaSozinho() || team->IsHumanControlled(player->GetID())) return;
   if (match->GetBallRetainer() != 0) return;
   if (CouldWinABallDuelLikeliness() < 0.7f) return;
