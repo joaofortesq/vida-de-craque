@@ -44,6 +44,7 @@ bool Match::IsTrainingMode() const {
 
 #ifndef GPFB_HEADLESS
 #include "menu/pagefactory.hpp"
+#include "carreira/torcida.hpp"
 #include "menu/startmatch/loadingmatch.hpp"
 #endif
 
@@ -328,6 +329,9 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
   crowd02->SetLoop(true);
   crowd02->Poke(e_SystemType_Audio);
   context->scene3D->AddObject(crowd02);
+
+  torcida.reset(new Torcida());
+  torcida->Carrega(context->scene3D);
 #endif
 
 
@@ -604,6 +608,7 @@ void Match::Exit() {
 
   scene3D->DeleteObject(crowd01);
   scene3D->DeleteObject(crowd02);
+  if (torcida) torcida->Solta();
 #endif
 
 #ifndef GPFB_HEADLESS
@@ -1370,10 +1375,13 @@ void Match::Process() {
         excitement = clamp(excitement * 0.998f + cur_excitement * 0.002f, 0.0f, 1.0f);
       }
 #ifndef GPFB_HEADLESS
-      crowd01->SetGain((excitement) * 0.5f * context->config->GetReal("audio_volume", 0.5f));
-      crowd02->SetGain(clamp((excitement - 0.3f) * 1.43f, 0.0f, 1.0f) * 0.5f * context->config->GetReal("audio_volume", 0.5f));
+      crowd01->SetGain(torcida->Coro() * (excitement) * 0.5f * context->config->GetReal("audio_volume", 0.5f));
+      crowd02->SetGain(torcida->Coro() * clamp((excitement - 0.3f) * 1.43f, 0.0f, 1.0f) * 0.5f * context->config->GetReal("audio_volume", 0.5f));
 #endif
     }
+#ifndef GPFB_HEADLESS
+    if (torcida) torcida->Passo(this, excitement);
+#endif
 
 
     // time

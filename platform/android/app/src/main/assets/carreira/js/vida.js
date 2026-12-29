@@ -9,7 +9,7 @@ V.relacao = (k, v) => {
 };
 // Aplica efeitos e mostra ao jogador o que mudou.
 V.muda = (e, mudo) => {
-  const S = VC.S, m = []; if (!e) return;
+  const S = VC.S, m = []; if (!e) return; if (e.din < 0 && VC.modo === 'mundo') VC.ambiente.caixa();
   for (const k of ['energia', 'fome', 'moral', 'fadiga']) if (e[k]) { let v = e[k]; if (k === 'moral' && v < 0 && S.at.pers === 'competitivo') v *= 1.4; S[k] = c(S[k] + v, 0, 100); if (k === 'moral' || Math.abs(v) >= 8) m.push([NOMES[k], v, k === 'fadiga' ? v < 0 : v > 0]); }
   if (e.rep) { const v = e.rep * (e.rep > 0 && S.at.pers === 'ambicioso' ? 1.3 : 1); S.rep = c(S.rep + v, 0, 100); S.seguidores = Math.max(0, Math.round(S.seguidores + v * VC.rnd(6, 14) * (v > 0 ? 1 + (D.ROUPAS[S.at.look] || { e: 0 }).e * .15 : 1))); m.push(['Reputação', v, v > 0]); }
   if (e.din) { S.din += e.din; m.push([(e.din > 0 ? '+' : '−') + VC.reais(Math.abs(e.din)), 0, e.din > 0]); }

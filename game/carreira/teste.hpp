@@ -20,7 +20,7 @@ class HumanoFalso : public IHIDevice {
     // jeito 0: parado. 1: joga simples. Chamado a cada 10 ms, antes do time.
     void Pensa() {
       memcpy(a, b, sizeof(b)); t += 10; Player *eu = Carreira::Get().Atleta(); if (!eu) return; const std::string modo = Carreira::Get().Modo();
-      if (solta && t >= solta) { memset(b, 0, sizeof(b)); solta = 0; } b[e_ButtonFunction_Sprint] = false; dir = Vector3(0); if (!jeito) return;
+      if (solta && t >= solta) { memset(b, 0, sizeof(b)); if (t >= solta + 200) solta = 0; } b[e_ButtonFunction_Sprint] = false; dir = Vector3(0); if (!jeito) return;
       Vector3 p = eu->GetPosition(), bola = m->GetBall()->Predict(0).Get2D(); Team *nos = m->GetTeam(0), *eles = m->GetTeam(1); float lado = -nos->GetSide(); bool tenho = nos->GetDesignatedTeamPossessionPlayer() == eu && (bola - p).GetLength() < 2.5f;
       if (tenho) comBola += 10; else if ((bola - p).GetLength() > 4) comBola = 0; Vector3 gol(lado * pitchHalfW, 0, 0);
       if (jeito == 3) { // resposta do direcional: gira 90 graus a cada 1,6 s e mede quanto o atleta demora

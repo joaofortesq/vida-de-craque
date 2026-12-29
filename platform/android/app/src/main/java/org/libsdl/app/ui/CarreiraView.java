@@ -143,8 +143,8 @@ public class CarreiraView extends WebView {
     private void manda() { js("VC.ponte.pad('controle'," + botoes + "," + ex + "," + ey + "," + dx + "," + dy + ")"); }
     void soltaPad() { botoes = 0; ex = ey = dx = dy = 0; manda(); }
 
-    public void pausa() { parada = true; if (pronta) js("window.VC&&VC.ponte&&VC.ponte.guarda()"); }
-    public void retoma() { parada = false; }
+    public void pausa() { parada = true; if (pronta) js("window.VC&&VC.ponte&&(VC.ponte.guarda(),VC.ponte.dorme(true))"); }
+    public void retoma() { parada = false; if (pronta) js("window.VC&&VC.ponte&&VC.ponte.dorme(false)"); }
 
     public void resultado(int pedido, int codigo, Intent dados) {
         if (pedido == FOTO) {

@@ -88,6 +88,9 @@ public class CreditsActivity extends Activity {
         addCreditSection(creditsContainer, "Ruas", "KayKit City Builder Bits, de Kay Lousberg (CC0)");
         addCreditSection(creditsContainer, "Atleta", "Microsoft Rocketbox (MIT), com movimentos do Rocketbox e do CMU Mocap");
         addCreditSection(creditsContainer, "", "");
+        addCreditSection(creditsContainer, "SONS", "");
+        addCreditSection(creditsContainer, "Ambientes e torcida", "Gravações CC0 da Kenney, do OpenGameArt e do Freesound (FSD50K), reunidas por Chris Wu");
+        addCreditSection(creditsContainer, "", "");
         addCreditSection(creditsContainer, "BIBLIOTECAS", "");
         addCreditSection(creditsContainer, "", "SDL2 2.28.5");
         addCreditSection(creditsContainer, "", "Boost C++ Libraries");

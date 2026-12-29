@@ -24,6 +24,14 @@ public class CidadeView extends View implements Controle.Alvo {
     private int idAnda = -1, idCam = -1, idCorre = -1;
     private float acaoX, acaoY, acaoR, biX, biY, biR;
     private String acao = "";
+    // mapa pequeno: gira com a camera, o atleta fica no meio
+    private static final float ALCANCE = 46;   // metros do centro ate a borda
+    private android.graphics.Bitmap planta;
+    private android.graphics.BitmapShader chao;
+    private final android.graphics.Matrix giro = new android.graphics.Matrix();
+    private final android.graphics.Path seta = new android.graphics.Path();
+    private float[] lugares = {}, novidades = {}, destino = {}, aqui = {};
+    private float mapaX, mapaY, mapaR;
     private boolean naBike, controle, corre;
 
     public CidadeView(Context c) {
@@ -59,7 +67,11 @@ public class CidadeView extends View implements Controle.Alvo {
         biY = corY - corR - biR * 1.45f;
         float q = Math.max(h * 0.11f, 46 * getResources().getDisplayMetrics().density);
         cel.set(w - folgaD - h * 0.03f - q, h * 0.03f, w - folgaD - h * 0.03f, h * 0.03f + q);
-        mapa.set(cel.left - q - h * 0.02f, cel.top, cel.left - h * 0.02f, cel.bottom);
+        mapaR = Math.max(h * 0.155f, 58 * getResources().getDisplayMetrics().density);
+        mapaX = w - folgaD - h * 0.03f - mapaR;
+        mapaY = h * 0.03f + mapaR;
+        mapa.set(mapaX - mapaR, mapaY - mapaR, mapaX + mapaR, mapaY + mapaR);
+        cel.offset(mapa.left - h * 0.025f - cel.right, 0);
     }
 
     private void anda(float x, float y) {
@@ -95,9 +107,19 @@ public class CidadeView extends View implements Controle.Alvo {
                 hora = o.optString("h"); dia = o.optString("d"); dinheiro = o.optString("din"); alvoNome = o.optString("ob"); alvoQuando = o.optString("os"); tarde = o.optInt("tarde") == 1;
                 for (int i = 0; i < 4; i++) nivel[i] = o.getJSONArray("n").getInt(i);
                 lesao = o.optString("les"); acao = o.optString("acao"); dentro = o.optInt("dentro") == 1; novo = o.optInt("novo") == 1; verFps = o.optInt("fps") == 1; sentidoY = o.optInt("inv") == 1 ? -1 : 1; rota = o.optString("rota"); barra = o.optInt("tp", -1); tarefa = o.optInt("ta") == 1;
+                lugares = numeros(o.optString("pts")); novidades = numeros(o.optString("nov")); destino = numeros(o.optString("alvo")); aqui = numeros(o.optString("aqui"));
             }
         } catch (org.json.JSONException ignored) {}
         invalidate();
+    }
+
+    /** "x;z;x;z" vira a lista de pontos. */
+    private static float[] numeros(String t) {
+        if (t.isEmpty()) return new float[0];
+        String[] p = t.split(";");
+        float[] r = new float[p.length];
+        try { for (int i = 0; i < p.length; i++) r[i] = Float.parseFloat(p[i]); } catch (NumberFormatException e) { return new float[0]; }
+        return r;
     }
 
     /** Menu ou conversa aberta: os comandos da rua param. */
@@ -127,7 +149,8 @@ public class CidadeView extends View implements Controle.Alvo {
         if (!ligado) return;
         float fps = 0;
         float[] marcas = null;
-        try { fps = SDLActivity.getFps(); String[] e = SDLActivity.cidadeEstado().split("\\|"); naBike = e.length > 4 && e[4].equals("1"); if (!preso) marcas = SDLActivity.cidadeMarcas(); } catch (Throwable ignored) {}
+        String[] e = {};
+        try { fps = SDLActivity.getFps(); e = SDLActivity.cidadeEstado().split("\\|"); naBike = e.length > 4 && e[4].equals("1"); if (!preso) marcas = SDLActivity.cidadeMarcas(); } catch (Throwable ignored) {}
         if (marcas != null) marcas(c, w, h, marcas);
 
         // relogio e dinheiro
@@ -178,12 +201,8 @@ public class CidadeView extends View implements Controle.Alvo {
         p.setColor(novo ? Color.rgb(226, 50, 43) : AZUL);
         c.drawRect(cel.centerX() - k * 0.12f, cel.centerY() - k * 0.22f, cel.centerX() + k * 0.12f, cel.centerY() + k * 0.18f, p);
         }
-        caixa(c, mapa.left, mapa.top, mapa.right, mapa.bottom, AZUL);
-        t.setTextAlign(Paint.Align.CENTER);
-        t.setTextSize(k * 0.28f);
-        t.setColor(CAL);
-        c.drawText(tarefa ? "GUIA" : "MAPA", mapa.centerX(), mapa.centerY() + k * 0.10f, t);
-        if (verFps) texto(c, Math.round(fps) + " FPS", mapa.left - h * 0.02f, h * 0.075f, h * 0.034f, Color.argb(220, 255, 255, 255), Paint.Align.RIGHT);
+        mapinha(c, h, e);
+        if (verFps) texto(c, Math.round(fps) + " FPS", cel.left - h * 0.02f, h * 0.075f, h * 0.034f, Color.argb(220, 255, 255, 255), Paint.Align.RIGHT);
         if (!rota.isEmpty() && !preso) texto(c, "Indo para: " + rota, w * 0.5f, h * 0.07f, h * 0.036f, CAL, Paint.Align.CENTER);
 
         if (preso) return;
@@ -227,6 +246,52 @@ public class CidadeView extends View implements Controle.Alvo {
 
     private void caixa(Canvas c, float x1, float y1, float x2, float y2, int cor) { p.setStyle(Paint.Style.FILL); p.setColor(cor); c.drawRect(x1, y1, x2, y2, p); }
     private void escreve(Canvas c, String s, float x, float y, float tam, int cor) { t.clearShadowLayer(); t.setTextAlign(Paint.Align.LEFT); t.setTextSize(tam); t.setColor(cor); c.drawText(s, x, y, t); }
+
+    /** O mapa que fica sempre na tela. Tocar nele abre o grande. */
+    private void mapinha(Canvas c, int h, String[] e) {
+        if (planta == null) {
+            try (java.io.InputStream i = getContext().getAssets().open("carreira/mapa.webp")) { planta = android.graphics.BitmapFactory.decodeStream(i); } catch (java.io.IOException x) { return; }
+            if (planta == null) return;
+            chao = new android.graphics.BitmapShader(planta, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP);
+        }
+        float x = 0, z = 0, ang = 0, olha = 0;
+        try { if (e.length > 6) { x = Float.parseFloat(e[0]); z = Float.parseFloat(e[1]); ang = Float.parseFloat(e[2]); olha = Float.parseFloat(e[6]); } } catch (NumberFormatException ignored) {}
+        if (dentro) { if (aqui.length < 2) return; x = aqui[0]; z = aqui[1]; olha = (float) Math.PI; }   // dentro de um lugar: norte para cima, na porta
+        float m = mapaR / ALCANCE, pix = planta.getWidth() / 238f, g = (float) Math.toDegrees(olha) - 180;
+        giro.setScale(m / pix, m / pix);
+        giro.preTranslate(-(x + 119) * pix, -(z + 91) * pix);
+        giro.postRotate(g);
+        giro.postTranslate(mapaX, mapaY);
+        chao.setLocalMatrix(giro);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Color.WHITE);
+        p.setShader(chao);
+        c.drawCircle(mapaX, mapaY, mapaR, p);
+        p.setShader(null);
+        float co = (float) Math.cos(Math.toRadians(g)), se = (float) Math.sin(Math.toRadians(g)), d = h * 0.0085f;
+        for (int i = 0; i + 1 < lugares.length; i += 2) ponto(c, lugares[i] - x, lugares[i + 1] - z, m, co, se, d, AZUL, false);
+        for (int i = 0; i + 1 < novidades.length; i += 2) ponto(c, novidades[i] - x, novidades[i + 1] - z, m, co, se, d * 1.35f, OURO, false);
+        if (destino.length > 1) ponto(c, destino[0] - x, destino[1] - z, m, co, se, d * 1.7f, Color.rgb(226, 50, 43), true);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(h * 0.008f); p.setColor(AZUL); c.drawCircle(mapaX, mapaY, mapaR, p); p.setStyle(Paint.Style.FILL);
+        // o atleta
+        float r = h * 0.021f;
+        c.save(); c.translate(mapaX, mapaY); if (!dentro) c.rotate((float) Math.toDegrees(olha - ang));
+        seta.rewind(); seta.moveTo(0, -r * 1.2f); seta.lineTo(r * 0.85f, r); seta.lineTo(0, r * 0.45f); seta.lineTo(-r * 0.85f, r); seta.close();
+        p.setColor(OURO); c.drawPath(seta, p); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(h * 0.004f); p.setColor(AZUL); c.drawPath(seta, p); p.setStyle(Paint.Style.FILL);
+        c.restore();
+        // norte
+        float nx = mapaX + se * mapaR, ny = mapaY - co * mapaR; p.setColor(AZUL); c.drawCircle(nx, ny, h * 0.019f, p);
+        t.clearShadowLayer(); t.setTextAlign(Paint.Align.CENTER); t.setTextSize(h * 0.026f); t.setColor(CAL); c.drawText("N", nx, ny + h * 0.009f, t);
+        if (tarefa) { caixa(c, mapaX - h * 0.055f, mapa.bottom - h * 0.02f, mapaX + h * 0.055f, mapa.bottom + h * 0.022f, OURO); t.setTextSize(h * 0.03f); t.setColor(AZUL); c.drawText("GUIA", mapaX, mapa.bottom + h * 0.012f, t); }
+    }
+
+    /** Um lugar no mapa pequeno. naBorda: se estiver longe, fica preso na beirada para mostrar a direcao. */
+    private void ponto(Canvas c, float dx, float dz, float m, float co, float se, float r, int cor, boolean naBorda) {
+        float x = (dx * co - dz * se) * m, y = (dx * se + dz * co) * m, d = (float) Math.hypot(x, y), lim = mapaR - r * 1.6f;
+        if (d > lim) { if (!naBorda) return; x *= lim / d; y *= lim / d; }
+        p.setColor(Color.WHITE); c.drawCircle(mapaX + x, mapaY + y, r * 1.45f, p);
+        p.setColor(cor); c.drawCircle(mapaX + x, mapaY + y, r, p);
+    }
 
     /** Exclamacao em cima de quem tem novidade e a direcao do proximo compromisso. */
     private void marcas(Canvas c, int w, int h, float[] m) {
