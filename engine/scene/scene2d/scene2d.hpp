@@ -32,6 +32,7 @@ namespace blunted {
 
       void GetContextSize(int &width, int &height, int &bpp);
       Vector3 GetContextSize();
+      void SetContextSize(int w, int h) { if (w > 0 && h > 0) { width = w; height = h; } }  // antes de criar qualquer imagem
 
     protected:
       vector_Objects objects;

@@ -335,6 +335,7 @@ int main(int argc, const char** argv) {
   // init scenes
 
   scene2D = boost::shared_ptr<Scene2D>(new Scene2D("scene2D", *config));
+  { Vector3 tela = graphicsSystem->GetContextSize(); scene2D->SetContextSize((int)tela.coords[0], (int)tela.coords[1]); }  // radar, nomes e avisos na mesma medida da tela, tambem nas mais largas
   SceneManager::GetInstance().RegisterScene(scene2D);
 
   scene3D = boost::shared_ptr<Scene3D>(new Scene3D("scene3D"));
