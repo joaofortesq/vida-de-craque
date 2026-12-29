@@ -3,8 +3,11 @@
 #define _HPP_VDC_CIDADE
 
 #include <atomic>
+#include <map>
 #include <string>
 #include <vector>
+
+#include <boost/thread/mutex.hpp>
 
 #include "scene/scene3d/node.hpp"
 #include "scene/scene3d/scene3d.hpp"
@@ -28,41 +31,66 @@ class Cidade {
     Cidade();
     ~Cidade();
 
-    void Put();   // um passo por quadro desenhado
-    Vector3 GetPosicao() const { return pos; }
-    std::string GetLugar() const;
+    void Put();                     // um passo por quadro desenhado
+    std::string GetLugar();
+    std::string GetAcao();          // o que o botao faz agora: "entra|Padaria", "sai|...", "fala|Dona Neide" ou vazio
+    std::string Agir();             // faz; numa conversa devolve "nome|papel|fala"
+    void Bicicleta();               // sobe ou desce
+    bool NaBicicleta() const { return naBike; }
 
   private:
-    struct Osso { int pai; Vector3 loc; Matrix4 inv; };
-    struct Clipe { int n; std::vector<float> v; };   // por quadro: 24 quaternions e a posicao da pelve
+    typedef boost::intrusive_ptr < Resource<GeometryData> > Dados;
+    struct Osso { Vector3 loc; Matrix4 inv; };
+    struct Clipe { int n; std::vector<float> v; };     // por quadro: 24 quaternions e a posicao da pelve
+    struct Corpo { bool mulher; float quadril; Vector3 escala; std::vector<Osso> ossos; Dados dados; };
+    struct Gente {
+      std::string nome, papel, sala; std::vector<std::string> falas; size_t proxima;
+      const Corpo *corpo; boost::intrusive_ptr<Geometry> malha;
+      Vector3 pos, casa; float escala, rumo, rumoCasa, vel, v, fase, relogio, falando; bool sentado, fixo;
+      float rota[4]; int sentido;                      // so para quem passeia na calcada
+    };
+    struct Sala { std::string id, nome; float x, y, w, d, ex, ey, sx, sy, lx, ly, lado; };
+    struct Carro { Carro() : i(0), x(0), y(0), ang(0), v(0), vm(0), preso(0) {} std::vector< boost::intrusive_ptr<Geometry> > malhas; float rota[4][2]; int i; float x, y, ang, v, vm, preso; };
+    enum { PARADO, ANDA, TROTA, CORRE, DISPARA, BIKE, SENTADO, FALA, M_PARADO, M_ANDA, M_FALA };
 
     void CarregaMapa();
-    void CarregaPessoa();
-    boost::intrusive_ptr<Geometry> Cria(const std::string &nome, boost::intrusive_ptr < Resource<GeometryData> > dados);
+    void CarregaGente();
+    void CarregaLugares();
+    boost::intrusive_ptr<Geometry> Cria(const std::string &nome, Dados dados);
+    Gente NovaPessoa(const std::string &avatar, float altura);
     void Robo(float &dx, float &dy, bool &corre);
     bool Livre(float x, float y, float r) const;
-    void Move(float dx, float dy);
+    void Move(Vector3 &p, float dx, float dy) const;
     float Altura(float x, float y) const;
-    float LivraCamera(const Vector3 &de, const Vector3 &ate) const;
-    void Anima(float dt, float v);
+    float LivraCamera(const Vector3 &de, const Vector3 &ate, float folga) const;
+    void Anima(Gente &g, float dt, float v, bool bike);
+    void AndaCarros(float dt);
+    void AndaGente(float dt);
+    void MostraLugar();
+    int Perto(int &pessoa) const;                      // 0 nada, 1 entrar, 2 sair, 3 falar
 
     boost::shared_ptr<Scene3D> scene3D;
     boost::intrusive_ptr<Node> raiz;
     boost::intrusive_ptr<Camera> camera;
     boost::intrusive_ptr<Light> sol;
-    boost::intrusive_ptr<Geometry> pessoa;
 
     std::vector<float> solidos;       // x0 y0 x1 y1 altura
-    std::vector<Osso> ossos;
-    std::vector<Clipe> clipes;        // parado, anda, trota, corre, dispara
-    Vector3 escala;
+    std::vector<int> pai;
+    std::vector<Clipe> clipes;
+    std::map<std::string, Corpo> corpos;
+    std::vector< boost::intrusive_ptr<Geometry> > rua, bike;
+    std::vector< std::pair<int, boost::intrusive_ptr<Geometry> > > moveis;   // numero da sala e a peca
+    std::vector<Sala> salas;
+    std::vector<Gente> gente;
+    std::vector<Carro> carros;
+    Gente eu;
+    boost::mutex trava;               // o botao da tela vem de outra linha de execucao
 
-    Vector3 pos;
-    float chao, rumo, vel, fase, tParado;
-    float camGiro, camSobe, camDist, semMao;
+    int sala;                         // -1 = rua
+    int alvo, alvoPessoa;
+    bool naBike;
+    float vel, camGiro, camSobe, camDist, semMao, tempo, dtMedio;
     unsigned long long ultimo;
-    float dtMedio;
-    float tempo;
 
 };
 

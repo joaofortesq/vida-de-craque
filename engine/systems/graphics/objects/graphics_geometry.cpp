@@ -202,6 +202,7 @@ namespace blunted {
       indices.reserve(indicesSize);
     }
 
+    int indicesAntes = 0;
     int startIndex = 0;
     int currentSize = 0;
 
@@ -248,9 +249,11 @@ namespace blunted {
       currentSize = triangleMeshes[i].verticesDataSize / GetTriangleMeshElementCount();
 
       VertexBufferIndex vbIndex;
-      if (indices.size() > 0) {
-        vbIndex.startIndex = (indices.size() - triangleMeshes[i].indices.size()); // start index id
+      if (triangleMeshes[i].indices.size() > 0) {
+        // conta pelos dados, e nao pela lista montada acima: quando a malha ja esta na placa de video essa lista vem vazia
+        vbIndex.startIndex = indicesAntes;
         vbIndex.size = triangleMeshes[i].indices.size(); // number of indices
+        indicesAntes += triangleMeshes[i].indices.size();
       } else {
         vbIndex.startIndex = startIndex / 3; // start vertex id
         vbIndex.size = currentSize / 3; // number of vertices

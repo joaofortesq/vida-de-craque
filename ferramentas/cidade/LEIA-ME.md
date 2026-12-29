@@ -5,7 +5,7 @@ Estes roteiros abrem o jogo de navegador (pasta `/home/claude/jogo`, fora deste 
 1. `node exporta.mjs` tira a geometria, as cores, as placas e as colisões da cidade.
 2. `node assa.mjs` desenha cada superfície (asfalto, reboco, telha, pedra portuguesa) como azulejo: cor e relevo.
 3. `python3 empacota.py` divide a cidade em blocos de 40 m e grava `cidade.bin` com as texturas.
-4. `node pessoa.mjs` e `python3 pessoa.py` gravam o atleta, já com a roupa e a pele, e os movimentos.
+4. `node pessoas.mjs` e `python3 pessoas.py` gravam o atleta, os moradores e os movimentos em `gente.bin`. Salas, falas, carros e calçadas ficam em `lugares.txt`.
 5. `python3 ferramentas/lista_arquivos.py` atualiza a lista de arquivos do aplicativo.
 
 Os caminhos no começo de cada arquivo precisam apontar para as suas pastas.

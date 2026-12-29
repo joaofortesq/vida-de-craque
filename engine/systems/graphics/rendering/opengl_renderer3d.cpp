@@ -538,6 +538,12 @@ struct GLfunctions {
     //SDL_WarpMouse(1280 * 3, 1024);
     largest_supported_anisotropy = 2;
     mapping.glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &largest_supported_anisotropy);
+    // Chao visto de lado: 16 leituras por ponto derrubavam o FPS no celular sem diferenca visivel
+    {
+      const char *leve = std::getenv("VDC_LEVE");
+      float teto = leve && std::string(leve) == "1" ? 2.0f : 4.0f;
+      if (largest_supported_anisotropy > teto) largest_supported_anisotropy = teto;
+    }
     //largest_supported_anisotropy = clamp(largest_supported_anisotropy, 0, 8); // don't overdo it
 
 
@@ -558,6 +564,7 @@ struct GLfunctions {
     LoadShader("simple", "media/shaders/simple");
     LoadShader("cidade", "media/shaders/cidade");
     LoadShader("recorte", "media/shaders/recorte");
+    LoadShader("fimcidade", "media/shaders/fimcidade");
     LoadShader("lighting", "media/shaders/lighting");
     LoadShader("ambient", "media/shaders/ambient");
     LoadShader("zphase", "media/shaders/zphase");
@@ -1937,7 +1944,6 @@ struct GLfunctions {
       source_flat.append("\n");
       // qualidade leve/media: sem oclusao de ambiente (o #version tem que ser a primeira linha)
       if (i == 0 && std::getenv("VDC_LEVE") && std::string(std::getenv("VDC_LEVE")) == "1") source_flat.append("#define VDC_LEVE\n");
-      if (i == 0 && std::getenv("VDC_DIAG")) source_flat.append(std::string("#define VDC_DIAG ") + std::getenv("VDC_DIAG") + "\n"); // teste: mostra uma entrada do desenho por vez
     }
 
    	const char *sourceChar = source_flat.c_str();
@@ -2133,7 +2139,7 @@ struct GLfunctions {
       mapping.glBindFragDataLocation(shader.programID, 1, "stdout1");
       mapping.glBindFragDataLocation(shader.programID, 2, "stdout2");
     }
-    if (name == "ambient") {
+    if (name == "ambient" || name == "fimcidade") {
       mapping.glBindAttribLocation(shader.programID, 0, "position");
       mapping.glBindFragDataLocation(shader.programID, 0, "stdout");
     }
@@ -2175,6 +2181,12 @@ struct GLfunctions {
       SetUniformInt(name, "map_normal", 1);
       SetUniformInt(name, "map_specular", 2);
       SetUniformInt(name, "map_illumination", 3);
+    }
+    if (name == "fimcidade") {
+      SetUniformInt(name, "map_albedo", 0);
+      SetUniformInt(name, "map_normal", 1);
+      SetUniformInt(name, "map_depth", 2);
+      SetUniformInt(name, "map_shadow", 7);
     }
     if (name == "ambient") {
       SetUniformInt("ambient", "map_albedo", 0);

@@ -330,6 +330,11 @@ namespace blunted {
       bounding.push_back(plane);
       boost::static_pointer_cast<Scene3D>(scene)->GetObjects<Geometry>(e_ObjectType_Geometry, visibleGeometry, bounding);
       //boost::static_pointer_cast<Scene3D>(scene)->GetObjects<Geometry>(e_ObjectType_Geometry, visibleGeometry);
+      if (g_cidade.ligada) { // moradores escondidos e salas fechadas nao fazem sombra
+        std::deque < boost::intrusive_ptr<Geometry> > ligadas;
+        for (auto &g : visibleGeometry) if (g->IsEnabled()) ligadas.push_back(g);
+        visibleGeometry.swap(ligadas);
+      }
       light->EnqueueShadowMap(camera, visibleGeometry);
     }
   }

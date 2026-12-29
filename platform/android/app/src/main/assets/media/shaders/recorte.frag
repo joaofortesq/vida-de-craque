@@ -11,12 +11,10 @@ in vec3 frag_extra;
 
 layout(location = 0) out vec4 stdout0;
 layout(location = 1) out vec4 stdout1;
-layout(location = 2) out vec4 stdout2;
 
 void main(void) {
   vec4 t = texture(map_albedo, frag_texcoord);
   if (t.a < 0.42) discard;
   stdout0 = vec4(t.rgb * t.rgb * frag_cor, 0.02);
   stdout1 = vec4(normalize(frag_normal) * 0.5 + 0.5, 0.1);
-  stdout2 = vec4(0.0);
 }

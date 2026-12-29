@@ -1,7 +1,7 @@
 # Vida de Craque: partida, treino e cidade
 
 Versão de teste, só para Android: partida de 11 contra 11 e quatro treinos (livre, falta, escanteio e pênalti).
-Também dá para andar pela cidade (menu CIDADE), por enquanto sem moradores nem interiores. Aceita controle de PS4, Xbox e parecidos.
+Também dá para andar pela cidade (menu CIDADE), com moradores, carros, bicicleta e interiores. Aceita controle de PS4, Xbox e parecidos.
 A carreira ainda não está aqui.
 
 ## Baixar

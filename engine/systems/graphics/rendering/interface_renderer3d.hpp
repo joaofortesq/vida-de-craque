@@ -36,6 +36,8 @@ namespace blunted {
     Vector3 sol;           // direcao do sol
     float raioSombra = 36.0f;
     float luzCeu = 0.3f;
+    float sala[4] = { 0, 0, 0, 0 };   // dentro: centro e meia medida; tudo zero na rua
+    float pes[18] = { 0 };            // dentro: x, y e 1 para cada pessoa perto
   };
   extern EstadoCidade g_cidade;
 

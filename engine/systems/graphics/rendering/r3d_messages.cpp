@@ -7,6 +7,7 @@
 #include "../resources/texture.hpp"
 #include "base/profiler.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace blunted {
@@ -16,6 +17,13 @@ namespace blunted {
 
   bool R3DM_SortVertexBufferQueueEntries(const VertexBufferQueueEntry &vb1, const VertexBufferQueueEntry &vb2) {
     return vb1.vertexBuffer->GetResource()->GetID() < vb2.vertexBuffer->GetResource()->GetID();
+  }
+
+  // Distancia do olho ate a caixa da peca, ao quadrado
+  static float LongeDoOlho(const AABB &c, const Vector3 &o) {
+    float d = 0;
+    for (int i = 0; i < 3; i++) { float k = std::max(std::max(c.minxyz.coords[i] - o.coords[i], o.coords[i] - c.maxxyz.coords[i]), 0.0f); d += k * k; }
+    return d;
   }
 
   bool Renderer3DMessage_RenderView::Execute(void *caller) {
@@ -140,7 +148,7 @@ namespace blunted {
 
     targets.push_back(e_TargetAttachment_Color0);
     targets.push_back(e_TargetAttachment_Color1);
-    targets.push_back(e_TargetAttachment_Color2);
+    if (!g_cidade.ligada) targets.push_back(e_TargetAttachment_Color2);
     renderer->SetRenderTargets(targets);
     targets.clear();
 
@@ -165,6 +173,9 @@ namespace blunted {
         int k = e.vertexBufferIndices.empty() ? 0 : (int)(e.vertexBufferIndices.front().material.self_illumination.coords[1] + 0.5f);
         tipo[k < 0 || k > 2 ? 0 : k].push_back(e);
       }
+      // de perto para longe: o que fica atras de uma casa nem chega a ser pintado
+      Vector3 daqui = viewMatrix.GetInverse().GetTranslation();
+      for (int k = 0; k < 3; k++) std::sort(tipo[k].begin(), tipo[k].end(), [&](const VertexBufferQueueEntry &x, const VertexBufferQueueEntry &y) { return LongeDoOlho(x.aabb, daqui) < LongeDoOlho(y.aabb, daqui); });
       renderer->RenderVertexBuffer(tipo[0], e_RenderMode_Full);
       renderer->SetCullingMode(e_CullingMode_Off);
       const char *nomes[3] = { "", "cidade", "recorte" };
@@ -183,6 +194,67 @@ namespace blunted {
     geomMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - geomStart).count();
 
 
+
+    if (g_cidade.ligada) {
+      const std::string f = "fimcidade";
+      renderer->BindFrameBuffer(0);
+      targets.push_back(e_TargetAttachment_Back);
+      renderer->SetRenderTargets(targets);
+      targets.clear();
+      renderer->SetViewport(view.x, height - (view.y + view.height), view.width, view.height);
+      renderer->UseShader(f);
+      renderer->SetTextureUnit(2);
+      renderer->BindTexture(view.gBuffer_DepthTexID);
+      renderer->SetTextureUnit(1);
+      renderer->BindTexture(view.gBuffer_NormalTexID);
+      renderer->SetTextureUnit(0);
+      renderer->BindTexture(view.gBuffer_AlbedoTexID);
+
+      Matrix4 m = viewMatrix.GetInverse();
+      float ty = tan(buffer.cameraFOV * 0.5f * 3.14159265f / 180.0f), tx = ty * view.width / (view.height * 1.0f);
+      renderer->SetUniformMatrix4(f, "inverseProjectionViewMatrix", (projectionMatrix * viewMatrix).GetInverse());
+      renderer->SetUniformFloat2(f, "tela", view.width, view.height);
+      renderer->SetUniformFloat2(f, "canto", view.x, height - (view.y + view.height));
+      renderer->SetUniformFloat3(f, "olho", m.elements[3], m.elements[7], m.elements[11]);
+      renderer->SetUniformFloat3(f, "ceuLado", m.elements[0] * tx, m.elements[4] * tx, m.elements[8] * tx);
+      renderer->SetUniformFloat3(f, "ceuCima", m.elements[1] * ty, m.elements[5] * ty, m.elements[9] * ty);
+      renderer->SetUniformFloat3(f, "ceuFrente", -m.elements[2], -m.elements[6], -m.elements[10]);
+      renderer->SetUniformFloat3(f, "solDir", g_cidade.sol.coords[0], g_cidade.sol.coords[1], g_cidade.sol.coords[2]);
+      renderer->SetUniformFloat(f, "luzCeu", g_cidade.luzCeu);
+      renderer->SetUniformFloat2(f, "sala", g_cidade.sala[0], g_cidade.sala[1]);
+      renderer->SetUniformFloat2(f, "meia", g_cidade.sala[2], g_cidade.sala[3]);
+      renderer->SetUniformFloat3Array(f, "pes", 6, g_cidade.pes);
+      bool sombra = false;
+      if (!buffer.visibleLights.empty()) {
+        const LightQueueEntry &luz = buffer.visibleLights.front();
+        renderer->SetUniformFloat3(f, "solCor", luz.color.coords[0], luz.color.coords[1], luz.color.coords[2]);
+        if (luz.hasShadow) {
+          sombra = true;
+          renderer->SetTextureUnit(7);
+          renderer->BindTexture(luz.shadowMapTexture->GetResource()->GetID());
+          renderer->SetTextureUnit(0);
+          Matrix4 meio(MATRIX4_IDENTITY);
+          meio.SetTranslation(Vector3(0.5f, 0.5f, 0.5f));
+          meio.SetScale(Vector3(0.5f, 0.5f, 0.5f));
+          renderer->SetUniformMatrix4(f, "lightViewProjectionMatrix", meio * luz.lightProjectionMatrix * luz.lightViewMatrix);
+        }
+      }
+      renderer->SetUniformFloat(f, "temSombra", sombra ? 1.0f : 0.0f);
+
+      renderer->SetBlendingMode(e_BlendingMode_Off);
+      renderer->SetDepthTesting(false);
+      renderer->SetDepthMask(false);
+      renderer->RenderOverlay2D();
+      for (int u : { 7, 2, 1, 0 }) { renderer->SetTextureUnit(u); renderer->BindTexture(0); }
+      renderer->SetDepthMask(true);
+      renderer->UseShader("");
+      renderer->SetViewport(0, 0, width, height);
+      buffer.visibleGeometry.clear();
+      buffer.visibleLights.clear();
+      buffer.skyboxes.clear();
+      PerformanceProfiler::GetInstance().RecordRenderTimes(std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - renderStart).count(), geomMs, 0, 0, 0, 0);
+      return true;
+    }
 
     // lighting phase
 
@@ -214,7 +286,6 @@ namespace blunted {
     renderer->SetUniformFloat("ambient", "contextX", (float)0);
     renderer->SetUniformFloat("ambient", "contextY", (float)0);
     renderer->SetUniformFloat2("ambient", "cameraClip", depthParamNear, depthParamFar);
-    renderer->SetUniformFloat("ambient", "luzCeu", g_cidade.ligada ? g_cidade.luzCeu : 0.0f);
     Matrix4 inverseProjectionViewMatrix = (projectionMatrix * viewMatrix).GetInverse();
     renderer->SetUniformMatrix4("ambient", "inverseProjectionViewMatrix", inverseProjectionViewMatrix);
     renderer->SetUniformMatrix4("ambient", "projectionMatrix", projectionMatrix);
@@ -284,15 +355,6 @@ namespace blunted {
     renderer->SetUniformFloat("postprocess", "contextX", (float)view.x);
     renderer->SetUniformFloat("postprocess", "contextY", (float)(height - (view.y + view.height)));
     renderer->SetUniformFloat2("postprocess", "cameraClip", depthParamNear, depthParamFar);
-    renderer->SetUniformFloat("postprocess", "ceuLigado", g_cidade.ligada ? 1.0f : 0.0f);
-    if (g_cidade.ligada) {
-      Matrix4 m = viewMatrix.GetInverse();
-      float ty = tan(buffer.cameraFOV * 0.5f * 3.14159265f / 180.0f), tx = ty * view.width / (view.height * 1.0f);
-      renderer->SetUniformFloat3("postprocess", "ceuLado", m.elements[0] * tx, m.elements[4] * tx, m.elements[8] * tx);
-      renderer->SetUniformFloat3("postprocess", "ceuCima", m.elements[1] * ty, m.elements[5] * ty, m.elements[9] * ty);
-      renderer->SetUniformFloat3("postprocess", "ceuFrente", -m.elements[2], -m.elements[6], -m.elements[10]);
-      renderer->SetUniformFloat3("postprocess", "ceuSol", g_cidade.sol.coords[0], g_cidade.sol.coords[1], g_cidade.sol.coords[2]);
-    }
     renderer->SetUniformFloat("postprocess", "fogScale", 0.8f - NormalizedClamp(buffer.cameraFOV, 20, 100) * 0.6f);
 
     renderer->SetViewport(view.x, height - (view.y + view.height), view.width, view.height);

@@ -301,6 +301,9 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
     public static native void cidadeArrasta(float giro, float sobe);
     public static native void cidadeOlhar(float giro, float sobe);
     public static native String cidadeLugar();
+    public static native String cidadeAcao();
+    public static native String cidadeAgir();
+    public static native boolean cidadeBicicleta(boolean troca);
 
     /** Controle fisico: vai para a cidade ou para o campo, nunca para o SDL, que duplicaria o comando. */
     private org.libsdl.app.ui.Controle.Alvo alvoDoControle() {
@@ -567,8 +570,8 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         nativeSetenv("VDC_LEVE", org.libsdl.app.ui.Qualidade.leve(this) ? "1" : "0");
         nativeSetenv("TRAINING_MODE", "0"); // partida depois de treino, no mesmo processo
         nativeSetenv("VDC_CIDADE", intent != null && intent.getBooleanExtra("cidade", false) ? "1" : "0");
-        if (intent != null && intent.getStringExtra("diag") != null) nativeSetenv("VDC_DIAG", intent.getStringExtra("diag"));
-        if (intent != null && intent.getBooleanExtra("robo", false)) nativeSetenv("VDC_ROBO", "1"); // teste no Android virtual
+        if (intent != null && intent.getStringExtra("onde") != null) nativeSetenv("VDC_CIDADE_POS", intent.getStringExtra("onde"));
+        if (intent != null && intent.getStringExtra("robo") != null) nativeSetenv("VDC_ROBO", intent.getStringExtra("robo")); // teste no Android virtual
         if (intent != null) {
             if (intent.getBooleanExtra("startQuickMatch", false)) {
                 nativeSetenv("SKIP_MAIN_MENU", "1");

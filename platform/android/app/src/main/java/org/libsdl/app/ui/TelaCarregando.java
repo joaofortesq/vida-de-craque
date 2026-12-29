@@ -20,7 +20,7 @@ public class TelaCarregando extends LinearLayout {
         { "Starting Match", "Abrindo a partida", "10" }, { "Loading player animations", "Movimentos dos jogadores", "18" },
         { "Loading fullbody object", "Jogadores", "28" }, { "Creating teams/players", "Escalando os times", "35" },
         { "Loading stadium", "Estádio", "45" }, { "Generating pitch", "Gramado", "60" },
-        { "Loading crowd sounds", "Torcida", "85" }, { "Creating GUI elements", "Placar", "92" }, { "Cidade: ruas e casas", "Ruas e casas", "30" }, { "Cidade: seu atleta", "Seu atleta", "90" }, { "Cidade pronta", "Tudo pronto", "100" },
+        { "Loading crowd sounds", "Torcida", "85" }, { "Creating GUI elements", "Placar", "92" }, { "Cidade: ruas e casas", "Ruas e casas", "30" }, { "Cidade: moradores", "Moradores", "80" }, { "Cidade pronta", "Tudo pronto", "100" },
         { "Done creating match!", "Tudo pronto", "100" } };
 
     private final Handler relogio = new Handler(Looper.getMainLooper());

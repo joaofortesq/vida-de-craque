@@ -145,7 +145,4 @@ void main(void) {
   //gl_FragData[0] = vec4(vec3(inverseProjectionViewMatrix[3]) * 0.02 + 0.2, 0.0);
   stdout0 = vec4(fragColor, 0.0);
   stdout1 = vec4(0.0);
-#ifdef VDC_DIAG
-  stdout0 = vec4(0.0);
-#endif
 }

@@ -196,6 +196,27 @@ extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_cidadeLugar
     return env->NewStringUTF(c ? c->GetLugar().c_str() : "");
 }
 
+// "entra|nome", "sai|Sair", "fala|nome" ou vazio
+extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_cidadeAcao(JNIEnv* env, jclass cls) {
+    boost::shared_ptr<GameTask> gTask = GetGameTask();
+    Cidade *c = gTask ? gTask->GetCidade() : 0;
+    return env->NewStringUTF(c ? c->GetAcao().c_str() : "");
+}
+
+// Numa conversa devolve "nome|papel|fala"
+extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_cidadeAgir(JNIEnv* env, jclass cls) {
+    boost::shared_ptr<GameTask> gTask = GetGameTask();
+    Cidade *c = gTask ? gTask->GetCidade() : 0;
+    return env->NewStringUTF(c ? c->Agir().c_str() : "");
+}
+
+extern "C" JNIEXPORT jboolean JNICALL Java_org_libsdl_app_SDLActivity_cidadeBicicleta(JNIEnv* env, jclass cls, jboolean troca) {
+    boost::shared_ptr<GameTask> gTask = GetGameTask();
+    Cidade *c = gTask ? gTask->GetCidade() : 0;
+    if (c && troca) c->Bicicleta();
+    return c && c->NaBicicleta() ? JNI_TRUE : JNI_FALSE;
+}
+
 void GestoTela(float x, float y, float forca, float curva, bool chute); // humancontroller.cpp
 
 extern "C" JNIEXPORT void JNICALL Java_org_libsdl_app_SDLActivity_gesto(JNIEnv* env, jclass cls, jfloat x, jfloat y, jfloat forca, jfloat curva, jboolean chute) {

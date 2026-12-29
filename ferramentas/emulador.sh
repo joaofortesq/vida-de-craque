@@ -22,9 +22,10 @@ rodada() { # nome, args
   set -- $(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tr x ' '); L=$2; A=$1; [ "$L" -lt "$A" ] && { L=$1; A=$2; }
   toca() { adb shell "input swipe $((L*$1/1000)) $((A*$2/1000)) $((L*$3/1000)) $((A*$4/1000)) $5"; }
   case $n in
-    cidade) sleep 12; foto cidade_2; sleep 12; foto cidade_3; sleep 12; foto cidade_4
-      toca 800 400 600 400 500; sleep 1; foto cidade_5_giro
-      pad 99; sleep 1; foto cidade_6_controle; pad 108; sleep 2; foto cidade_7_pausa; pad 108; sleep 1 ;;
+    cidade) sleep 12; foto cidade_2; sleep 14; foto cidade_3; toca 800 400 600 400 500; sleep 1; foto cidade_4_giro ;;
+    porta) foto porta_1_fora; pad 96; sleep 6; foto porta_2_dentro; pad 108; sleep 3; foto porta_3_pausa; pad 108; sleep 2 ;;
+    conversa) pad 96; sleep 3; foto conversa_2; toca 950 500 950 500 60; sleep 1; pad 97; sleep 8; foto conversa_3 ;;
+    bicicleta) sleep 12; foto bicicleta_2; sleep 14; foto bicicleta_3 ;;
     falta|penalti) toca 500 600 640 520 700; sleep 2; foto "${n}_2_mira"
       toca 920 620 920 620 1500 & sleep 1.1; foto "${n}_3_forca"; wait $!; sleep 5; foto "${n}_4_chute"; sleep 15; foto "${n}_5"
       pad 99; sleep 1; foto "${n}_6_controle"; pad --longpress 99 & sleep 0.6; foto "${n}_7_controle_forca"; wait $!; sleep 4; foto "${n}_8_controle_chute"
@@ -49,7 +50,10 @@ rodada() { # nome, args
 # menu pelo controle: desce duas vezes e abre a cidade
 pad() { adb shell input gamepad keyevent "$@"; }
 adb logcat -c; pad 20; sleep 1; pad 20; sleep 1; pad 20; sleep 1; foto 01_menu_controle
-rodada cidade --ez cidade true --ez robo true
+rodada cidade --ez cidade true --es robo 1
+rodada porta --ez cidade true --es onde -28,32.6,90
+rodada conversa --ez cidade true --es onde 461.1,-399.2,90
+rodada bicicleta --ez cidade true --es robo 2
 rodada treino --ez isTrainingMode true --es trainingType 1
 rodada falta --ez isTrainingMode true --es trainingType 2
 rodada penalti --ez isTrainingMode true --es trainingType 4
