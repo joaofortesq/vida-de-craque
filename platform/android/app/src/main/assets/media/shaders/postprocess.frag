@@ -15,6 +15,7 @@ uniform float contextY;
 uniform vec2 cameraClip;
 
 uniform float fogScale;
+uniform vec2 hora;       // noite e poente, 0 a 1; x negativo = classica
 uniform float comprime;  // onde a curva de brilho comeca; 1 = classica, sem curva
 
 layout(location = 0) out vec4 stdout;
@@ -99,7 +100,7 @@ void main(void) {
 //  vec3 fogColor = vec3(0.84, 0.98, 1.0);
 //  vec3 fogColor = vec3(1.0, 0.9, 0.86);
 //  vec3 fogColor = vec3(0.85, 0.65, 1.0);
-  vec3 fogColor = vec3(0.85, 0.85, 0.9);
+  vec3 fogColor = hora.x < 0.0 ? vec3(0.85, 0.85, 0.9) : mix(mix(vec3(0.66, 0.74, 0.82), vec3(0.80, 0.58, 0.44), hora.y * 0.7), vec3(0.05, 0.06, 0.10), hora.x);
 
   float fogFactor = clamp(fragDepth * 0.01 * (1.0 - fogScale) - 0.16 * fogScale, 0.0, 0.25);
 

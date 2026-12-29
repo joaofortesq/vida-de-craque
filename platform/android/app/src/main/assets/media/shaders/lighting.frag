@@ -27,6 +27,7 @@ uniform vec3 cameraPosition;
 uniform vec3 lightPosition;
 uniform vec3 lightColor;
 uniform float lightRadius;
+uniform vec2 refletor;      // ver fimcidade.frag; zero na iluminacao classica
 uniform float pontoSombra;  // tamanho de um ponto do mapa de sombra; 0 = iluminacao classica
 
 layout(location = 0) out vec4 stdout0;
@@ -147,6 +148,11 @@ void main(void) {
   }
 
   vec3 fragColor = (base.rgb * lighted + specular) * shaded;
+  if (refletor.x + refletor.y > 0.0) {
+    // os refletores apontam para o gramado: a arquibancada recebe so a sobra
+    float fora = 1.0 - 0.80 * smoothstep(0.0, 26.0, max(abs(worldPosition.x) - 57.0, abs(worldPosition.y) - 38.0));
+    fragColor = fragColor * mix(1.0, fora, refletor.x) + base.rgb * vec3(1.90, 1.98, 2.10) * refletor.y * (normal.z * 0.45 + 0.55) * fora;
+  }
 
   // debug stuff
   //stdout0 = vec4(worldPosition.x * 0.01 + 0.05, worldPosition.y * 0.01 + 0.05, worldPosition.z * 0.01, 0.0);

@@ -248,6 +248,7 @@ struct GLfunctions {
     Vector3 cameraPos = viewMatrix.GetInverse().GetTranslation();
 
     SetUniformFloat3(currentShader->first, "cameraPosition", cameraPos.coords[0], cameraPos.coords[1], cameraPos.coords[2]);
+    SetUniformFloat2(currentShader->first, "refletor", g_campo.Nova() ? g_campo.refletor : 0.0f, g_campo.Nova() ? g_campo.apoio : 0.0f);
     SetUniformFloat(currentShader->first, "pontoSombra", g_campo.Nova() ? 1.0f / g_campo.mapaSombra : 0.0f);
 
     std::deque<LightQueueEntry>::iterator lightIter = lightQueue.begin();

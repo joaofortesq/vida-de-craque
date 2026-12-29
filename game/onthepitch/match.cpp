@@ -45,6 +45,7 @@ bool Match::IsTrainingMode() const {
 #ifndef GPFB_HEADLESS
 #include "menu/pagefactory.hpp"
 #include "carreira/torcida.hpp"
+#include "systems/graphics/rendering/interface_renderer3d.hpp"
 #include "menu/startmatch/loadingmatch.hpp"
 #endif
 
@@ -693,6 +694,26 @@ void Match::SetRandomSunParams() {
   if (Verbose()) randomAddition.Print();
 
   static_pointer_cast<Light>(sunNode->GetObject("sun"))->SetColor(sunColor * brightness);
+
+  // os sorteios acima continuam sendo feitos: saem do mesmo gerador que decide os lances
+  if (g_campo.Nova()) LuzDaHora(Carreira::Get().Hora());
+}
+
+// Sol, cor do ceu e refletores conforme o relogio da carreira. As contas do sol sao as da cidade (Cidade::Hora), para o
+// ceu do estadio combinar com o da rua. A hora vem uma vez, antes do primeiro quadro, e nao muda durante o jogo.
+void Match::LuzDaHora(float m) {
+  auto suave = [](float a, float b, float x) { x = clamp((x - a) / (b - a), 0.0f, 1.0f); return x * x * (3 - 2 * x); };
+  float t = clamp((m - 350) / (1115 - 350), 0.0f, 1.0f), dia = suave(335, 420, m) * (1 - suave(1050, 1135, m)), baixo = 1 - suave(0.05f, 0.55f, std::sin(t * pi));  // a tarde doura um pouco mais cedo que na rua
+  float acesos = std::max(suave(1035, 1120, m), 1 - suave(345, 425, m));
+  bool noite = acesos > 0.6f;
+  Vector3 s, cor;
+  if (!noite) { s = Vector3(std::cos(t * pi) * 0.85f, -0.55f, std::sin(t * pi) * 0.95f + 0.13f); cor = Vector3(1.30f, 1.14f - baixo * 0.40f, 0.96f - baixo * 0.62f) * 0.95f * (0.12f + dia * 0.88f); }
+  else { s = Vector3(-0.14f, -0.27f, 1.0f); cor = Vector3(1.00f, 1.04f, 1.10f) * 1.02f * acesos; }  // do alto, para a cobertura nao fazer sombra no gramado
+  s.Normalize();
+  sunNode->GetObject("sun")->SetPosition(s * 10000.0f);
+  static_pointer_cast<Light>(sunNode->GetObject("sun"))->SetColor(cor);
+  g_campo.noite = 1 - dia; g_campo.poente = baixo * dia; g_campo.luzCeu = 0.055f + 0.245f * dia + 0.075f * acesos;
+  g_campo.refletor = noite ? 1.0f : 0.0f; g_campo.apoio = noite ? 0.0f : std::max(acesos, 0.11f * g_campo.poente);  // claridade minima quando a arquibancada tapa o sol baixo
 }
 
 void Match::RandomizeAdboards(boost::intrusive_ptr<Node> stadiumNode) {

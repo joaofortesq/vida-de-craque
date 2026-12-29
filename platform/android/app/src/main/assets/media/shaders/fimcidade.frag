@@ -27,7 +27,7 @@ uniform vec2 hora;                  // noite e poente, 0 a 1
 uniform vec3 postes[5];             // lampadas acesas perto de quem joga
 uniform vec3 pes[6];                // dentro: onde ha gente, para a sombra no piso
 #ifdef VDC_CAMPO                    // o mesmo programa, compilado para o campo de futebol (ver OpenGLRenderer3D::PreparaCampo)
-uniform float refletor;             // 0 a 1
+uniform vec2 refletor;              // x: a luz principal vem dos refletores; y: refletores ajudando o sol, 0 a 1
 uniform float pontoSombra;          // tamanho de um ponto do mapa de sombra
 #endif
 
@@ -98,8 +98,9 @@ void main(void) {
     }
   }
   // os refletores apontam para o gramado: a arquibancada recebe so a sobra
-  float alcance = 1.0 - refletor * 0.62 * smoothstep(0.0, 26.0, max(abs(P.x) - 57.0, abs(P.y) - 38.0));
-  vec3 c = (a.rgb * luz * solCor * 2.0 + brilho) * (claro * 0.75 + 0.25) * alcance;
+  float fora = 1.0 - 0.80 * smoothstep(0.0, 26.0, max(abs(P.x) - 57.0, abs(P.y) - 38.0));
+  vec3 c = (a.rgb * luz * solCor * 2.0 + brilho) * (claro * 0.75 + 0.25) * mix(1.0, fora, refletor.x);
+  c += a.rgb * vec3(1.90, 1.98, 2.10) * refletor.y * (n.z * 0.45 + 0.55) * fora;
   c += a.rgb * mix(vec3(0.62, 0.60, 0.56), vec3(0.86, 0.98, 1.2), n.z * 0.5 + 0.5) * luzCeu;
   c = mix(c, mix(mix(vec3(0.66, 0.74, 0.82), vec3(0.80, 0.58, 0.44), hora.y * 0.7), vec3(0.05, 0.06, 0.10), hora.x), clamp((dist - 45.0) / 600.0, 0.0, 0.14));
   stdout0 = vec4(Acaba(Compress(c, 0.42)), 1.0);

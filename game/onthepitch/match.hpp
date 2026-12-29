@@ -120,6 +120,7 @@ class Match {
     void Exit();
 
     void SetRandomSunParams();
+    void LuzDaHora(float minuto);
     void RandomizeAdboards(boost::intrusive_ptr<Node> stadiumNode);
     void UpdateControllerSetup();
     void SpamMessage(const std::string &msg, int time_ms = 3000);

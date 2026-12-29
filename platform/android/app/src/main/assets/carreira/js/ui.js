@@ -106,7 +106,7 @@ U.rapido = () => new Promise(fim => {
   n.querySelector('.x').onclick = () => { n.fim(); fim(); };
   n.querySelector('.ouro').onclick = async () => {
     n.fim(); const dono = [1, 2, 3].map(i => VC.save.ler(i)).find(s => s), at = { nome: 'Craque', sobrenome: '', apelido: 'Craque', nac: 'Brasil', cidade: 'Nova Araçá', idade: 15, altura: 176, peso: 68, pe: 'direito', estilo: 'liso', pers: 'humilde', pele: D.PELES[3], cabelo: 'curto', corCabelo: D.CORES_CABELO[0], camisa: '#ffc928', foto: null, exagero: 0, forma: { olhos: 0, nariz: 0, boca: 0, queixo: 0, orelhas: 0 }, ...(dono && dono.at.pos !== 'GOL' ? dono.at : {}), pos: RAPIDO.pos };
-    const s = VC.S = D.novaCarreira(0, at); s.energia = 100; s.fadiga = 0; s.moral = 70; s.moralTime = 65; for (const k in s.attrs) s.attrs[k] = VC.clamp(RAPIDO.forca + (D.POS[at.pos].b[k] || 0), 20, 95);
+    const s = VC.S = D.novaCarreira(0, at); s.min = 930; s.energia = 100; s.fadiga = 0; s.moral = 70; s.moralTime = 65; for (const k in s.attrs) s.attrs[k] = VC.clamp(RAPIDO.forca + (D.POS[at.pos].b[k] || 0), 20, 95);
     const m = RAPIDO.oque, nm = L.oque[1].find(l => l[0] === m)[1], nivel = { 45: 45, 64: 58, 84: 66 }[RAPIDO.forca];
     try { const r = await VC.principal.joga(m === 'partida' ? { modo: m, nivel, titulo: 'Jogo rápido', nomes: ['PINHAL', 'VISITANTE'] } : { modo: m, nivel, nv: 1, titulo: nm }); if (!r.falhou) await (m === 'partida' ? U.resultadoJogo(r, 'Jogo rápido') : U.resultadoTreino(m, r.nota, null, nm)); } finally { VC.S = null; }
     fim(); U.rapido();

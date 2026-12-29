@@ -298,7 +298,7 @@ namespace blunted {
       renderer->SetUniformFloat3(f, "ceuFrente", -m.elements[2], -m.elements[6], -m.elements[10]);
       renderer->SetUniformFloat(f, "luzCeu", g_campo.luzCeu);
       renderer->SetUniformFloat2(f, "hora", g_campo.noite, g_campo.poente);
-      renderer->SetUniformFloat(f, "refletor", g_campo.refletor);
+      renderer->SetUniformFloat2(f, "refletor", g_campo.refletor, g_campo.apoio);
       renderer->SetUniformFloat(f, "pontoSombra", 1.0f / g_campo.mapaSombra);
       bool sombra = false;
       if (!buffer.visibleLights.empty()) {
@@ -433,6 +433,7 @@ namespace blunted {
     renderer->SetUniformFloat("postprocess", "contextX", (float)view.x);
     renderer->SetUniformFloat("postprocess", "contextY", (float)(height - (view.y + view.height)));
     renderer->SetUniformFloat2("postprocess", "cameraClip", depthParamNear, depthParamFar);
+    renderer->SetUniformFloat2("postprocess", "hora", g_campo.Nova() ? g_campo.noite : -1.0f, g_campo.poente);
     renderer->SetUniformFloat("postprocess", "comprime", g_campo.Nova() ? 0.42f : 1.0f);
     renderer->SetUniformFloat("postprocess", "fogScale", 0.8f - NormalizedClamp(buffer.cameraFOV, 20, 100) * 0.6f);
 

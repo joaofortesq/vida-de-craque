@@ -54,7 +54,8 @@ namespace blunted {
     bool unica = false;               // Leve e Media: luz, sombra, neblina, ceu e acabamento numa passada (fimcidade com VDC_CAMPO)
     float noite = 0, poente = 0;      // 0 a 1, para o ceu e a luz ambiente
     float luzCeu = 0.30f;
-    float refletor = 0;               // 0 a 1, quanto os refletores mandam na luz
+    float refletor = 0;               // 1 = a luz principal ja e a dos refletores, com sombra
+    float apoio = 0;                  // 0 a 1, refletores acesos enquanto o sol ainda manda
     bool Unica() const { return unica && Nova(); }
     bool Nova() const { return nova && !g_cidade.ligada; }
   };
