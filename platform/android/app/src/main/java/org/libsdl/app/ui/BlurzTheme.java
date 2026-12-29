@@ -62,7 +62,7 @@ public final class BlurzTheme {
         float d = raiz.getResources().getDisplayMetrics().density;
         raiz.getViewTreeObserver().addOnGlobalFocusChangeListener((antes, agora) -> {
             if (antes != null) antes.setForeground(null);
-            if (agora == null || agora == raiz) return;
+            if (agora == null || agora == raiz || agora instanceof android.webkit.WebView || agora instanceof android.view.SurfaceView) return;
             GradientDrawable g = new GradientDrawable();
             g.setCornerRadius(12 * d);
             g.setStroke(Math.round(3 * d), ACCENT_GOLD);

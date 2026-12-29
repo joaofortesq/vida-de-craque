@@ -86,7 +86,7 @@ const npcsJa = () => {
 const hud = forca => {
   const s = VC.S; if (!s || VC.modo !== 'mundo') { if (hudAnt !== '-') { hudAnt = '-'; nat.hud('{"on":0}'); } return; }
   const d = D.data(s.dia), p = VC.vida.proximo(); let ob = 'Dia livre', os = 'nenhum compromisso', tarde = 0; if (p) { const f = (p.dia - s.dia) * 1440 + p.h - s.min; ob = p.n; tarde = f < 0 ? 1 : 0; os = p.dia > s.dia ? 'amanhã às ' + VC.hora(p.h) : f > 0 ? `${VC.hora(p.h)}, faltam ${f >= 60 ? Math.floor(f / 60) + 'h' + String(Math.floor(f % 60)).padStart(2, '0') : Math.ceil(f) + ' min'}` : f > -(p.tol || 60) ? 'agora' : 'você está atrasado'; }
-  const h = JSON.stringify({ on: 1, h: VC.hora(s.min), d: `${d.sem}, ${d.d} ${d.m}`, din: VC.reais(s.din), ob, os, tarde, n: [s.energia, s.fome, 100 - s.fadiga, s.moral].map(Math.round), les: s.lesao ? s.lesao.n : '', acao: (ocup && !TA().livre()) || VC.ui.bloqueado() ? '' : P.pertoTxt, tp: -1, ta: TA().ativa() ? 1 : 0, ...(TA().painel() || {}), dentro: area === 'cidade' ? 0 : 1, novo: $('#bcel').classList.contains('novo') ? 1 : 0, fps: VC.graf.fps ? 1 : 0, inv: VC.graf.inverteY ? 1 : 0, rota: chega ? M.locais[chega.id].n : '' }); if (h !== hudAnt || forca) { hudAnt = h; nat.hud(h); }
+  const h = JSON.stringify({ on: 1, h: VC.hora(s.min), d: `${d.sem}, ${d.d} ${d.m}`, din: VC.reais(s.din), ob, os, tarde, n: [s.energia, s.fome, 100 - s.fadiga, s.moral].map(Math.round), les: s.lesao ? s.lesao.n : '', acao: (ocup && !TA().livre()) || VC.ui.bloqueado() ? '' : P.pertoTxt, tp: -1, ta: TA().ativa() ? 1 : 0, ...(TA().ativa() ? { ...TA().painel(), tarde: 0 } : {}), dentro: area === 'cidade' ? 0 : 1, novo: $('#bcel').classList.contains('novo') ? 1 : 0, fps: VC.graf.fps ? 1 : 0, inv: VC.graf.inverteY ? 1 : 0, rota: chega ? M.locais[chega.id].n : '' }); if (h !== hudAnt || forca) { hudAnt = h; nat.hud(h); }
 };
 // A página só aparece quando há o que mostrar; o resto do tempo a cidade fica livre
 let telaAnt = '', some = 0, presoAnt = -1; const trava = B.trava = () => {
@@ -100,7 +100,7 @@ const RITMO = { lento: .3, normal: .5, rapido: 1.1 }; // minutos do jogo por seg
 B.passo = est => {
   const agora = performance.now(), dt = ultT ? Math.min(.5, (agora - ultT) / 1000) : 0; ultT = agora; const S = VC.S; if (VC.modo !== 'mundo' || !S) return hud();
   const q = est.split('|'); if (q.length > 7 && !pose && agora - andou > 350 && q[5] === area) { j.x = +q[0]; j.z = +q[1]; j.ang = +q[2]; j.v = +q[3]; naBike = q[4] === '1'; j.olha = +q[6]; }
-  const solto = TA().livre() && !VC.ui.bloqueado(); if (solto) { TA().corre(j.v); TA().passo(dt); } const livre = !ocup && !VC.ui.bloqueado(), sala = I.areas[area], mov = j.v > .3;
+  const solto = TA().livre() && !VC.ui.bloqueado(); if (solto) { TA().corre(j.v); TA().passo(dt); } const livre = !ocup && !TA().ativa() && !VC.ui.bloqueado(), sala = I.areas[area], mov = j.v > .3;
   if (chega && livre) { if (q[7] === '2') { const a = alvos().find(o => o.tipo === chega.tipo && o.id === chega.id); chega = null; if (a && VC.dist(j.x, j.z, a.x, a.z) < 4) { hud(); return age(a); } } else if (q[7] === '0' && agora - andou > 1500 && !mov) chega = null; }
   if (livre) {
     VC.vida.passa(dt * RITMO[VC.graf.ritmo] * (sala ? .6 : 1)); if (j.v > 4 && !naBike) S.energia = Math.max(0, S.energia - dt * .06);
