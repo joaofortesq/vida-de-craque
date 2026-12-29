@@ -1,0 +1,22 @@
+# folha de cores dos uniformes: nome camisa detalhe calcao meia padrao numero chuteira [luva: goleiro de manga comprida]
+pin_kit_01 #ffc928 #1746b5 #1746b5 #ffc928 faixa #1746b5 #f4f1e6
+pin_kit_02 #f4f1e6 #ffc928 #1746b5 #f4f1e6 liso #1746b5 #15161c
+lit_kit_01 #1746b5 #f4f1e6 #f4f1e6 #1746b5 listras #ffc928 #f4f1e6
+lit_kit_02 #f4f1e6 #1746b5 #1746b5 #f4f1e6 liso #1746b5 #15161c
+vil_kit_01 #d0402f #f4f1e6 #f4f1e6 #d0402f liso #f4f1e6 #15161c
+vil_kit_02 #f4f1e6 #d0402f #d0402f #f4f1e6 liso #d0402f #15161c
+bal_kit_01 #1f8a4c #f4f1e6 #15161c #1f8a4c diagonal #15161c #f4f1e6
+bal_kit_02 #f4f1e6 #1f8a4c #1f8a4c #f4f1e6 liso #1f8a4c #15161c
+uns_kit_01 #7a1f2b #6fb7e8 #7a1f2b #6fb7e8 metade #f4f1e6 #15161c
+uns_kit_02 #6fb7e8 #7a1f2b #7a1f2b #6fb7e8 liso #7a1f2b #15161c
+fev_kit_01 #15161c #e8742c #15161c #15161c aros #f4f1e6 #e8742c
+fev_kit_02 #e8742c #15161c #15161c #e8742c liso #15161c #f4f1e6
+rib_kit_01 #6fb7e8 #f4f1e6 #1746b5 #f4f1e6 listras #1746b5 #15161c
+rib_kit_02 #1746b5 #6fb7e8 #f4f1e6 #1746b5 liso #f4f1e6 #f4f1e6
+cap_kit_01 #f4f1e6 #5b2f8f #f4f1e6 #f4f1e6 liso #5b2f8f #15161c
+cap_kit_02 #5b2f8f #f4f1e6 #5b2f8f #5b2f8f liso #f4f1e6 #f4f1e6
+goalie_kit #2fae6a #15161c #15161c #2fae6a liso #f4f1e6 #15161c #f4f1e6
+goalie_kit_2 #e86a9a #2f3b57 #2f3b57 #e86a9a liso #f4f1e6 #15161c #d8e04a
+referee_kit #23252e #e4d94a #15161c #15161c liso #e4d94a #15161c
+almost_white #eeeeea #9aa0a8 #2f3b57 #eeeeea liso #2f3b57 #15161c
+almost_black #2b2d35 #8a8f98 #15161c #2b2d35 liso #eeeeea #f4f1e6
