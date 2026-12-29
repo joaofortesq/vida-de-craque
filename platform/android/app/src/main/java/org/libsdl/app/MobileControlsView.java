@@ -463,7 +463,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
     private final RectF trainingVariationRect = new RectF();
 
     // ── Carreira: a partida ou o exercicio que a historia pediu ──
-    private final boolean carreira;
+    private boolean carreira;
     private String[] exercicio = null;      // titulo, feitas, total, nota, segundos, fim
     private boolean voltando = false;
 
