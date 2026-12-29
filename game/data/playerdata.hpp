@@ -32,6 +32,14 @@ class PlayerData {
     float GetHeight() { return height; }
     std::string GetBootStyle() { return bootStyle; }
     std::string GetFaceTexture() { return faceTexture; }
+    // corpo novo: numero nas costas, e no seu atleta o pacote de aparencia feito pela carreira
+    int GetNumero() const { return numero; }
+    void SetNumero(int n) { numero = n; }
+    std::string GetUniforme() const { return uniforme; }  // vazio = o do time
+    void SetUniforme(const std::string &u) { uniforme = u; }
+    std::string GetPacote() const { return pacote; }
+    Vector3 GetCorDePele() const { return corDePele; }
+    void SetAparencia(const std::string &arquivo, const Vector3 &pele) { pacote = arquivo; corDePele = pele; }
 
     void SetStat(const char *name, float value) { stats.Set(name, value); }
     void Escala(float k);           // carreira: leva o jogador ao nivel do jogo da vez
@@ -54,6 +62,9 @@ class PlayerData {
     float height;
     std::string bootStyle;
     std::string faceTexture;
+    int numero = 0;
+    std::string pacote, uniforme;
+    Vector3 corDePele;
 
 };
 

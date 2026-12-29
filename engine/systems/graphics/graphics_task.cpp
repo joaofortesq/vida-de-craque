@@ -280,7 +280,7 @@ namespace blunted {
       while (objectIter != visibleObjects.end()) {
         if ((*objectIter)->IsEnabled()) {
           e_ObjectType objectType = (*objectIter)->GetObjectType();
-          if      (objectType == e_ObjectType_Geometry) visibleGeometry.push_back(boost::static_pointer_cast<Geometry>(*objectIter));
+          if      (objectType == e_ObjectType_Geometry) { boost::intrusive_ptr<Geometry> g = boost::static_pointer_cast<Geometry>(*objectIter); if (g->GetPasse() != 2) visibleGeometry.push_back(g); }
           else if (objectType == e_ObjectType_Light)    visibleLights.push_back(boost::static_pointer_cast<Light>(*objectIter));
           else if (objectType == e_ObjectType_Skybox)   skyboxes.push_back(boost::static_pointer_cast<Skybox>(*objectIter));
         }
@@ -338,6 +338,11 @@ namespace blunted {
       if (g_campo.Nova()) { // o anel e a seta que marcam o atleta sao desenho, nao fazem sombra
         std::deque < boost::intrusive_ptr<Geometry> > corpos;
         for (auto &g : visibleGeometry) if (g->GetName() != "anel_eu" && g->GetName() != "seta_eu") corpos.push_back(g);
+        visibleGeometry.swap(corpos);
+      }
+      if (!g_cidade.ligada) { // atletas: a sombra vem de uma malha simples propria, e o corpo desligado nao entra
+        std::deque < boost::intrusive_ptr<Geometry> > corpos;
+        for (auto &g : visibleGeometry) if (g->GetPasse() != 1 && (g->IsEnabled() || g->GetName() != "fullbody")) corpos.push_back(g);
         visibleGeometry.swap(corpos);
       }
       light->EnqueueShadowMap(camera, visibleGeometry);

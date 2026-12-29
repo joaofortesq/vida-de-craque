@@ -210,6 +210,8 @@ struct SpatialState {
   e_Foot foot;
 };
 
+#include "atleta.hpp"
+
 static const Vector3 emptyVec(0);
 
 class HumanoidBase {
@@ -222,6 +224,7 @@ class HumanoidBase {
     void UpdateFullbodyNodes();
     bool NeedsModelUpdate();
     void UpdateFullbodyModel(bool updateSrc = false);
+    void MoveAtleta();
 
     virtual void Process();
     void PreparePutBuffers(unsigned long snapshotTime_ms);
@@ -334,6 +337,7 @@ class HumanoidBase {
     boost::shared_ptr<Scene3D> scene3D;
 
     boost::intrusive_ptr<Geometry> hairStyle;
+    boost::shared_ptr<CorpoAtleta> atleta;  // corpo novo; vazio = corpo classico
 
     std::string kitDiffuseTextureIdentString;
 

@@ -17,6 +17,7 @@ namespace blunted {
     float shininess;
     float specular_amount;
     Vector3 self_illumination;
+    Vector3 tinta[2]; // pele e cabelo do atleta (self_illumination.x < -2)
   };
 
 }

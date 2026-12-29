@@ -71,6 +71,7 @@ namespace blunted {
     float shininess;
     float specular_amount;
     Vector3 self_illumination;
+    Vector3 tinta[2];
   };
 
   struct VertexBufferIndex {

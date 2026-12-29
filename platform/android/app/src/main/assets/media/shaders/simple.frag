@@ -10,6 +10,8 @@ uniform sampler2D map_illumination;
 
 uniform vec3 materialparams;
 uniform vec3 materialbools;
+uniform vec3 tintaPele;   // atleta: a textura guarda o tom relativo, e a cor vem daqui
+uniform vec3 tintaCabelo;
 
 // all these are in eye-space
 in vec4 frag_position;
@@ -25,8 +27,20 @@ layout(location = 2) out vec4 stdout2;
 void main(void) {
 
   vec4 base = texture(map_albedo, frag_texcoord.st);
+  if (materialparams.z < -4.5) {        // rosto do seu atleta, ja pintado pela carreira
+    if (base.a < 0.5) discard;
+    base.rgb *= base.rgb * 0.78;
+  } else if (materialparams.z < -3.5) { // nome e numero
+    if (base.a < 0.4) discard;
+    base.rgb = tintaPele;
+  } else if (materialparams.z < -2.0) { // atleta: alfa 1 roupa, 0.8 pele, 0.6 cabelo
+    if (base.a < 0.3) discard;
+    vec3 tom = mix(tintaCabelo, tintaPele, clamp(base.a * 5.0 - 3.0, 0.0, 1.0)) * 2.03; // 2.6 da textura x 0.78 da luz do campo
+    base.rgb *= base.rgb * mix(tom, vec3(1.0), clamp(base.a * 5.0 - 4.0, 0.0, 1.0));
+  } else {
   if (base.a < 0.5) discard;
   if (materialparams.z < 0.0) base.rgb *= base.rgb; // pessoa da cidade: textura guardada como raiz da cor
+  }
   vec3 bump;
   if (materialbools.x == 1.0) {
     bump = normalize(texture(map_normal, frag_texcoord.st).xyz * 2.0 - 1.0);

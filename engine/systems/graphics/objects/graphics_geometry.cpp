@@ -162,6 +162,7 @@ namespace blunted {
     r3dMaterial.shininess = material->shininess;
     r3dMaterial.specular_amount = material->specular_amount;
     r3dMaterial.self_illumination = material->self_illumination;
+    r3dMaterial.tinta[0] = material->tinta[0]; r3dMaterial.tinta[1] = material->tinta[1];
   }
 
   void GraphicsGeometry_GeometryInterpreter::OnLoad(boost::intrusive_ptr<Geometry> geometry) {

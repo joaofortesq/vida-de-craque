@@ -126,6 +126,7 @@ void Team::InitPlayers(boost::intrusive_ptr<Node> fullbodyNode, std::map<Vector3
   // load all players in the team, even the players who sit on the bench. aww.
   for (int i = 0; i < (signed int)teamData->GetPlayerNum(); i++) {
     PlayerData *playerData = teamData->GetPlayerData(i);
+    if (playerData->GetNumero() == 0) playerData->SetNumero(i + 1);
     Player *player = new Player(this, playerData);
     players.push_back(player);
 
@@ -141,6 +142,7 @@ void Team::InitPlayers(boost::intrusive_ptr<Node> fullbodyNode, std::map<Vector3
 #endif
       } else {
         kitFilename = "media/objects/players/textures/goalie_kit.png";
+        if (GetID() == 1) playerData->SetUniforme("goalie_kit_2");  // os dois goleiros nao se confundem
       }
       kit = ResourceManagerPool::GetInstance().GetManager<Surface>(e_ResourceType_Surface)->Fetch(kitFilename);
       player->Activate(playerNode, fullbodyNode, colorCoords, kit, match->GetAnimCollection());

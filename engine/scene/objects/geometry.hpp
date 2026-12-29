@@ -36,10 +36,15 @@ namespace blunted {
 
       virtual AABB GetAABB() const;
 
+      // 0 entra na vista e na sombra; 1 so na vista; 2 so na sombra
+      void SetPasse(int p) { passe = p; }
+      int GetPasse() const { return passe; }
+
       virtual void ApplyForceAtRelativePosition(float force, const Vector3 &direction, const Vector3 &position);
 
     protected:
       boost::intrusive_ptr < Resource<GeometryData> > geometryData;
+      int passe = 0;
 
   };
 

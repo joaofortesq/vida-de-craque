@@ -1298,6 +1298,7 @@ struct GLfunctions {
     signed int currentSpecularTextureID = -1;
     signed int currentIlluminationTextureID = -1;
     signed int currentBoundBuffer = -1;
+    float modoAtual = 0; Vector3 tintaAtual[2]; // cor da pele e do cabelo do ultimo atleta desenhado
 
     //int bufferSize = vertexBufferQueue.size();
     int bufferSwitches = 0;
@@ -1417,7 +1418,11 @@ struct GLfunctions {
             }
           }
 
-          if (diffuseTextureID != currentDiffuseTextureID ||
+          const float modo = renderMode == e_RenderMode_Full ? vbIndex->material.self_illumination.coords[0] : 0;
+          const bool trocaTinta = modo != modoAtual && (modo < -2 || modoAtual < -2);
+          const bool outraTinta = modo < -2 && (trocaTinta || vbIndex->material.tinta[0] != tintaAtual[0] || vbIndex->material.tinta[1] != tintaAtual[1]);
+
+          if (trocaTinta || outraTinta || diffuseTextureID != currentDiffuseTextureID ||
               normalTextureID != currentNormalTextureID ||
               specularTextureID != currentSpecularTextureID ||
               illuminationTextureID != currentIlluminationTextureID) {
@@ -1464,6 +1469,11 @@ struct GLfunctions {
               //SetUniformInt("simple", "has_illumination", (int)has_illumination);
               SetUniformFloat3(currentShader->first, "materialbools", (int)has_normal, (int)has_specular, (int)has_illumination);
             }
+
+            if (outraTinta) {
+              for (int t = 0; t < 2; t++) { tintaAtual[t] = vbIndex->material.tinta[t]; SetUniformFloat3(currentShader->first, t ? "tintaCabelo" : "tintaPele", tintaAtual[t].coords[0], tintaAtual[t].coords[1], tintaAtual[t].coords[2]); }
+            }
+            modoAtual = modo;
 
             currentDiffuseTextureID = diffuseTextureID;
             currentNormalTextureID = normalTextureID;

@@ -130,7 +130,7 @@ HumanoidBase::HumanoidBase(PlayerBase *player, Match *match, boost::intrusive_pt
 
   boost::intrusive_ptr < Resource<Surface> > boots;
   std::string bootStyle = player->GetPlayerData()->GetBootStyle();
-  if (!bootStyle.empty() && bootStyle != "classic") {
+  if (!bootStyle.empty() && bootStyle != "classic" && bootStyle[0] != '#') {
     boots = ResourceManagerPool::GetInstance().GetManager<Surface>(e_ResourceType_Surface)->Fetch("media/objects/players/textures/shoes/" + bootStyle + ".png", true, true);
   }
 
@@ -209,8 +209,22 @@ HumanoidBase::HumanoidBase(PlayerBase *player, Match *match, boost::intrusive_pt
   currentRightToeRollAngle = 0.0f;
 
 
+#ifndef GPFB_HEADLESS
+  // corpo novo: usa as mesmas juntas, e o corpo classico fica guardado e desligado
+  if (gpuSkinningActive && joints.size() >= 13 && CorpoAtleta::Ligado()) {
+    PlayerData *pd = player->GetPlayerData(); const unsigned int semente = (unsigned int)std::max(1, pd->GetDatabaseID()) * 31 + pd->GetNumero();
+    VisualAtleta va; va.pacote = pd->GetPacote(); va.uniforme = pd->GetUniforme().empty() ? kit->GetIdentString() : pd->GetUniforme(); va.nome = pd->GetLastName(); va.numero = pd->GetNumero();
+    if (pd->GetBootStyle().compare(0, 1, "#") == 0) va.uniforme += "+" + pd->GetBootStyle();  // a chuteira escolhida no guarda-roupa
+    va.cabeca = CorpoAtleta::CabecaPara(pd->GetHairStyle(), pd->GetSkinColor(), (unsigned int)pd->GetNumero() * 7 + kit->GetIdentString().size()); va.pele = pd->GetCorDePele().GetLength() > 0.001f ? pd->GetCorDePele() : CorpoAtleta::CorDePele(pd->GetSkinColor(), semente);
+    va.cabelo = pd->GetHairStyle() == "bald" ? va.pele * 0.45f : CorpoAtleta::CorDeCabelo(pd->GetHairColor());
+    if (va.pacote.empty()) { va.porte = 0.96f + (semente * 7 % 10) * 0.009f; va.rosto = 0.965f + (semente * 13 % 11) * 0.007f; va.queixo = (int)(semente * 17 % 9 - 4) * 0.0012f; }
+    boost::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->Disable();
+    static int n = 0; atleta.reset(new CorpoAtleta(va, fullbodyNode, scene3D, n++));
+  }
+#endif
+
   // hairstyle
-  if (!hasEmbeddedWeightsModel) {
+  if (!hasEmbeddedWeightsModel && !atleta) {
     boost::intrusive_ptr < Resource<GeometryData> > geometry = ResourceManagerPool::GetInstance().GetManager<GeometryData>(e_ResourceType_GeometryData)->Fetch("media/objects/players/hairstyles/" + player->GetPlayerData()->GetHairStyle() + ".ase", true, true);
     hairStyle = static_pointer_cast<Geometry>(ObjectFactory::GetInstance().CreateObject("hairstyle", e_ObjectType_Geometry));
 
@@ -595,6 +609,23 @@ bool HumanoidBase::NeedsModelUpdate() {
   if (fetchedbuf_LowDetailMode && fetchedbuf_bodyUpdatePhase != 1 - fetchedbuf_bodyUpdatePhaseOffset) return false; else return true;
 }
 
+// Leva as juntas do quadro para o corpo novo e escolhe o nivel de detalhe pela altura na tela
+void HumanoidBase::MoveAtleta() {
+  PoseAtleta p;
+  for (int i = 0; i < 13; i++) { p.pos[i] = joints[i].position; p.giro[i] = joints[i].orientation; }
+  for (int k = 0; k < 2; k++) {
+    Quaternion &antes = k ? prevRightElbowRot : prevLeftElbowRot, &solta = k ? currentRightWristLag : currentLeftWristLag; const Quaternion &agora = joints[k ? 6 : 4].orientation;
+    Quaternion d = antes.GetInverse() * agora; d.Normalize(); solta = solta.GetSlerped(0.25f, d.GetInverse()).GetNormalized(); antes = agora; p.mao[k] = solta;
+    const Joint &pe = joints[k ? 12 : 9]; float &rola = k ? currentRightToeRollAngle : currentLeftToeRollAngle, alvo = 0; Vector3 ponta = pe.orientation * Vector3(0, -1, 0);
+    if (pe.position.coords[2] < 0.22f && ponta.coords[2] < -0.05f) alvo = clamp(-ponta.coords[2] * 0.9f, 0.0f, 0.7f);  // calcanhar no ar, dedos no chao
+    rola = rola * 0.6f + alvo * 0.4f; p.dedos[k] = -rola;
+  }
+  float naTela = 1;
+  if (match->GetCamera()) { Vector3 olho = match->GetCamera()->GetDerivedPosition(); float d = std::max(0.5f, (olho - fullbodyOffset - Vector3(0, 0, 1)).GetLength()); naTela = 0.9f / (d * std::tan(match->GetCamera()->GetFOV() * pi / 360.0f)); }
+  atleta->Escolhe(naTela);
+  atleta->Move(p, zMultiplier);
+}
+
 void HumanoidBase::UpdateFullbodyModel(bool updateSrc) {
 #ifndef GPFB_HEADLESS
   // Pre-scale joint positions once per frame
@@ -604,6 +635,8 @@ void HumanoidBase::UpdateFullbodyModel(bool updateSrc) {
     jointOrigPosScaled[j] = joints[j].origPos * zMultiplier;
     jointPosScaled[j] = joints[j].position * zMultiplier;
   }
+
+  if (atleta && !updateSrc) { MoveAtleta(); return; }
 
   if (gpuSkinningActive && !updateSrc) {
     size_t baseJointCount = joints.size();
@@ -1488,6 +1521,7 @@ void HumanoidBase::SetKit(boost::intrusive_ptr < Resource<Surface> > newKit) {
     // When using modern realistic player model, preserve player's authentic kit textures
     return;
   }
+  if (atleta) { if (newKit) atleta->Vista(newKit->GetIdentString()); return; }
   if (Verbose()) printf("setting new kit: %s\n", newKit->GetIdentString().c_str());
   boost::intrusive_ptr< Resource<GeometryData> > bodyGeom = boost::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->GetGeometryData();
 
