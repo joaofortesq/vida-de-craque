@@ -33,6 +33,10 @@ class PlayerData {
     std::string GetBootStyle() { return bootStyle; }
     std::string GetFaceTexture() { return faceTexture; }
 
+    void SetStat(const char *name, float value) { stats.Set(name, value); }
+    void Escala(float k);           // carreira: leva o jogador ao nivel do jogo da vez
+    void Atleta(const std::string &nome, float altura, int pele, const std::string &cabelo, const std::string &corCabelo);
+
     void SetBootStyle(const std::string &style) { bootStyle = style; }
     void SetFaceTexture(const std::string &face) { faceTexture = face; }
 

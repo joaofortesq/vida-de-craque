@@ -4,6 +4,8 @@
 
 #include "humancontroller.hpp"
 
+#include "../../../carreira/carreira.hpp"
+
 #include <mutex>
 
 #include "../../AIsupport/AIfunctions.hpp"
@@ -62,6 +64,10 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
   _GetHidInput(rawInputDirection, rawInputVelocityFloat);
   _SetInput(rawInputDirection, rawInputVelocityFloat);
 
+
+  // carreira: sem a bola, os botoes de passe pedem
+  for (e_ButtonFunction f : { e_ButtonFunction_ShortPass, e_ButtonFunction_LongPass, e_ButtonFunction_HighPass })
+    if (hid->GetButton(f) && !hid->GetPreviousButtonState(f) && !CastPlayer()->HasPossession() && team->GetID() == 0) Carreira::Get().Pede();
 
   // clear buffer?
 

@@ -55,6 +55,8 @@ class Team {
     float GetFadingTeamPossessionAmount() const;
     void SetFadingTeamPossessionAmount(float value);
 
+    Player *GetPlayerPorVaga(int i) { return i >= 0 && i < (int)players.size() ? players.at(i) : 0; }
+    void SetDesignado(Player *p) { designatedTeamPossessionPlayer = p; }
     void SetLastTouchPlayer(Player *player, e_TouchType touchType = e_TouchType_Intentional_Kicked);
     Player *GetLastTouchPlayer(e_TouchType touchType) const { return lastTouchPlayers[touchType]; }
     Player *GetLastTouchPlayer() const { return lastTouchPlayer; }

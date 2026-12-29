@@ -14,24 +14,21 @@ import org.libsdl.app.SDLActivity;
 /** Comandos do passeio pela cidade: anda na esquerda, gira a camera na direita. */
 public class CidadeView extends View implements Controle.Alvo {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), t = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF pausa = new RectF(), fica = new RectF(), sai = new RectF();
+    private final RectF cel = new RectF(), mapa = new RectF();
+    private CarreiraView carreira;
+    private boolean ligado, preso, novo, dentro, tarde, verFps = true;
+    private String hora = "", dia = "", dinheiro = "", alvoNome = "", alvoQuando = "", lesao = "", rota = "";
+    private final int[] nivel = new int[4];
+    private int sentidoY = 1;
     private float baseX, baseY, dedoX, dedoY, raio, corX, corY, corR, camX, camY, folgaE, folgaD;
     private int idAnda = -1, idCam = -1, idCorre = -1;
-    private final RectF balao = new RectF();
     private float acaoX, acaoY, acaoR, biX, biY, biR;
-    private String acao = "", quem = "", papel = "", fala = "";
-    private long falaAte, escureceu;     // escureceu: comeco da passagem pela porta
-    private boolean passou = true, naBike, dentro;
-    private boolean pausado, controle, corre;
-    private int escolha;               // na pausa pelo controle: 0 continua, 1 sai
-    private boolean eixoSolto = true;
-    private String lugar = "";
-    private long mostra;
+    private String acao = "";
+    private boolean naBike, controle, corre;
 
     public CidadeView(Context c) {
         super(c);
         t.setTypeface(BlurzTheme.FONT_BOLD);
-        mostra = System.currentTimeMillis();
     }
 
     @Override
@@ -60,12 +57,9 @@ public class CidadeView extends View implements Controle.Alvo {
         biR = h * 0.075f;
         biX = corX + corR * 0.15f;
         biY = corY - corR - biR * 1.45f;
-        balao.set(w * 0.24f, h * 0.70f, w * 0.70f, h * 0.95f);
-        float q = Math.max(h * 0.11f, 48 * getResources().getDisplayMetrics().density);
-        pausa.set(w - folgaD - h * 0.03f - q, h * 0.03f, w - folgaD - h * 0.03f, h * 0.03f + q);
-        float bw = w * 0.24f, bh = h * 0.14f;
-        fica.set(w * 0.5f - bw - h * 0.02f, h * 0.55f, w * 0.5f - h * 0.02f, h * 0.55f + bh);
-        sai.set(w * 0.5f + h * 0.02f, h * 0.55f, w * 0.5f + h * 0.02f + bw, h * 0.55f + bh);
+        float q = Math.max(h * 0.11f, 46 * getResources().getDisplayMetrics().density);
+        cel.set(w - folgaD - h * 0.03f - q, h * 0.03f, w - folgaD - h * 0.03f, h * 0.03f + q);
+        mapa.set(cel.left - q - h * 0.02f, cel.top, cel.left - h * 0.02f, cel.bottom);
     }
 
     private void anda(float x, float y) {
@@ -87,30 +81,33 @@ public class CidadeView extends View implements Controle.Alvo {
         monta(getWidth(), getHeight());
     }
 
-    private void agir() {
-        if (pausado || !passou || acao.isEmpty()) return;
-        if (acao.startsWith("fala|")) {
-            String[] r = SDLActivity.cidadeAgir().split("\\|", 3);
-            if (r.length == 3) { quem = r[0]; papel = r[1]; fala = r[2]; falaAte = System.currentTimeMillis() + 2600 + fala.length() * 55L; }
-        } else { // porta: a tela escurece, a troca acontece no escuro
-            solta();
-            falaAte = 0;
-            passou = false;
-            dentro = acao.startsWith("entra|");
-            escureceu = System.currentTimeMillis();
-        }
+    void ligar(CarreiraView c) { carreira = c; }
+
+    /** Numeros e avisos que a carreira manda sempre que algo muda. */
+    void painel(String j) {
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(j);
+            ligado = o.optInt("on") == 1;
+            if (ligado) {
+                hora = o.optString("h"); dia = o.optString("d"); dinheiro = o.optString("din"); alvoNome = o.optString("ob"); alvoQuando = o.optString("os"); tarde = o.optInt("tarde") == 1;
+                for (int i = 0; i < 4; i++) nivel[i] = o.getJSONArray("n").getInt(i);
+                lesao = o.optString("les"); acao = o.optString("acao"); dentro = o.optInt("dentro") == 1; novo = o.optInt("novo") == 1; verFps = o.optInt("fps") == 1; sentidoY = o.optInt("inv") == 1 ? -1 : 1; rota = o.optString("rota");
+            }
+        } catch (org.json.JSONException ignored) {}
         invalidate();
     }
 
-    private void bicicleta() {
-        if (pausado || !passou || dentro) return;
-        naBike = SDLActivity.cidadeBicicleta(true);
+    /** Menu ou conversa aberta: os comandos da rua param. */
+    void prender(boolean sim) {
+        if (preso == sim) return;
+        preso = sim;
+        solta();
+        if (carreira != null) carreira.soltaPad();
         invalidate();
     }
 
-    private void pausar(boolean sim) { pausado = sim; escolha = 0; solta(); invalidate(); }
-    public void voltar() { pausar(!pausado); }
-    private void sair() { pausado = false; try { SDLActivity.quitMatchToMainMenu(); } catch (Throwable ignored) {} }
+    private void agir() { if (!preso && !acao.isEmpty() && carreira != null) { solta(); carreira.pedir("agir"); } }
+    private void bicicleta() { if (!preso && !dentro && carreira != null) carreira.pedir("bike"); }
 
     // ── Desenho ──
     private void texto(Canvas c, String s, float x, float y, float tam, int cor, Paint.Align al) {
@@ -124,20 +121,63 @@ public class CidadeView extends View implements Controle.Alvo {
     @Override
     protected void onDraw(Canvas c) {
         int w = getWidth(), h = getHeight();
+        if (!ligado) return;
         float fps = 0;
-        try { fps = SDLActivity.getFps(); lugar = SDLActivity.cidadeLugar(); acao = SDLActivity.cidadeAcao(); naBike = SDLActivity.cidadeBicicleta(false); } catch (Throwable ignored) {}
-        texto(c, lugar, folgaE + h * 0.05f, h * 0.10f, h * 0.058f, Color.WHITE, Paint.Align.LEFT);
-        texto(c, Math.round(fps) + " FPS", folgaE + h * 0.05f, h * 0.155f, h * 0.036f, Color.argb(220, 255, 255, 255), Paint.Align.LEFT);
+        float[] marcas = null;
+        try { fps = SDLActivity.getFps(); String[] e = SDLActivity.cidadeEstado().split("\\|"); naBike = e.length > 4 && e[4].equals("1"); if (!preso) marcas = SDLActivity.cidadeMarcas(); } catch (Throwable ignored) {}
+        if (marcas != null) marcas(c, w, h, marcas);
 
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(Color.argb(120, 10, 14, 20));
-        c.drawRoundRect(pausa, h * 0.02f, h * 0.02f, p);
-        p.setColor(Color.WHITE);
-        float bx = pausa.centerX(), by = pausa.centerY(), k = pausa.width() * 0.2f;
-        c.drawRect(bx - k, by - k, bx - k * 0.35f, by + k, p);
-        c.drawRect(bx + k * 0.35f, by - k, bx + k, by + k, p);
+        // relogio e dinheiro
+        float x = folgaE + h * 0.035f, y = h * 0.03f, a = h * 0.105f;
+        t.clearShadowLayer();
+        t.setTextSize(h * 0.082f);
+        float lh = t.measureText(hora);
+        t.setTextSize(h * 0.034f);
+        float ld = Math.max(t.measureText(dia), t.measureText(dinheiro));
+        caixa(c, x, y, x + lh + ld + h * 0.075f, y + a, AZUL);
+        escreve(c, hora, x + h * 0.022f, y + a * 0.74f, h * 0.082f, CAL);
+        escreve(c, dia, x + lh + h * 0.048f, y + a * 0.42f, h * 0.034f, CAL);
+        escreve(c, dinheiro, x + lh + h * 0.048f, y + a * 0.82f, h * 0.038f, OURO);
+        // proximo compromisso
+        t.setTextSize(h * 0.040f);
+        float la = t.measureText(alvoNome);
+        t.setTextSize(h * 0.034f);
+        la = Math.max(la, t.measureText(alvoQuando));
+        float y2 = y + a + h * 0.012f;
+        caixa(c, x, y2, x + la + h * 0.05f, y2 + h * 0.098f, OURO);
+        escreve(c, alvoNome, x + h * 0.022f, y2 + h * 0.044f, h * 0.040f, AZUL);
+        escreve(c, alvoQuando, x + h * 0.022f, y2 + h * 0.083f, h * 0.034f, tarde ? Color.rgb(179, 32, 26) : AZUL);
+        // energia, alimentacao, musculos e moral
+        float y3 = y2 + h * 0.110f, lb = h * 0.082f;
+        String[] nomes = { "Energia", "Comida", "Corpo", "Moral" };
+        caixa(c, x, y3, x + lb * 4 + h * 0.075f, y3 + h * 0.066f, Color.argb(210, 15, 42, 110));
+        for (int i = 0; i < 4; i++) {
+            float bx = x + h * 0.017f + i * (lb + h * 0.015f), by = y3 + h * 0.044f;
+            escreve(c, nomes[i], bx, y3 + h * 0.031f, h * 0.024f, nivel[i] < 28 ? VERM : CAL);
+            p.setColor(Color.argb(150, 8, 20, 60));
+            c.drawRect(bx, by, bx + lb, by + h * 0.011f, p);
+            p.setColor(nivel[i] < 28 ? VERM : CAL);
+            c.drawRect(bx, by, bx + lb * nivel[i] / 100f, by + h * 0.011f, p);
+        }
+        if (!lesao.isEmpty()) texto(c, lesao, x, y3 + h * 0.108f, h * 0.034f, VERM, Paint.Align.LEFT);
 
-        if (!controle && !pausado) {
+        // celular e mapa
+        caixa(c, cel.left, cel.top, cel.right, cel.bottom, novo ? Color.rgb(226, 50, 43) : AZUL);
+        float k = cel.width();
+        p.setColor(CAL);
+        c.drawRoundRect(cel.centerX() - k * 0.17f, cel.centerY() - k * 0.30f, cel.centerX() + k * 0.17f, cel.centerY() + k * 0.30f, k * 0.05f, k * 0.05f, p);
+        p.setColor(novo ? Color.rgb(226, 50, 43) : AZUL);
+        c.drawRect(cel.centerX() - k * 0.12f, cel.centerY() - k * 0.22f, cel.centerX() + k * 0.12f, cel.centerY() + k * 0.18f, p);
+        caixa(c, mapa.left, mapa.top, mapa.right, mapa.bottom, AZUL);
+        t.setTextAlign(Paint.Align.CENTER);
+        t.setTextSize(k * 0.28f);
+        t.setColor(CAL);
+        c.drawText("MAPA", mapa.centerX(), mapa.centerY() + k * 0.10f, t);
+        if (verFps) texto(c, Math.round(fps) + " FPS", mapa.left - h * 0.02f, h * 0.075f, h * 0.034f, Color.argb(220, 255, 255, 255), Paint.Align.RIGHT);
+        if (!rota.isEmpty() && !preso) texto(c, "Indo para: " + rota, w * 0.5f, h * 0.07f, h * 0.036f, CAL, Paint.Align.CENTER);
+
+        if (preso) return;
+        if (!controle) {
             p.setColor(Color.argb(60, 255, 255, 255));
             c.drawCircle(baseX, baseY, raio, p);
             p.setStyle(Paint.Style.STROKE);
@@ -147,77 +187,58 @@ public class CidadeView extends View implements Controle.Alvo {
             p.setStyle(Paint.Style.FILL);
             p.setColor(Color.argb(200, 255, 255, 255));
             c.drawCircle(dedoX, dedoY, raio * 0.42f, p);
-            p.setColor(corre ? Color.argb(230, 255, 210, 31) : Color.argb(120, 10, 14, 20));
+            p.setColor(corre ? OURO : Color.argb(170, 15, 42, 110));
             c.drawCircle(corX, corY, corR, p);
-            t.clearShadowLayer();
             t.setTextAlign(Paint.Align.CENTER);
             t.setTextSize(h * 0.034f);
-            t.setColor(corre ? Color.rgb(20, 24, 30) : Color.WHITE);
+            t.setColor(corre ? AZUL : CAL);
             c.drawText("CORRER", corX, corY + h * 0.012f, t);
-            if (!dentro) { // na sala nao ha bicicleta
-                p.setColor(naBike ? Color.argb(230, 255, 210, 31) : Color.argb(120, 10, 14, 20));
+            if (!dentro) {
+                p.setColor(naBike ? OURO : Color.argb(170, 15, 42, 110));
                 c.drawCircle(biX, biY, biR, p);
-                desenhaBicicleta(c, biX, biY, biR * 0.95f, naBike ? Color.rgb(20, 24, 30) : Color.WHITE);
+                desenhaBicicleta(c, biX, biY, biR * 0.95f, naBike ? AZUL : CAL);
             }
         }
-        boolean falando = System.currentTimeMillis() < falaAte;
-        if (!pausado && !acao.isEmpty()) {
-            String rotulo = acao.startsWith("entra|") ? "ENTRAR" : acao.startsWith("sai|") ? "SAIR" : "FALAR";
+        if (!acao.isEmpty()) {
             p.setStyle(Paint.Style.FILL);
-            p.setColor(Color.argb(235, 0, 168, 107));
+            p.setColor(OURO);
             c.drawCircle(acaoX, acaoY, acaoR, p);
             t.clearShadowLayer();
             t.setTextAlign(Paint.Align.CENTER);
-            t.setTextSize(h * 0.030f);
-            t.setColor(Color.WHITE);
-            c.drawText(controle ? "✕ / A" : rotulo, acaoX, acaoY + h * 0.011f, t);
-            if (!acao.startsWith("sai|") && !falando) texto(c, (acao.startsWith("entra|") ? "Entrar: " : "Falar com ") + acao.substring(acao.indexOf('|') + 1), acaoX, acaoY - acaoR - h * 0.025f, h * 0.034f, Color.WHITE, Paint.Align.CENTER);
+            t.setTextSize(h * 0.034f);
+            t.setColor(AZUL);
+            c.drawText(controle ? "✕ / A" : "AÇÃO", acaoX, acaoY + h * 0.012f, t);
+            texto(c, acao, acaoX, acaoY - acaoR - h * 0.022f, h * 0.038f, Color.WHITE, Paint.Align.CENTER);
         }
-        if (!pausado && falando) balaoDaFala(c, h);
-        if (!pausado && System.currentTimeMillis() - mostra < 7000)
-            texto(c, controle ? "Analógico anda, o direito gira a câmera. R1 corre, ✕ / A entra e fala, ▢ / X pega a bicicleta." : "Arraste na esquerda para andar e na direita para girar a câmera",
-                w * 0.5f, h * 0.24f, h * 0.036f, Color.WHITE, Paint.Align.CENTER);
-
-        if (pausado) {
-            c.drawColor(Color.argb(170, 6, 10, 16));
-            texto(c, "Pausa", w * 0.5f, h * 0.42f, h * 0.10f, Color.WHITE, Paint.Align.CENTER);
-            botao(c, fica, "Continuar", Color.rgb(0, 168, 107), escolha == 0);
-            botao(c, sai, "Voltar ao menu", Color.rgb(58, 70, 88), escolha == 1);
-        }
-        if (!passou || System.currentTimeMillis() - escureceu < 620) {
-            long d = System.currentTimeMillis() - escureceu;
-            float a = d < 260 ? d / 260f : Math.max(0f, 1f - (d - 320) / 300f);
-            if (!passou && d >= 260) { try { SDLActivity.cidadeAgir(); } catch (Throwable ignored) {} passou = true; a = 1f; escureceu = System.currentTimeMillis() - 260; }
-            c.drawColor(Color.argb((int) (255 * Math.min(1f, a)), 0, 0, 0));
-            postInvalidateOnAnimation();
-        }
-        postInvalidateDelayed(idAnda != -1 || idCorre != -1 ? 16 : 120);
+        postInvalidateDelayed(idAnda != -1 || idCorre != -1 || idCam != -1 ? 33 : 66);
     }
 
-    private void balaoDaFala(Canvas c, int h) {
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(Color.argb(225, 14, 20, 30));
-        c.drawRoundRect(balao, h * 0.03f, h * 0.03f, p);
-        float x = balao.left + h * 0.035f, y = balao.top + h * 0.055f, larg = balao.width() - h * 0.07f;
-        t.clearShadowLayer();
-        t.setTextAlign(Paint.Align.LEFT);
-        t.setTextSize(h * 0.040f);
-        t.setColor(Color.rgb(255, 210, 31));
-        c.drawText(quem, x, y, t);
-        float depois = x + t.measureText(quem) + h * 0.025f;
-        t.setTextSize(h * 0.028f);
-        t.setColor(Color.rgb(165, 178, 196));
-        c.drawText(android.text.TextUtils.ellipsize(papel, new android.text.TextPaint(t), balao.right - depois - h * 0.03f, android.text.TextUtils.TruncateAt.END).toString(), depois, y, t);
-        t.setTextSize(h * 0.038f);
-        t.setColor(Color.WHITE);
-        StringBuilder linha = new StringBuilder();
-        y += h * 0.055f;
-        for (String s : fala.split(" ")) {
-            if (linha.length() > 0 && t.measureText(linha + " " + s) > larg) { c.drawText(linha.toString(), x, y, t); y += h * 0.046f; linha.setLength(0); }
-            if (linha.length() > 0) linha.append(' ');
-            linha.append(s);
+    private static final int AZUL = Color.rgb(15, 42, 110), OURO = Color.rgb(255, 201, 40), CAL = Color.rgb(255, 248, 228), VERM = Color.rgb(255, 122, 92);
+
+    private void caixa(Canvas c, float x1, float y1, float x2, float y2, int cor) { p.setStyle(Paint.Style.FILL); p.setColor(cor); c.drawRect(x1, y1, x2, y2, p); }
+    private void escreve(Canvas c, String s, float x, float y, float tam, int cor) { t.clearShadowLayer(); t.setTextAlign(Paint.Align.LEFT); t.setTextSize(tam); t.setColor(cor); c.drawText(s, x, y, t); }
+
+    /** Exclamacao em cima de quem tem novidade e a direcao do proximo compromisso. */
+    private void marcas(Canvas c, int w, int h, float[] m) {
+        for (int i = 0; i + 4 < m.length; i += 5) {
+            boolean novidade = m[i + 3] < 1.5f, ve = m[i + 4] > 0.5f;
+            if (novidade && !ve) continue;
+            if (!novidade && m[i + 2] < 3.5f) continue;
+            float x = m[i] * w, y = m[i + 1] * h, r = h * (novidade ? 0.030f : 0.026f);
+            if (!ve) { // fora da tela: seta na borda de cima
+                float a = (float) Math.atan2(m[i], m[i + 1]);
+                x = w * 0.5f + (float) Math.sin(a) * w * 0.26f; y = h * 0.20f - (float) Math.cos(a) * h * 0.06f;
+                c.save(); c.translate(x, y); c.rotate((float) Math.toDegrees(a));
+                android.graphics.Path q = new android.graphics.Path();
+                q.moveTo(0, -r * 1.3f); q.lineTo(r, r * 0.8f); q.lineTo(0, r * 0.3f); q.lineTo(-r, r * 0.8f); q.close();
+                p.setStyle(Paint.Style.FILL); p.setColor(OURO); c.drawPath(q, p); c.restore();
+            } else {
+                p.setStyle(Paint.Style.FILL); p.setColor(OURO); c.drawCircle(x, y, r, p);
+                t.clearShadowLayer(); t.setTextAlign(Paint.Align.CENTER); t.setTextSize(r * 1.5f); t.setColor(AZUL);
+                c.drawText(novidade ? "!" : "▼", x, y + r * 0.55f, t);
+            }
+            if (!novidade) texto(c, Math.round(m[i + 2]) + " m", x, y + r * 2.5f, h * 0.032f, Color.WHITE, Paint.Align.CENTER);
         }
-        c.drawText(linha.toString(), x, y, t);
     }
 
     private void desenhaBicicleta(Canvas c, float x, float y, float r, int cor) {
@@ -238,40 +259,20 @@ public class CidadeView extends View implements Controle.Alvo {
         p.setStyle(Paint.Style.FILL);
     }
 
-    private void botao(Canvas c, RectF r, String s, int cor, boolean marcado) {
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(cor);
-        c.drawRoundRect(r, r.height() * 0.25f, r.height() * 0.25f, p);
-        if (controle && marcado) {
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(r.height() * 0.08f);
-            p.setColor(Color.rgb(255, 210, 31));
-            c.drawRoundRect(r, r.height() * 0.25f, r.height() * 0.25f, p);
-        }
-        t.clearShadowLayer();
-        t.setTextAlign(Paint.Align.CENTER);
-        t.setTextSize(r.height() * 0.36f);
-        t.setColor(Color.WHITE);
-        c.drawText(s, r.centerX(), r.centerY() + r.height() * 0.13f, t);
-    }
-
     // ── Toque ──
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         int a = e.getActionMasked(), i = e.getActionIndex(), id = e.getPointerId(i);
         float x = e.getX(i), y = e.getY(i);
-        if (controle) { controle = false; mostra = 0; }
-        if (pausado) {
-            if (a == MotionEvent.ACTION_UP) { if (fica.contains(x, y)) pausar(false); else if (sai.contains(x, y)) sair(); }
-            return true;
-        }
+        if (controle) controle = false;
+        if (preso || !ligado) return true;
         switch (a) {
             case MotionEvent.ACTION_DOWN:
             case MotionEvent.ACTION_POINTER_DOWN:
-                if (pausa.contains(x, y)) { pausar(true); return true; }
+                if (cel.contains(x, y)) { solta(); carreira.pedir("celular"); return true; }
+                if (mapa.contains(x, y)) { solta(); carreira.pedir("mapa"); return true; }
                 if (!acao.isEmpty() && Math.hypot(x - acaoX, y - acaoY) < acaoR * 1.3f) { agir(); return true; }
                 if (!dentro && Math.hypot(x - biX, y - biY) < biR * 1.25f) { bicicleta(); return true; }
-                if (System.currentTimeMillis() < falaAte && balao.contains(x, y)) { falaAte = 0; invalidate(); return true; }
                 if (idCorre == -1 && Math.hypot(x - corX, y - corY) < corR * 1.35f) { idCorre = id; correr(true); }
                 else if (idAnda == -1 && x < getWidth() * 0.45f) { idAnda = id; baseX = dedoX = x; baseY = dedoY = y; }
                 else if (idCam == -1) { idCam = id; camX = x; camY = y; }
@@ -287,7 +288,7 @@ public class CidadeView extends View implements Controle.Alvo {
                         anda(dx / raio, dy / raio);
                     } else if (q == idCam) {
                         float g = 4.2f / getHeight();
-                        SDLActivity.cidadeArrasta((qx - camX) * g * 0.75f, (qy - camY) * g * 0.45f);
+                        SDLActivity.cidadeArrasta((qx - camX) * g * 0.75f, (qy - camY) * g * 0.45f * sentidoY);
                         camX = qx; camY = qy;
                     }
                 }
@@ -306,34 +307,27 @@ public class CidadeView extends View implements Controle.Alvo {
     }
 
     // ── Controle ──
-    private void ligaControle() { if (!controle) { controle = true; mostra = System.currentTimeMillis(); invalidate(); } }
+    private void ligaControle() { if (!controle) { controle = true; invalidate(); } }
 
     @Override
     public void padBotao(int b, boolean apertou) {
         ligaControle();
-        if (pausado) {
-            if (!apertou) return;
-            if (b == Controle.START || b == Controle.B) pausar(false);
-            else if (b == Controle.A) { if (escolha == 0) pausar(false); else sair(); }
-            return;
-        }
-        if (b == Controle.START) { if (apertou) pausar(true); }
-        else if (b == Controle.R1) correr(apertou);
-        else if (b == Controle.A) { if (apertou) agir(); }
-        else if (b == Controle.X) { if (apertou) bicicleta(); }
-        else if (b == Controle.B && apertou) { falaAte = 0; invalidate(); }
+        if (carreira == null) return;
+        if (preso || !ligado) { carreira.pad(b, apertou); return; }
+        if (b == Controle.R1) { correr(apertou); return; }
+        if (!apertou) return;
+        if (b == Controle.A) agir();
+        else if (b == Controle.X) bicicleta();
+        else if (b == Controle.Y || b == Controle.START) carreira.pedir("celular");
+        else if (b == Controle.SELECT) carreira.pedir("mapa");
     }
 
     @Override
     public void padEixos(float ex, float ey, float dx, float dy) {
         if (ex != 0 || ey != 0 || dx != 0 || dy != 0) ligaControle();
-        if (!controle) return;
-        if (pausado) {
-            if (Math.abs(ex) < 0.3f) eixoSolto = true;
-            else if (eixoSolto) { eixoSolto = false; escolha = ex > 0 ? 1 : 0; invalidate(); }
-            return;
-        }
+        if (!controle || carreira == null) return;
+        if (preso || !ligado) { carreira.eixos(ex, ey, dx, dy); SDLActivity.cidadeOlhar(dx, 0); return; }
         anda(ex, ey);
-        SDLActivity.cidadeOlhar(dx, dy);
+        SDLActivity.cidadeOlhar(dx, dy * sentidoY);
     }
 }

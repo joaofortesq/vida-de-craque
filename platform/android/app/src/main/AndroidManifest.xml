@@ -80,56 +80,19 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".ui.MainMenuActivity"
-            android:screenOrientation="landscape"
-            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
-            android:exported="false" />
-
-        <activity android:name=".ui.TeamSelectActivity"
-            android:screenOrientation="landscape"
-            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
-            android:exported="false" />
-
-        <activity android:name=".ui.MatchOptionsActivity"
-            android:screenOrientation="landscape"
-            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
-            android:exported="false" />
-
-
-
-        <activity android:name=".ui.SettingsActivity"
-            android:screenOrientation="landscape"
-            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
-            android:exported="false" />
-
-        <activity android:name=".ui.GameplaySettingsActivity"
-            android:screenOrientation="landscape"
-            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
-            android:exported="false" />
-
-        <activity android:name=".ui.AudioSettingsActivity"
-            android:screenOrientation="landscape"
-            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
-            android:exported="false" />
-
         <activity android:name=".ui.CreditsActivity"
             android:screenOrientation="landscape"
             android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
             android:exported="false" />
 
-        <activity android:name=".ui.CameraSettingsActivity"
+        <activity android:name="CampoActivity"
+            android:process=":campo"
+            android:label="@string/app_name"
+            android:launchMode="standard"
             android:screenOrientation="landscape"
             android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
-            android:exported="false" />
-
-        <activity android:name=".ui.CommandListActivity"
-            android:screenOrientation="landscape"
-            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
-            android:exported="false" />
-
-        <activity android:name=".ui.GamePlanActivity"
-            android:screenOrientation="landscape"
-            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+            android:configChanges="layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
+            android:preferMinimalPostProcessing="true"
             android:exported="false" />
 
         <activity android:name="SDLActivity"

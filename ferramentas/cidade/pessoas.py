@@ -3,7 +3,7 @@ from PIL import Image
 G='/home/claude/conv4/gente/'; D='/home/claude/vida-de-craque-repo/platform/android/app/src/main/assets/media/cidade/'
 j=json.load(open(G+'j.json')); f=lambda n,t,k: np.fromfile(G+n,t).reshape(-1,k)
 xyz=lambda a: np.stack([a[:,0],-a[:,2],a[:,1]],1).astype('<f4'); R=np.array([[1,0,0,0],[0,0,-1,0],[0,1,0,0],[0,0,0,1]],float); nome16=lambda s: s.encode().ljust(24,b'\0')
-b=b'VDP5'; nomes=['parado','anda','trota','corre','dispara','bike','sentado','fala','f_parado','f_anda','f_fala']; b+=struct.pack('<ii',24,len(nomes))+np.array(j['pai'],'<i4').tobytes()
+b=b'VDP6'; nomes=['parado','anda','trota','corre','dispara','bike','sentado','fala','f_parado','f_anda','f_fala','supino']; b+=struct.pack('<ii',24,len(nomes))+np.array(j['pai'],'<i4').tobytes()
 for n in nomes:
     c=f('c_'+n,'f4',99); q=c[:,:96].reshape(-1,24,4); h=c[:,96:]
     if len(q)>32: # emenda o fim no começo
@@ -24,5 +24,5 @@ for g in j['gente']:
         else: im=Image.fromarray(q); im=im if eu else im.resize((512,512),Image.LANCZOS)
         im.save(D+arq,**({} if al else dict(quality=90)))
         I=I.reshape(-1,3); I2=np.concatenate([I,I[:,[0,2,1]]]) if al else I
-        b+=arq.encode().ljust(40,b'\0')+struct.pack('<ii',len(u),I2.size)+np.concatenate([xyz(P[u]),xyz(N[u]),U[u].astype('<f4'),J[u].astype('<f4'),W[u].astype('<f4')],1).astype('<f4').tobytes()+I2.reshape(-1).astype('<u4').tobytes()
+        b+=arq.encode().ljust(160,b'\0')+struct.pack('<ii',len(u),I2.size)+np.concatenate([xyz(P[u]),xyz(N[u]),U[u].astype('<f4'),J[u].astype('<f4'),W[u].astype('<f4')],1).astype('<f4').tobytes()+I2.reshape(-1).astype('<u4').tobytes()
 open(D+'gente.bin','wb').write(b); print(len(b))

@@ -1,5 +1,7 @@
 #include "training_manager.hpp"
 
+#include "../carreira/carreira.hpp"
+
 #include "../onthepitch/match.hpp"
 #include "../onthepitch/ball.hpp"
 #include "../onthepitch/team.hpp"
@@ -18,7 +20,7 @@ namespace blunted {
       : match(match), config(config), pendingReset(false), resetScheduledTime_ms(0),
         setPieceTaken(false), setPieceTakenTime_ms(0), lastActionTime_ms(0),
         drillScore(0), drillAttempts(0) {
-    ResetDrill();
+    if (!Carreira::Get().Exercicio()) ResetDrill();
   }
 
   TrainingManager::~TrainingManager() {
@@ -124,6 +126,7 @@ namespace blunted {
   }
 
   void TrainingManager::OnGoalScored(int teamID) {
+    if (Carreira::Get().Exercicio()) return;
     drillAttempts++;
     drillScore++;
     std::string msg = "Gol! (" + std::to_string(drillScore) + " no treino)";
@@ -266,6 +269,7 @@ namespace blunted {
   }
 
   void TrainingManager::Process() {
+    if (Carreira::Get().Exercicio()) { Carreira::Get().Passo(); return; }
     // Process pending async drill/variation/reset requests from UI / JNI thread safely on game thread
     if (pendingSetDrill.load() != -1) {
       e_TrainingType target = (e_TrainingType)pendingSetDrill.exchange(-1);

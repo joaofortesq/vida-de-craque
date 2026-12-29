@@ -1,34 +1,11 @@
 sala|padaria|Padaria da Rosana|460.000|-400.000|12.000|9.000|462.200|-403.000|462.200|-404.000|-28.000|33.400|1.000
-pessoa|neide|Dona Neide|Freguesa desde que o bairro era mato|Female_Adult_09|padaria|166.000|457.750|-402.600|0.000|1.000|0.000|Esse pão da sua mãe já me fez faltar em velório, menino.|Meu neto também vai na peneira. Não conta para ele que eu torço para você.|Come direito. Jogador magro o vento leva.
-pessoa|dito|Seu Dito|Taxista e comentarista de rádio nas horas vagas|Male_Adult_13|padaria|176.000|454.950|-401.500|0.000|1.000|0.000|Meia que não volta para marcar, eu nem comento.|Vi o Tonho jogar. Se ele tivesse dormido cedo, hoje tinha estátua.|O Litoral manda olheiro escondido. Joga sempre como se tivesse alguém olhando.
-pessoa|caixa|Jéssica|Atendente da padaria|Female_Adult_13|padaria|166.000|461.100|-397.350|-1.571|0.000|0.000|Sua mãe separou um sonho para você. Eu comi. Desculpa.|De manhã é uma loucura aqui. À tarde dá para respirar.|Se quiser fazer entrega hoje, tem três no bairro novo.
 sala|loja|Loja Bola Cheia|520.000|-400.000|12.000|9.400|520.000|-403.200|520.000|-404.200|-14.000|33.400|1.000
-pessoa|duda|Duda|Vendedora que entende de chuteira|Female_Adult_12|loja|166.000|523.100|-395.700|-1.571|0.000|0.000|Trava alta é para grama fofa. Na terra da Vila, você quer trava baixa.|Prova sem compromisso. Mentira, eu ganho comissão.|Olheiro repara em tudo. Roupa também conta a sua história.
-pessoa|menino|Teteu|Fã de futebol, 9 anos|Male_Child_01|loja|138.000|518.800|-397.300|1.571|0.000|0.000|Moço, você joga no Pinhal? Faz um gol para mim?|Eu tenho doze reais. Falta só cento e vinte e oito.|Minha mãe disse que eu posso olhar cinco minutos.
 sala|academia|Academia Ferro Velho|580.000|-400.000|13.500|10.000|575.600|-403.500|575.600|-404.500|0.000|33.400|1.000
-pessoa|ferrugem|Ferrugem|Dono da academia, ex-halterofilista|Male_Adult_04|academia|176.000|574.400|-400.900|0.000|0.000|0.000|Músculo cresce na cama, não no espelho.|Garoto da sua idade não precisa de carga. Precisa de capricho.|Seu Tonho treinava aqui. Quando treinava.
-pessoa|corredora|Lívia|Corre a São Silvestre todo ano|Sports_Female_02|academia|166.000|576.400|-396.450|1.571|0.000|2.700|Conversa… depois… que eu acabar… esse quilômetro.|Respira… em três… solta em dois.
-pessoa|levanta|Robson|Levanta peso e fofoca|Male_Adult_11|academia|176.000|585.500|-399.500|0.000|0.000|0.000|Reveza comigo? Brincadeira, você não aguenta.|O Biel veio aqui ontem e fez vinte minutos de selfie.
 sala|clinica|Clínica do Bairro|640.000|-400.000|13.000|9.400|636.600|-403.200|636.600|-404.200|14.000|33.400|1.000
-pessoa|carla|Dra. Carla|Fisioterapeuta|Female_Adult_03|clinica|166.000|642.200|-396.400|-1.071|0.000|0.000|Dor que passa andando é uma coisa. Dor que piora andando é outra.|Joelho tem duas dobradiças e nenhuma peça de reposição.|Você dorme quantas horas? Pense bem antes de mentir.
-pessoa|recep|Marli|Recepcionista|Business_Female_01|clinica|166.000|635.800|-396.150|-1.571|0.000|0.000|Senha. Brincadeira, pode falar.|O posto atende de graça, mas a fila anda no tempo dela.
-pessoa|paciente|Seu Amaro|Paciente com paciência|Male_Adult_01|clinica|176.000|634.000|-402.360|0.000|1.000|0.000|Torci o pé descendo do ônibus do seu pai. Não conta para ele.|Estou aqui desde as oito. Já li a revista três vezes.
 sala|escola|Escola Estadual|700.000|-400.000|15.500|11.000|705.600|-404.000|705.600|-405.000|63.000|33.600|1.000
-pessoa|ana|Professora Ana|Matemática e uma paciência infinita|Female_Adult_13|escola|166.000|696.400|-395.600|-1.571|0.000|0.000|Futebol é geometria com torcida. Já reparou?|Quero ver o seu nome na súmula e no diário de classe. Nos dois.|Errar conta em casa é de graça. Errar passe, não.
-pessoa|lari|Lari|Colega de sala, comanda o grêmio|Female_Adult_17|escola|162.000|695.300|-398.600|1.571|1.000|0.000|A festa de sexta vai ser na praça. Você vai, né?|O grêmio quer fazer uma faixa para a peneira. Pode ser com o seu nome?
-pessoa|kaique|Kaíque|Colega de sala, goleiro nas horas vagas|Male_Adult_16|escola|165.000|699.100|-400.220|1.571|1.000|0.000|Se eu pegar seu pênalti no recreio, você me paga um lanche.|A Marlene me dispensou ano passado. Voltei melhor.
-pessoa|tina|Tina|Colega de sala, tira dez em tudo|Female_Adult_08|escola|168.000|693.400|-400.220|1.571|1.000|0.000|Copiou a matéria de ontem? Eu te passo.|Estatística do seu time: você corre mais quando dorme bem. Eu anotei.
-pessoa|joca|Joca|Colega de sala, dorme na última fila|Male_Adult_06|escola|171.000|697.200|-403.460|1.571|1.000|0.000|Zzz… hã? Já acabou?|Shhh. Estou visualizando a jogada.
 sala|vestiario|Vestiário do Pinhal Alto|760.000|-400.000|13.000|9.000|760.000|-403.000|760.000|-404.000|58.000|11.600|1.000
-pessoa|massa|Tião|Massagista e conselheiro do elenco|Male_Adult_05|vestiario|176.000|764.300|-399.100|-2.771|0.000|0.000|Gelo depois, alongamento antes. Nunca ao contrário.|Trinta anos de vestiário. Quem fala muito aqui dentro some lá fora.|A Marlene só grita com quem ela acha que presta.
-pessoa|nando|Nando|Volante da base|Male_Adult_06|vestiario|170.000|756.400|-400.600|-1.571|1.000|0.000|Dorme aqui se quiser chegar na hora. Eu já dormi.|No coletivo, me dá opção de passe que a bola chega.
-pessoa|renan|Renan|Zagueiro da base|Male_Adult_20|vestiario|176.000|758.300|-400.600|-1.571|1.000|0.000|Se vier para cima de mim no treino, vem de verdade.|Domingo é todo mundo contra todo mundo. Mas hoje é resenha.
 sala|barbearia|Barbearia do Zé Navalha|820.000|-400.000|9.000|7.600|822.400|-402.300|822.400|-403.300|-14.000|64.600|-1.000
-pessoa|ze|Zé Navalha|Barbeiro, sabe de tudo antes de todo mundo|Business_Male_05|barbearia|176.000|820.600|-397.500|-2.771|0.000|0.000|Barbeiro ouve mais que padre, meu amigo.|O Nestor Paiva cortou aqui ontem. Perguntou de um garoto da padaria.|Cabelo bom não faz gol. Mas sai melhor na foto.
-pessoa|cliente|Wesley|Cliente de todo sábado|Male_Adult_12|barbearia|176.000|817.400|-397.730|1.571|1.000|0.000|Capricha aí, Zé, que hoje tem.|Se eu mexer a cabeça, perco a orelha.
 sala|fliper|Fliper e Lanches do Zeca|880.000|-400.000|11.000|9.000|877.400|-403.000|877.400|-404.000|0.000|64.600|-1.000
-pessoa|zeca|Zeca|Dono do fliper, inventor do X-Craque|Male_Adult_17|fliper|176.000|882.900|-396.700|-1.571|0.000|0.000|O X-Craque tem três ovos. Atleta precisa de proteína, né?|O Biel deve vinte fichas. Você pode avisar?|Aqui dentro o tempo não passa. Lá fora passa. Cuidado com a hora.
-pessoa|bia|Bia|Campeã do fliper|Female_Adult_12|fliper|166.000|875.950|-399.100|-3.142|0.000|0.000|Aperta quando a barra fica amarela. Todo jogo do mundo é isso.|O recorde do Biel é fake. Eu vi ele tirando da tomada.
 sala|casa|Sua casa|400.000|-400.000|14.000|10.000|400.000|-402.900|400.000|-404.200|-84.000|33.400|1.000
 carro|1.000|0.106|8.004|-95.900|67.900|-95.900|30.100|-44.100|30.100|-44.100|67.900
 carro|2.000|0.112|8.383|-39.900|67.900|-39.900|30.100|25.900|30.100|25.900|67.900
@@ -48,3 +25,38 @@ calcada|-88.00|-1.20|-51.00|-1.20
 calcada|-69.00|-18.00|-69.00|-4.00
 calcada|-34.00|-20.60|20.00|-20.60
 calcada|36.00|-35.80|90.00|-35.80
+poste|-84.00|64.80
+poste|-56.00|64.80
+poste|-28.00|64.80
+poste|0.00|64.80
+poste|56.00|64.80
+poste|84.00|64.80
+poste|-92.80|56.00
+poste|-36.80|56.00
+poste|103.20|56.00
+poste|33.20|42.00
+poste|-70.00|22.80
+poste|-14.00|22.80
+poste|14.00|22.80
+poste|42.00|22.80
+poste|70.00|22.80
+poste|33.20|14.00
+poste|-92.80|0.00
+poste|-36.80|0.00
+poste|103.20|0.00
+poste|33.20|-14.00
+poste|-70.00|-33.20
+poste|-14.00|-33.20
+poste|14.00|-33.20
+poste|42.00|-33.20
+poste|70.00|-33.20
+poste|33.20|-42.00
+poste|-92.80|-56.00
+poste|-36.80|-56.00
+poste|103.20|-56.00
+poste|-84.00|-75.20
+poste|-56.00|-75.20
+poste|-28.00|-75.20
+poste|0.00|-75.20
+poste|56.00|-75.20
+poste|84.00|-75.20

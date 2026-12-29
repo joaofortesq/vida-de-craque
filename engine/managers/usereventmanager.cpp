@@ -29,6 +29,7 @@
 
 #include "main.hpp"
 #include "cidade/cidade.hpp"
+#include "carreira/carreira.hpp"
 #include "onthepitch/match.hpp"
 #include "onthepitch/team.hpp"
 #include "data/teamdata.hpp"
@@ -197,27 +198,42 @@ extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_cidadeLugar
 }
 
 // "entra|nome", "sai|Sair", "fala|nome" ou vazio
-extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_cidadeAcao(JNIEnv* env, jclass cls) {
-    boost::shared_ptr<GameTask> gTask = GetGameTask();
-    Cidade *c = gTask ? gTask->GetCidade() : 0;
-    return env->NewStringUTF(c ? c->GetAcao().c_str() : "");
+extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_carreiraEstado(JNIEnv* env, jclass cls) {
+    boost::shared_ptr<GameTask> t = GetGameTask();
+    return env->NewStringUTF(t && t->GetMatch() ? Carreira::Get().Estado().c_str() : "");
 }
 
-// Numa conversa devolve "nome|papel|fala"
-extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_cidadeAgir(JNIEnv* env, jclass cls) {
-    boost::shared_ptr<GameTask> gTask = GetGameTask();
-    Cidade *c = gTask ? gTask->GetCidade() : 0;
-    return env->NewStringUTF(c ? c->Agir().c_str() : "");
+extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_carreiraResultado(JNIEnv* env, jclass cls) {
+    boost::shared_ptr<GameTask> t = GetGameTask();
+    return env->NewStringUTF(t && t->GetMatch() && Carreira::Get().Ligada() ? Carreira::Get().Resultado().c_str() : "");
 }
 
-extern "C" JNIEXPORT jboolean JNICALL Java_org_libsdl_app_SDLActivity_cidadeBicicleta(JNIEnv* env, jclass cls, jboolean troca) {
-    boost::shared_ptr<GameTask> gTask = GetGameTask();
-    Cidade *c = gTask ? gTask->GetCidade() : 0;
-    if (c && troca) c->Bicicleta();
-    return c && c->NaBicicleta() ? JNI_TRUE : JNI_FALSE;
+extern "C" JNIEXPORT jfloatArray JNICALL Java_org_libsdl_app_SDLActivity_carreiraMarca(JNIEnv* env, jclass cls) {
+    float v[3]; boost::shared_ptr<GameTask> t = GetGameTask();
+    if (!t || !t->GetMatch() || !Carreira::Get().MarcaNaTela(v[0], v[1], v[2])) return 0;
+    jfloatArray r = env->NewFloatArray(3); if (r) env->SetFloatArrayRegion(r, 0, 3, v); return r;
 }
 
-void GestoTela(float x, float y, float forca, float curva, bool chute); // humancontroller.cpp
+extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_cidadeEstado(JNIEnv* env, jclass cls) {
+    boost::shared_ptr<GameTask> t = GetGameTask();
+    return env->NewStringUTF(t && t->GetCidade() ? t->GetCidade()->Estado().c_str() : "");
+}
+
+extern "C" JNIEXPORT jfloatArray JNICALL Java_org_libsdl_app_SDLActivity_cidadeMarcas(JNIEnv* env, jclass cls) {
+    boost::shared_ptr<GameTask> t = GetGameTask();
+    std::vector<float> v; if (t && t->GetCidade()) v = t->GetCidade()->Marcas();
+    jfloatArray r = env->NewFloatArray(v.size());
+    if (r && !v.empty()) env->SetFloatArrayRegion(r, 0, v.size(), &v[0]);
+    return r;
+}
+
+extern "C" JNIEXPORT void JNICALL Java_org_libsdl_app_SDLActivity_cidadeOrdem(JNIEnv* env, jclass cls, jstring ordem) {
+    boost::shared_ptr<GameTask> t = GetGameTask();
+    if (!t || !t->GetCidade() || !ordem) return;
+    const char *o = env->GetStringUTFChars(ordem, 0);
+    t->GetCidade()->Ordem(o);
+    env->ReleaseStringUTFChars(ordem, o);
+}
 
 extern "C" JNIEXPORT void JNICALL Java_org_libsdl_app_SDLActivity_gesto(JNIEnv* env, jclass cls, jfloat x, jfloat y, jfloat forca, jfloat curva, jboolean chute) {
     GestoTela(x, y, forca, curva, chute == JNI_TRUE);

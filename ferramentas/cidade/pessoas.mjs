@@ -7,7 +7,7 @@ await p.exposeFunction('grava', (n, s) => fs.writeFileSync(SAI + n, Buffer.from(
 await p.evaluate(async () => {
   const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); }, f8 = (a, K = Float32Array) => b64(new Uint8Array(new K(a).buffer));
   const T = THREE, D = VC.dados, at = { altura: 172, peso: 64, pele: D.PELES[3], cabelo: 'curto', corCabelo: D.CORES_CABELO[0], camisa: '#ffc928', exagero: 0, forma: { olhos: 0, nariz: 0, boca: 0, queixo: 0, orelhas: 0 } };
-  const avs = new Set(['Male_Child_02', 'Sports_Female_02', 'Business_Male_06']); for (const k in VC.interiores.areas) for (const g of VC.interiores.areas[k].gente) avs.add(g.av);
+  const avs = new Set(['Male_Child_02', 'Sports_Female_02', 'Business_Male_06', ...Object.values(VC.elenco)]); for (const k in VC.interiores.areas) for (const g of VC.interiores.areas[k].gente) avs.add(g.av);
   const J = { pai: [], gente: [], clip: {} }, R2 = new T.WebGLRenderer(); R2.toneMapping = T.NoToneMapping; R2.outputColorSpace = T.LinearSRGBColorSpace; const rt = new T.WebGLRenderTarget(1024, 1024), px = new Uint8Array(1024 * 1024 * 4); let t = 0;
   const lista = [['eu', () => VC.bonecoDe(at, { camisa: at.camisa, detalhe: '#1746b5', calcao: '#22345f', meia: '#f4f4f2' }), 0], ...[...avs].map(a => [a, () => VC.criaBoneco({ av: a, altura: 100 }), 1])];
   for (const [nome, faz, lod] of lista) {
@@ -26,7 +26,7 @@ await p.evaluate(async () => {
     const pose = () => { const o = []; B.ossos.forEach(x => { const q = x.quaternion; o.push(q.x, q.y, q.z, q.w); }); const h = B.ossos[1].position; o.push(h.x / altP, h.y / altP, h.z / altP); return o; }, esc = q0.esc[1];
     const ciclo = (c, v, N, modo) => { for (let i = 0; i < 400; i++) B.anima(.01, v * esc, modo); const fr = []; let alvo = null, ant = B.fase; for (let i = 0; i < 40000 && fr.length < N; i++) { B.anima(.002, v * esc, modo); const f = B.fase; if (alvo === null && f < ant) alvo = 0; if (alvo !== null && f >= alvo / N) { fr.push(pose()); alvo++; } ant = f; } J.clip[c] = fr.length; return grava('c_' + c, f8(fr.flat())); };
     const solto = (c, N, modo) => { for (let i = 0; i < 300; i++) B.anima(.02, 0, modo); const fr = []; for (let i = 0; i < N; i++) { fr.push(pose()); for (let j = 0; j < 4; j++) B.anima(1 / 48, 0, modo); } J.clip[c] = N; return grava('c_' + c, f8(fr.flat())); };
-    if (nome === 'eu') { await solto('parado', 120); await ciclo('anda', 1.02, 32); await ciclo('trota', 2.42, 32); await ciclo('corre', 2.95, 32); await ciclo('dispara', 5.9, 32); await ciclo('bike', 6, 32, 'bike'); await solto('sentado', 96, 'sentado'); B.fala = 1; await solto('fala', 120); B.fala = 0; }
+    if (nome === 'eu') { await solto('parado', 120); await ciclo('anda', 1.02, 32); await ciclo('trota', 2.42, 32); await ciclo('corre', 2.95, 32); await ciclo('dispara', 5.9, 32); await ciclo('bike', 6, 32, 'bike'); await solto('sentado', 96, 'sentado'); { const fr = []; for (let i = 0; i < 32; i++) { B.sobe = .5 - .5 * Math.cos(i / 32 * Math.PI * 2); for (let q = 0; q < 12; q++) B.anima(.05, 0, 'supino'); fr.push(pose()); } B.sobe = 0; J.clip.supino = 32; await grava('c_supino', f8(fr.flat())); for (let i = 0; i < 200; i++) B.anima(.02, 0); } B.fala = 1; await solto('fala', 120); B.fala = 0; }
     if (nome === 'Female_Adult_13') { await solto('f_parado', 120); await ciclo('f_anda', 1.02, 32); B.fala = 1; await solto('f_fala', 120); B.fala = 0; }
   }
   await grava('j.json', btoa(JSON.stringify(J)));

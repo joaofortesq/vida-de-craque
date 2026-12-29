@@ -1,6 +1,8 @@
 
 #include "humanoid.hpp"
 
+#include "../../../carreira/carreira.hpp"
+
 #include <cmath>
 
 #include "humanoid_utils.hpp"
@@ -559,6 +561,7 @@ void Humanoid::Process() {
         match->GetBall()->SetRotation(xRot, yRot, zcurve, 0.9f * (1.0f - bumpyRideBias));
 
         team->SetLastTouchPlayer(CastPlayer(), GetTouchTypeForBodyPart(currentAnim->anim->GetVariable("touch_bodypart")));
+        Carreira::Get().Passe(CastPlayer());
         CastPlayer()->UpdatePossessionStats(false);
         if (targetPlayer) targetPlayer->UpdatePossessionStats(false);
       }
@@ -605,6 +608,7 @@ void Humanoid::Process() {
 
         team->SetLastTouchPlayer(CastPlayer(), GetTouchTypeForBodyPart(currentAnim->anim->GetVariable("touch_bodypart")));
         match->GetMatchData()->AddShot(team->GetID());
+        Carreira::Get().Chute(CastPlayer());
       }
 
       else if (currentAnim->functionType == e_FunctionType_Interfere) {

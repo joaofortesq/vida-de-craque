@@ -13,9 +13,7 @@ public final class Qualidade {
         int n = c.getSharedPreferences("blurz_settings", Context.MODE_PRIVATE).getInt("qualidade", 1);
         return Math.max(0, Math.min(NOMES.length - 1, n));
     }
-    static void trocar(Context c) {
-        c.getSharedPreferences("blurz_settings", Context.MODE_PRIVATE).edit().putInt("qualidade", (nivel(c) + 1) % NOMES.length).commit();
-    }
+    static void poe(Context c, int n) { c.getSharedPreferences("blurz_settings", Context.MODE_PRIVATE).edit().putInt("qualidade", n).commit(); }
     static String nome(Context c) { return NOMES[nivel(c)]; }
     public static int linhas(Context c) { return LINHAS[nivel(c)]; }
     public static boolean leve(Context c) { return nivel(c) < 2; }

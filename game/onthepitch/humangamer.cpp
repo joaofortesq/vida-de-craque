@@ -5,6 +5,7 @@
 #include "humangamer.hpp"
 
 #include "team.hpp"
+#include "../carreira/carreira.hpp"
 
 #include "managers/usereventmanager.hpp"
 #include "managers/resourcemanagerpool.hpp"
@@ -47,6 +48,7 @@ int HumanGamer::GetSelectedPlayerID() const {
 }
 
 void HumanGamer::SetSelectedPlayerID(int id) {
+  if (id != -1 && team->GetID() == 0 && Carreira::Get().Preso()) id = Carreira::Get().Atleta()->GetID();  // carreira: voce e um so
   if (selectedPlayer) {
     if (selectedPlayer->GetID() == id) return;
     selectedPlayer->SetExternalController(0);

@@ -54,10 +54,15 @@ public class SplashActivity extends Activity {
 
         setContentView(root);
 
-        // Wait 2.5 seconds, then go to Main Menu
-        new Handler().postDelayed(() -> {
-            startActivity(new Intent(SplashActivity.this, MainMenuActivity.class));
-            finish();
-        }, 2500);
+        // Se o jogo fechou sozinho da ultima vez, mostra o motivo antes; depois entra direto na carreira
+        new Handler().postDelayed(() -> { if (!isFinishing() && !Relatorio.conferir(this, this::entrar)) entrar(); }, 700);
+    }
+
+    private void entrar() {
+        if (isFinishing()) return;
+        Intent i = new Intent(this, org.libsdl.app.SDLActivity.class).putExtra("startQuickMatch", true).putExtra("cidade", true).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+        if (getIntent() != null && getIntent().getStringExtra("robo") != null) i.putExtra("robo", getIntent().getStringExtra("robo"));
+        startActivity(i);
+        finish();
     }
 }

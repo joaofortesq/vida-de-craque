@@ -4,6 +4,8 @@
 
 #include "team.hpp"
 
+#include "../carreira/carreira.hpp"
+
 #include "match.hpp"
 
 #include "../gamedefines.hpp"
@@ -289,6 +291,7 @@ void Team::SetFadingTeamPossessionAmount(float value) {
 }
 
 void Team::SetLastTouchPlayer(Player *player, e_TouchType touchType) {
+  Carreira::Get().Toque(player, touchType);
   lastTouchPlayers[touchType] = player;
   lastTouchPlayer = player;
   lastTouchType = touchType;

@@ -31,6 +31,7 @@ class TeamData {
     virtual ~TeamData();
 
     std::string GetName() { return name; }
+    void Renomeia(const std::string &nome, const std::string &sigla) { name = nome; if (!sigla.empty()) shortName = sigla; }
     std::string GetShortName() { return shortName; }
     std::string GetLogoUrl() { return logo_url; }
     std::string GetKitUrl() { return kit_url; }

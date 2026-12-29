@@ -1,0 +1,4 @@
+import { createRequire } from 'module'; import fs from 'fs'; const require = createRequire('/opt/npm-tools/node_modules/'); const { chromium } = require('playwright');
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files'] });
+const p = await b.newPage({ viewport: { width: 640, height: 360 } }); await p.goto('file:///home/claude/jogo/index.html'); await p.waitForFunction(() => window.VC && VC.principal && document.querySelector('#titulo'), null, { timeout: 240000 });
+const s = await p.evaluate(() => VC.mundo.desenhaMapa().toDataURL('image/webp', .9)); fs.writeFileSync('/home/claude/vida-de-craque-repo/platform/android/app/src/main/assets/carreira/mapa.webp', Buffer.from(s.split(',')[1], 'base64')); await b.close();

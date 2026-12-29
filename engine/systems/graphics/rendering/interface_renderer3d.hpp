@@ -37,6 +37,10 @@ namespace blunted {
     float raioSombra = 36.0f;
     float luzCeu = 0.3f;
     float sala[4] = { 0, 0, 0, 0 };   // dentro: centro e meia medida; tudo zero na rua
+    int telaW = 0, telaH = 0;         // tamanho real do quadro, que sobe e desce para manter o ritmo; 0 = inteiro
+    float ritmo = 0;                  // milissegundos por quadro que o jogo esta segurando
+    float noite = 0, poente = 0;      // 0 a 1, conforme o relogio do jogo
+    float postes[15] = { 0 };         // luz dos cinco postes mais proximos, a noite
     float pes[18] = { 0 };            // dentro: x, y e 1 para cada pessoa perto
   };
   extern EstadoCidade g_cidade;

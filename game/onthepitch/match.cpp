@@ -4,6 +4,8 @@
 
 #include "match.hpp"
 
+#include "../carreira/carreira.hpp"
+
 #include "../training/training_manager.hpp"
 
 #include "base/gamecontext.hpp"
@@ -84,6 +86,7 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
   // A tela de opcoes do Android manda a duracao (0 = 5 min, 1 = 25 min) e a dificuldade (0 a 1)
   matchDurationFactor = context->config->GetReal("match_duration", 1.0) * 0.2f + 0.05f;
   if (const char *d = std::getenv("MATCH_DURATION")) matchDurationFactor = (5.0f + clamp((float)atof(d), 0.0f, 1.0f) * 20.0f) / 90.0f;
+  if (Carreira::Get().Ligada()) matchDurationFactor = Carreira::Get().Minutos() / 90.0f;
   matchDifficulty = context->config->GetReal("match_difficulty", 0.8f);
   if (const char *d = std::getenv("MATCH_DIFFICULTY")) matchDifficulty = clamp((float)atof(d), 0.0f, 1.0f);
 
@@ -507,6 +510,8 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
   // Reset profiler so loading hiccups do not pollute gameplay 1% Low FPS telemetry
   PerformanceProfiler::GetInstance().ResetBenchmark();
 
+  Carreira::Get().Comeca(this);
+
   if (matchData->IsTrainingMode()) {
     blunted::TrainingConfig tConfig;
     tConfig.type = (blunted::e_TrainingType)matchData->GetTrainingType();
@@ -912,7 +917,7 @@ void Match::SetCameraParams(float zoom, float height, float fov, float angleFact
 }
 
 bool Match::CameraAtras() const {
-  return (trainingManager && trainingManager->IsPlayerCamActive()) || camCobrancaAte_ms > actualTime_ms;
+  return Carreira::Get().Atras() || (trainingManager && trainingManager->IsPlayerCamActive()) || camCobrancaAte_ms > actualTime_ms;
 }
 
 bool Match::NaTela(const Vector3 &ponto, float &x, float &y) {
@@ -989,7 +994,8 @@ void Match::UpdateIngameCamera() {
     Vector3 goalTarget(oppSide * pitchHalfW, 0.0f, 1.0f);
     Vector3 currentBallPos = ball->Predict(0);
 
-    blunted::e_TrainingType drill = camCobrancaAte_ms > actualTime_ms || !trainingManager ? blunted::e_TrainingType_FreeKick : trainingManager->GetDrill();
+    const bool atras = Carreira::Get().Atras();
+    blunted::e_TrainingType drill = camCobrancaAte_ms > actualTime_ms || (!trainingManager && !atras) ? blunted::e_TrainingType_FreeKick : atras ? blunted::e_TrainingType_FreePlay : trainingManager->GetDrill();
 
     if (drill == blunted::e_TrainingType_FreeKick || drill == blunted::e_TrainingType_Penalty) {
       // Behind-the-kicker set-piece view (focused on wall & goal)
@@ -1048,6 +1054,7 @@ void Match::UpdateIngameCamera() {
       // Free Play: 3rd-person follow cam tracking the active user-controlled player
       Player *activePlayer = GetDesignatedPossessionPlayer();
       if (!activePlayer || activePlayer->GetTeamID() != 0) activePlayer = teams[0]->GetDesignatedTeamPossessionPlayer(); // nunca atras do goleiro adversario
+      if (atras) activePlayer = Carreira::Get().Atleta();
       Vector3 playerPos = activePlayer ? activePlayer->GetPosition() : currentBallPos;
 
       Vector3 toGoal = (goalTarget - playerPos).GetNormalized(Vector3(oppSide, 0, 0));
@@ -1055,6 +1062,11 @@ void Match::UpdateIngameCamera() {
 
       // Blend looking mostly toward the opponent goal with subtle facing bias
       Vector3 lookDir = (toGoal * 0.70f + facingDir * 0.30f).GetNormalized(toGoal);
+      if (atras) { // sem a bola, a camera do atleta procura por ela
+        Vector3 bola = (currentBallPos - playerPos).Get2D(); float quanto = NormalizedClamp(bola.GetLength(), 2.5f, 12.0f) * 0.8f;
+        lookDir = (lookDir * (1.0f - quanto) + bola.GetNormalized(lookDir) * quanto).GetNormalized(lookDir);
+        static Vector3 suave(1, 0, 0); suave = (suave * 0.955f + lookDir * 0.045f).GetNormalized(lookDir); lookDir = suave;
+      }
 
       Vector3 camPosDesired = playerPos - lookDir * 8.5f + Vector3(0, 0, 3.2f);
       camPosDesired.coords[0] = clamp(camPosDesired.coords[0], -pitchHalfW - 3.0f, pitchHalfW + 3.0f);
@@ -1065,7 +1077,7 @@ void Match::UpdateIngameCamera() {
 
       Vector3 lookTarget = playerPos + lookDir * 14.0f + Vector3(0, 0, 1.0f);
       float ballDist = (currentBallPos - playerPos).GetLength();
-      if (ballDist > 3.0f && currentBallPos.coords[0] * oppSide > playerPos.coords[0] * oppSide) {
+      if (!atras && ballDist > 3.0f && currentBallPos.coords[0] * oppSide > playerPos.coords[0] * oppSide) {
         // Track ball when shot towards goal or passed forward
         lookTarget = lookTarget * 0.4f + currentBallPos * 0.6f;
       }
@@ -1109,6 +1121,10 @@ void Match::UpdateIngameCamera() {
   // look in possession team's attacking direction
   ballPos += Vector3(((teams[0]->GetFadingTeamPossessionAmount() - 1.0f) * -teams[0]->GetSide() + (teams[1]->GetFadingTeamPossessionAmount() - 1.0f) * -teams[1]->GetSide()) * 4.0f, 0, 0) * std::min(1.0f, zoomBase / 0.6f);
 
+  if (Carreira::Get().Preso()) { // de lado: a bola manda, mas o seu atleta fica por perto no quadro
+    Vector3 ate = (Carreira::Get().Atleta()->GetPosition() - ballPos).Get2D(); float l = ate.GetLength();
+    if (l > 1) ballPos += ate * (std::min(l, 26.0f) * 0.38f / l);
+  }
   ballPos.coords[2] *= 0.1f;
 
   float maxW = pitchHalfW * 0.84f * (1.0 / (zoom + 0.01f));// * (height * 0.75f + 0.25f);
@@ -1235,7 +1251,7 @@ void Match::Process() {
 
   if (trainingManager) {
     trainingManager->Process();
-  }
+  } else if (Carreira::Get().Ligada()) Carreira::Get().Passo();
 
   if (!pause) {
 
@@ -1376,6 +1392,7 @@ void Match::Process() {
         bool ownGoal = true;
         if (GetLastTouchTeamID(e_TouchType_Intentional_Kicked) == GetLastGoalTeamID() || GetLastTouchTeamID(e_TouchType_Intentional_Nonkicked) == GetLastGoalTeamID()) ownGoal = false;
 
+        Carreira::Get().Gol(GetLastGoalTeamID(), teams[GetLastGoalTeamID()]->GetLastTouchPlayer(), ownGoal);
         if (!ownGoal) {
           lastGoalScorer = teams[GetLastGoalTeamID()]->GetLastTouchPlayer();
           if (lastGoalScorer) {

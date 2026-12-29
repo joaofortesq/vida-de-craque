@@ -33,25 +33,26 @@ class Cidade {
 
     void Put();                     // um passo por quadro desenhado
     std::string GetLugar();
-    std::string GetAcao();          // o que o botao faz agora: "entra|Padaria", "sai|...", "fala|Dona Neide" ou vazio
-    std::string Agir();             // faz; numa conversa devolve "nome|papel|fala"
-    void Bicicleta();               // sobe ou desce
-    bool NaBicicleta() const { return naBike; }
+    std::string Estado();           // onde o atleta esta, para a carreira: "x|z|ang|vel|bike|sala|giro|rota|dia_claro"
+    std::vector<float> Marcas();    // na tela: x, y (0 a 1), distancia e tipo (1 novidade, 2 compromisso); fora da tela, x e y sao a direcao
+    void Ordem(const std::string &o) { boost::mutex::scoped_lock l(trava); ordens.push_back(o); }  // pedidos da carreira, ver Cumpre
 
   private:
+    struct Leitor;
     typedef boost::intrusive_ptr < Resource<GeometryData> > Dados;
     struct Osso { Vector3 loc; Matrix4 inv; };
     struct Clipe { int n; std::vector<float> v; };     // por quadro: 24 quaternions e a posicao da pelve
     struct Corpo { bool mulher; float quadril; Vector3 escala; std::vector<Osso> ossos; Dados dados; };
     struct Gente {
-      std::string nome, papel, sala; std::vector<std::string> falas; size_t proxima;
+      std::string id, sala;
       const Corpo *corpo; boost::intrusive_ptr<Geometry> malha;
-      Vector3 pos, casa; float escala, rumo, rumoCasa, vel, v, fase, relogio, falando; bool sentado, fixo;
+      Vector3 pos, casa; float escala, larg, rumo, rumoCasa, vel, v, fase, relogio, falando; int modo; bool fixo, ativo, novo;
       float rota[4]; int sentido;                      // so para quem passeia na calcada
     };
     struct Sala { std::string id, nome; float x, y, w, d, ex, ey, sx, sy, lx, ly, lado; };
     struct Carro { Carro() : i(0), x(0), y(0), ang(0), v(0), vm(0), preso(0) {} std::vector< boost::intrusive_ptr<Geometry> > malhas; float rota[4][2]; int i; float x, y, ang, v, vm, preso; };
-    enum { PARADO, ANDA, TROTA, CORRE, DISPARA, BIKE, SENTADO, FALA, M_PARADO, M_ANDA, M_FALA };
+    enum { PARADO, ANDA, TROTA, CORRE, DISPARA, BIKE, SENTADO, FALA, M_PARADO, M_ANDA, M_FALA, SUPINO };
+    enum { DE_PE, SENTA, DEITA, EMPURRA };          // modos de pose
 
     void CarregaMapa();
     void CarregaGente();
@@ -67,7 +68,14 @@ class Cidade {
     void AndaCarros(float dt);
     void AndaGente(float dt);
     void MostraLugar();
-    int Perto(int &pessoa) const;                      // 0 nada, 1 entrar, 2 sair, 3 falar
+    void LeCorpo(Leitor &f, Corpo &c, const std::string &nome);
+    void Cumpre(const std::string &ordem);
+    void Elenco(const std::vector<std::string> &c);
+    void Foca(const std::string &id, const std::string &avatar, float altura);
+    void NovoCorpo(const std::string &arquivo, float largura, float altura);
+    void Hora(float minuto);
+    void Rota(float x, float y);
+    void Olha(const Vector3 &de, const Vector3 &para, float dt, float rapidez);
 
     boost::shared_ptr<Scene3D> scene3D;
     boost::intrusive_ptr<Node> raiz;
@@ -87,8 +95,15 @@ class Cidade {
     boost::mutex trava;               // o botao da tela vem de outra linha de execucao
 
     int sala;                         // -1 = rua
-    int alvo, alvoPessoa;
-    bool naBike;
+    std::vector<std::string> ordens;
+    Corpo *meuCorpo;
+    int foco;                         // com quem conversa, -1 = ninguem
+    int cena;                         // 0 joga, 1 tela inicial, 2 criacao do atleta
+    bool preso, naBike, rosto, pose, comBike;
+    float poseZ, poseGiro, lento, minuto, chegou;
+    std::vector<Vector3> rota; size_t passoRota;
+    std::vector<Vector3> postes, marcas;    // marcas: x, y e tipo
+    Vector3 camPos, camAlvo; bool camSolta;
     float vel, camGiro, camSobe, camDist, semMao, tempo, dtMedio;
     unsigned long long ultimo;
 

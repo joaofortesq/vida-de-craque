@@ -301,9 +301,31 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
     public static native void cidadeArrasta(float giro, float sobe);
     public static native void cidadeOlhar(float giro, float sobe);
     public static native String cidadeLugar();
-    public static native String cidadeAcao();
-    public static native String cidadeAgir();
-    public static native boolean cidadeBicicleta(boolean troca);
+    public static native String cidadeEstado();
+    public static native void cidadeOrdem(String ordem);
+    public static native float[] cidadeMarcas();
+    public static native String carreiraEstado();
+    public static native String carreiraResultado();
+    public static native float[] carreiraMarca();
+    private org.libsdl.app.ui.CarreiraView mCarreira;
+
+    /** Partida ou exercicio que a carreira abriu (CampoActivity, em outro processo). */
+    protected boolean noCampo() { return false; }
+
+    /** Devolve o resultado a carreira e fecha o campo. */
+    public void voltarParaCarreira() {
+        if (isFinishing()) return;
+        String r = "";
+        try { r = carreiraResultado(); } catch (Throwable ignored) {}
+        setResult(RESULT_OK, new Intent().putExtra("resultado", r));
+        finish();
+    }
+
+    @Override
+    protected void onActivityResult(int pedido, int codigo, Intent dados) {
+        super.onActivityResult(pedido, codigo, dados);
+        if (mCarreira != null) mCarreira.resultado(pedido, codigo, dados);
+    }
 
     /** Controle fisico: vai para a cidade ou para o campo, nunca para o SDL, que duplicaria o comando. */
     private org.libsdl.app.ui.Controle.Alvo alvoDoControle() {
@@ -337,21 +359,13 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
                         mLayout.addView(mCidade, new RelativeLayout.LayoutParams(
                             RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.MATCH_PARENT));
                         mCidade.requestApplyInsets();
+                        mCarreira = new org.libsdl.app.ui.CarreiraView(SDLActivity.this, mCidade);
+                        mLayout.addView(mCarreira, new RelativeLayout.LayoutParams(
+                            RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.MATCH_PARENT));
                     }
                 } else if (mControls != null) {
                     mControls.setVisibility(View.VISIBLE);
                     mControls.setMatchMode(matchMode);
-                }
-                if (matchMode) {
-                    if (org.libsdl.app.ui.MatchOptionsActivity.instance != null) {
-                        org.libsdl.app.ui.MatchOptionsActivity.instance.finish();
-                    }
-                    if (org.libsdl.app.ui.TeamSelectActivity.instance != null) {
-                        org.libsdl.app.ui.TeamSelectActivity.instance.finish();
-                    }
-                    if (org.libsdl.app.ui.MainMenuActivity.instance != null) {
-                        org.libsdl.app.ui.MainMenuActivity.instance.finish();
-                    }
                 }
             }
         });
@@ -568,6 +582,8 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         nativeSetenv("VDC_W", String.valueOf(reduz ? Math.round(maior * (float) linhas / menor) / 2 * 2 : 0));
         nativeSetenv("VDC_H", String.valueOf(reduz ? linhas : 0));
         nativeSetenv("VDC_LEVE", org.libsdl.app.ui.Qualidade.leve(this) ? "1" : "0");
+        String conf = intent != null ? intent.getStringExtra("carreira") : null;
+        nativeSetenv("VDC_CARREIRA", conf != null ? conf : "");
         nativeSetenv("TRAINING_MODE", "0"); // partida depois de treino, no mesmo processo
         nativeSetenv("VDC_CIDADE", intent != null && intent.getBooleanExtra("cidade", false) ? "1" : "0");
         if (intent != null && intent.getStringExtra("onde") != null) nativeSetenv("VDC_CIDADE_POS", intent.getStringExtra("onde"));
@@ -635,6 +651,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
     @Override
     protected void onPause() {
         Log.v(TAG, "onPause()");
+        if (mCarreira != null) mCarreira.pausa();
         super.onPause();
         
         // 1. Immediately pause the match simulation (thread-safe JNI call)
@@ -671,6 +688,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
     protected void onResume() {
         Log.v(TAG, "onResume()");
         super.onResume();
+        if (mCarreira != null) mCarreira.retoma();
 
         // Release any stuck ESC key from onPause
         try {
@@ -959,6 +977,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         // regular Views in the compositor and would steal all touches.
         // By intercepting at the Activity level, we ensure our controls get priority.
         if (mControls != null) {
+            if (mCarreira != null && mCarreira.recebeToque()) return mCarreira.dispatchTouchEvent(event);
             return mCidade != null ? mCidade.onTouchEvent(event) : mControls.onTouchEvent(event);
         }
         return super.dispatchTouchEvent(event);
@@ -986,8 +1005,9 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
             if (alvo != null) org.libsdl.app.ui.Controle.tecla(event, alvo);
             return true;
         }
+        if (mCarreira != null && mCarreira.recebeToque() && keyCode != KeyEvent.KEYCODE_BACK) return mCarreira.dispatchKeyEvent(event); // digitando
         if (mCidade != null && keyCode == KeyEvent.KEYCODE_BACK) { // voltar do celular abre a pausa
-            if (event.getAction() == KeyEvent.ACTION_UP) mCidade.voltar();
+            if (event.getAction() == KeyEvent.ACTION_UP && mCarreira != null) mCarreira.voltar();
             return true;
         }
         return super.dispatchKeyEvent(event);
@@ -2155,11 +2175,6 @@ class SDLMain implements Runnable {
         if (SDLActivity.mSingleton != null && !SDLActivity.mSingleton.isFinishing()) {
             // Let's finish the Activity
             SDLActivity.mSDLThread = null;
-            
-            // Restart Main Menu when returning from match
-            Intent returnIntent = new Intent(SDLActivity.mSingleton, org.libsdl.app.ui.MainMenuActivity.class);
-            returnIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-            SDLActivity.mSingleton.startActivity(returnIntent);
             
             SDLActivity.mSingleton.finish();
         }  // else: Activity is already being destroyed

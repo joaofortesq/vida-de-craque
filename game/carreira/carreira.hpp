@@ -1,0 +1,74 @@
+// Vida de Craque: o atleta da carreira dentro do campo (partida e exercicios). GPL v3.
+#ifndef _HPP_VDC_CARREIRA
+#define _HPP_VDC_CARREIRA
+
+#include <map>
+#include <string>
+#include <vector>
+
+#include "base/math/vector3.hpp"
+
+class Match;
+class Player;
+class PlayerBase;
+class PlayerData;
+class TeamData;
+class Team;
+
+using namespace blunted;
+
+// Tudo vem do pedido da carreira (VDC_CARREIRA, "chave=valor;..."), montado em assets/carreira/js/ponte.js
+class Carreira {
+  public:
+    static Carreira &Get();
+
+    bool Ligada() const { return ligada; }
+    bool Exercicio() const { return ligada && modo != "partida"; }
+    float Minutos() const { return Num("minutos", 4); }
+
+    void Prepara(TeamData *nosso, TeamData *deles);      // poe o atleta no time e acerta o nivel dos outros
+    void Comeca(Match *m);
+    Player *Atleta() const { return atleta; }
+    bool Preso() const;                                  // so o atleta e controlado
+    bool Atras() const;                                  // camera atras do atleta
+
+    void Toque(Player *p, int tipo);                     // qualquer toque na bola
+    void Passe(Player *p);
+    void Chute(Player *p);
+    void Gol(int time, Player *autor, bool contra);
+    Player *Cobrador(Team *t, int tipo, const Vector3 &bola) const;   // falta perto do gol e penalti: do atleta, se ele joga na frente
+    void Pede();                                         // "toca em mim"
+    bool Pedido(Player *quemTem) const;
+
+    void Passo();                                        // exercicios: um passo de 10 ms
+    int Papel(PlayerBase *p, Vector3 &onde, float &vel) const;  // 0 livre, 1 parado, 2 vai para onde
+    bool MarcaNaTela(float &x, float &y, float &dist);
+    std::string Estado();                                // para a tela: titulo|feitas|total|nota|segundos|fim
+    std::string Resultado();                             // JSON que volta para a carreira
+
+  private:
+    Carreira();
+    std::string Txt(const std::string &c, const std::string &d = "") const { std::map<std::string, std::string>::const_iterator i = v.find(c); return i == v.end() ? d : i->second; }
+    float Num(const std::string &c, float d = 0) const { std::map<std::string, std::string>::const_iterator i = v.find(c); return i == v.end() || i->second.empty() ? d : (float)atof(i->second.c_str()); }
+    void Tentativa();
+    void Fecha(float pontos, const std::string &aviso);
+    void Poe(Player *p, float x, float y, float olhaX, float olhaY);
+    void Guarda(Player *p, int i);
+    void Bola(float x, float y);
+    float Agora() const;
+
+    std::map<std::string, std::string> v;
+    bool ligada; std::string modo;
+    Match *match; Player *atleta; int vaga;
+
+    int gols, assist, passes, certos, desarmes, chutes, noAlvo, perdas, seguidos;
+    float pedidoAte;
+    Player *ultimo, *recebeu; int ultimoTime; bool passeNoAr, chuteNoAr; float passeEm, chuteEm;
+
+    int feitas, total, etapa; float soma, inicio, limite, espera, fimEm, acabou; bool comecou, valendo;
+    std::map<const void*, std::pair<int, Vector3> > papeis;
+    std::vector<Vector3> alvos; size_t alvo;
+    Player *marcado; float ladoGol;
+};
+
+#endif

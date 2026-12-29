@@ -17,20 +17,21 @@ import java.util.List;
 
 /** Se o jogo fechou sozinho, mostra o motivo que o Android registrou e deixa copiar os detalhes. */
 final class Relatorio {
-    static final String VERSAO = "teste 5";
+    static final String VERSAO = "teste 6";
 
     private Relatorio() {}
 
-    static void conferir(Activity a) {
-        if (Build.VERSION.SDK_INT < 30) return;
+    /** Devolve true quando abriu o aviso; nesse caso, depois segue com o jogo. */
+    static boolean conferir(Activity a, Runnable depois) {
+        if (Build.VERSION.SDK_INT < 30) return false;
         try {
             ActivityManager am = (ActivityManager) a.getSystemService(Context.ACTIVITY_SERVICE);
             List<ApplicationExitInfo> l = am.getHistoricalProcessExitReasons(null, 0, 6);
             ApplicationExitInfo e = null;
             for (ApplicationExitInfo x : l) if (grave(x.getReason())) { e = x; break; }
-            if (e == null) return;
+            if (e == null) return false;
             SharedPreferences p = a.getSharedPreferences("blurz_settings", Context.MODE_PRIVATE);
-            if (p.getLong("ultimo_fechamento", 0) == e.getTimestamp()) return;
+            if (p.getLong("ultimo_fechamento", 0) == e.getTimestamp()) return false;
             p.edit().putLong("ultimo_fechamento", e.getTimestamp()).apply();
             String motivo;
             switch (e.getReason()) {
@@ -39,7 +40,7 @@ final class Relatorio {
                 case ApplicationExitInfo.REASON_ANR: motivo = "O jogo parou de responder"; break;
                 case ApplicationExitInfo.REASON_LOW_MEMORY: motivo = "Faltou memória no celular"; break;
                 case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE: motivo = "O jogo não conseguiu abrir"; break;
-                default: return;
+                default: return false;
             }
             final String texto = "Vida de Craque, " + VERSAO + "\n" + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
                 + ", qualidade " + Qualidade.nome(a) + "\n" + motivo + ": " + e.getDescription() + "\n\n" + rastro(e) + "\n\n" + registro();
@@ -49,8 +50,10 @@ final class Relatorio {
                 .setPositiveButton("Copiar detalhes", (d, w) -> ((ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE))
                     .setPrimaryClip(ClipData.newPlainText("Vida de Craque", texto)))
                 .setNegativeButton("Agora não", null)
+                .setOnDismissListener(d -> depois.run())
                 .show();
-        } catch (Throwable ignored) {}
+            return true;
+        } catch (Throwable ignored) { return false; }
     }
 
     private static boolean grave(int r) {

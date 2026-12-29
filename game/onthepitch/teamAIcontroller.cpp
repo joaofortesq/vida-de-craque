@@ -17,6 +17,8 @@
 
 #include "teamAIcontroller.hpp"
 
+#include "../carreira/carreira.hpp"
+
 #include <cmath>
 
 #include "AIsupport/AIfunctions.hpp"
@@ -107,7 +109,7 @@ Player *SelectAttackingRunPlayer(Team *team) {
 
 void TeamAIController::Process() {
 
-  if (match->IsTrainingMode() && team->GetID() != 0) {
+  if (match->IsTrainingMode() && team->GetID() != 0 && !Carreira::Get().Exercicio()) {
     if (!match->GetTrainingManager() || !match->GetTrainingManager()->GetOpponentsEnabled()) {
       return;
     }
@@ -914,6 +916,13 @@ void TeamAIController::PrepareSetPiece(e_SetPiece setPiece, int takerTeamID) {
 
   if (isTakerTeam) {
     taker = AI_GetClosestPlayer(team, match->GetBall()->Predict(0).Get2D(), false);
+    Player *eu = Carreira::Get().Cobrador(team, setPiece, match->GetBall()->Predict(0).Get2D());
+    if (eu && eu != taker) { // carreira: a cobranca e sua; voce troca de lugar com quem estava na bola
+      Vector3 meu = eu->GetPosition(), dele = taker->GetPosition();
+      taker->ResetPosition(meu, match->GetBall()->Predict(0).Get2D());
+      eu->ResetPosition(dele, match->GetBall()->Predict(0).Get2D());
+      taker = eu;
+    }
 
     if (setPiece == e_SetPiece_ThrowIn || setPiece == e_SetPiece_KickOff) {
       taker->ResetPosition(match->GetBall()->Predict(0).Get2D() + match->GetBall()->Predict(0).Get2D().GetNormalized(Vector3(0, -team->GetSide(), 0)) * 0.3f, match->GetBall()->Predict(0).Get2D());

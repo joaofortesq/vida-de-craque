@@ -27,6 +27,8 @@
 
 #include "elizacontroller.hpp"
 
+#include "../../../carreira/carreira.hpp"
+
 #include <cmath>
 
 #include "../../AIsupport/mentalimage.hpp"
@@ -59,7 +61,22 @@ ElizaController::~ElizaController() {
 
 void ElizaController::RequestCommand(PlayerCommandQueue &commandQueue) {
 
-  if (match->IsTrainingMode()) {
+  if (Carreira::Get().Exercicio()) { // exercicio da carreira: cada um tem o seu papel
+    Vector3 onde; float vel = 0; int papel = Carreira::Get().Papel(player, onde, vel);
+    if (papel) {
+      Vector3 falta = (onde - player->GetPosition()).Get2D();
+      PlayerCommand command;
+      command.desiredFunctionType = e_FunctionType_Movement;
+      command.useDesiredMovement = true;
+      command.useDesiredLookAt = true;
+      bool anda = papel == 2 && falta.GetLength() > 1.2f;
+      command.desiredDirection = anda ? falta.GetNormalized(player->GetDirectionVec()) : player->GetDirectionVec();
+      command.desiredVelocityFloat = anda ? vel : idleVelocity;
+      command.desiredLookAt = player->GetPosition() + (match->GetBall()->Predict(0).Get2D() - player->GetPosition()).GetNormalized(player->GetDirectionVec()) * 10.0f;
+      commandQueue.push_back(command);
+      return;
+    }
+  } else if (match->IsTrainingMode()) {
     // In training mode, only the human team (ID 0) and the opponent Goalkeeper act.
     // Opponent outfield players are disabled so the player has full control without AI defending.
     if (CastPlayer()->GetTeam()->GetID() != 0 && CastPlayer()->GetFormationEntry().role != e_PlayerRole_GK) {
@@ -938,6 +955,14 @@ void ElizaController::GetOnTheBallCommands(std::vector<PlayerCommand> &commandQu
       }
 
     } // !self
+  }
+
+  // carreira: o atleta pediu a bola
+  if (Carreira::Get().Pedido(CastPlayer())) {
+    Player *eu = Carreira::Get().Atleta();
+    float curto = _GetPassingOdds(eu, e_FunctionType_ShortPass, opponentPlayerImages), alto = _GetPassingOdds(eu, e_FunctionType_HighPass, opponentPlayerImages);
+    float longe = (eu->GetPosition() - CastPlayer()->GetPosition()).GetLength();
+    if (Carreira::Get().Exercicio() || std::max(curto, alto) > 0.18f) { _AddPass(commandQueue, eu, curto >= alto * 0.8f && longe < 24 ? e_FunctionType_ShortPass : longe < 24 && curto > 0.4f ? e_FunctionType_LongPass : e_FunctionType_HighPass); }
   }
 
   // panic

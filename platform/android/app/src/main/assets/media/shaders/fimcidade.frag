@@ -12,6 +12,7 @@ uniform mat4 inverseProjectionViewMatrix;
 uniform mat4 lightViewProjectionMatrix;
 uniform vec2 tela;
 uniform vec2 canto;
+uniform vec2 usado;                 // parte das texturas que este quadro ocupou
 uniform vec3 olho;
 uniform float temSombra;
 uniform vec3 solCor;
@@ -22,6 +23,8 @@ uniform vec3 ceuLado;
 uniform vec3 ceuCima;
 uniform vec2 sala;                  // dentro: centro da sala
 uniform vec2 meia;                  // dentro: meia largura e meia profundidade; 0 = rua
+uniform vec2 hora;                  // noite e poente, 0 a 1
+uniform vec3 postes[5];             // lampadas acesas perto de quem joga
 uniform vec3 pes[6];                // dentro: onde ha gente, para a sombra no piso
 
 layout(location = 0) out vec4 stdout0;
@@ -32,11 +35,13 @@ vec3 Ceu(vec3 d) {
   float h = max(d.z, 0.0);
   vec3 c = mix(vec3(0.60, 0.72, 0.84), vec3(0.13, 0.32, 0.68), pow(h, 0.55));
   float s = max(dot(d, solDir), 0.0);
-  c += vec3(1.0, 0.8, 0.5) * (pow(s, 900.0) * 3.0 + pow(s, 12.0) * 0.16);
+  c = mix(c, vec3(0.95, 0.52, 0.28), hora.y * pow(1.0 - h, 4.0) * (0.35 + 0.5 * s));
+  c = mix(c, mix(vec3(0.035, 0.045, 0.09), vec3(0.006, 0.010, 0.030), pow(h, 0.5)), hora.x);
+  c += vec3(1.0, 0.8, 0.5) * (pow(s, 900.0) * 3.0 + pow(s, 12.0) * 0.16 * (1.0 - hora.x)) * (1.0 - hora.x * 0.6);
   if (d.z > 0.03) {
     vec2 p = d.xy / (d.z + 0.12) * 1.3;
     float n = rv(p) * 0.55 + rv(p * 2.1 + 3.0) * 0.29 + rv(p * 4.3 + 7.0) * 0.16;
-    c = mix(c, vec3(0.92, 0.93, 0.95), smoothstep(0.50, 0.78, n) * smoothstep(0.03, 0.2, d.z) * 0.85);
+    c = mix(c, mix(mix(vec3(0.92, 0.93, 0.95), vec3(0.98, 0.66, 0.45), hora.y), vec3(0.03, 0.035, 0.055), hora.x), smoothstep(0.50, 0.78, n) * smoothstep(0.03, 0.2, d.z) * 0.85);
   }
   return c;
 }
@@ -50,7 +55,7 @@ vec3 Acaba(vec3 c) {
 
 void main(void) {
   vec2 uv = (gl_FragCoord.xy - canto) / tela;
-  float prof = texture(map_depth, uv).x;
+  float prof = texture(map_depth, uv * usado).x;
   if (prof > 0.99999) {
     vec3 d = normalize(ceuFrente + ceuLado * (uv.x * 2.0 - 1.0) + ceuCima * (uv.y * 2.0 - 1.0));
     stdout0 = vec4(Acaba(meia.x > 0.0 ? vec3(0.02) : Ceu(d)), 1.0);
@@ -58,8 +63,8 @@ void main(void) {
   }
   vec4 q = inverseProjectionViewMatrix * vec4(vec3(uv, prof) * 2.0 - 1.0, 1.0);
   vec3 P = q.xyz / q.w;
-  vec4 a = texture(map_albedo, uv);
-  vec4 b = texture(map_normal, uv);
+  vec4 a = texture(map_albedo, uv * usado);
+  vec4 b = texture(map_normal, uv * usado);
   vec3 n = normalize(b.xyz * 2.0 - 1.0);
   vec3 v = P - olho;
   float dist = length(v);
@@ -102,7 +107,17 @@ void main(void) {
     }
     c = (a.rgb * luz * solCor * 2.0 + brilho) * (claro * 0.75 + 0.25);
     c += a.rgb * mix(vec3(0.62, 0.56, 0.48), vec3(0.86, 0.98, 1.2), b.z) * luzCeu;
-    c = mix(c, vec3(0.60, 0.70, 0.80), clamp((dist - 25.0) / 260.0, 0.0, 0.55));
+    if (hora.x > 0.02) {
+      vec3 soma = vec3(0.0);
+      for (int i = 0; i < 5; i++) {
+        vec3 l = postes[i] - P;
+        float d2 = dot(l, l);
+        l *= inversesqrt(d2);
+        soma += vec3(1.0, 0.74, 0.42) * (max(dot(n, l), 0.0) * 0.85 + 0.15) * smoothstep(300.0, 0.0, d2) * 2.6 / (1.0 + d2 * 0.022);
+      }
+      c += a.rgb * soma * hora.x;
+    }
+    c = mix(c, mix(mix(vec3(0.60, 0.70, 0.80), vec3(0.80, 0.55, 0.40), hora.y * 0.7), vec3(0.03, 0.04, 0.075), hora.x), clamp((dist - 25.0) / 260.0, 0.0, 0.55));
   }
   stdout0 = vec4(Acaba(c), 1.0);
 }

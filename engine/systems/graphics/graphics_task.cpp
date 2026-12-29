@@ -200,7 +200,7 @@ namespace blunted {
 
 
     shadowSkipFrameCounter++;
-    if (shadowSkipFrameCounter > 1) shadowSkipFrameCounter = 0;
+    if (shadowSkipFrameCounter > 1 || g_cidade.ligada) shadowSkipFrameCounter = 0; // na cidade a camera corre: sombra em quadro sim, quadro nao, dava solavanco
   }
 
 

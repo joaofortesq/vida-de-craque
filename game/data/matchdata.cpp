@@ -4,9 +4,13 @@
 
 #include "matchdata.hpp"
 
+#include "../carreira/carreira.hpp"
+
 MatchData::MatchData(int team1DatabaseID, int team2DatabaseID) {
   teamData[0] = new TeamData(team1DatabaseID);
   teamData[1] = new TeamData(team2DatabaseID);
+
+  Carreira::Get().Prepara(teamData[0], teamData[1]);
 
   isTrainingMode = false;
   trainingType = 1; // default to e_TrainingType_FreePlay

@@ -116,6 +116,16 @@ PlayerData::PlayerData() {
   stats.Set("mental_vision", 0.6);
 }
 
+void PlayerData::Escala(float k) {
+  const map_Properties *p = stats.GetProperties();
+  std::vector<std::string> n; for (map_Properties::const_iterator i = p->begin(); i != p->end(); i++) n.push_back(i->first);
+  for (size_t i = 0; i < n.size(); i++) stats.Set(n[i].c_str(), clamp(stats.GetReal(n[i].c_str(), 0.6f) * k, 0.05f, 1.0f));
+}
+
+void PlayerData::Atleta(const std::string &nome, float altura, int pele, const std::string &cabelo, const std::string &corCabelo) {
+  firstName = ""; lastName = nome; height = altura; skinColor = pele < 1 ? 1 : pele > 4 ? 4 : pele; hairStyle = cabelo; hairColor = corCabelo;
+}
+
 PlayerData::~PlayerData() {
 }
 

@@ -137,7 +137,9 @@ namespace blunted {
     renderer->BindFrameBuffer(view.gBufferID);
 
     // framebuffer starts at lower left 0,0
-    renderer->SetViewport(0, 0, view.width, view.height);
+    const bool menor = g_cidade.ligada && g_cidade.telaW > 0 && g_cidade.telaW < view.width;
+    const int vw = menor ? g_cidade.telaW : view.width, vh = menor ? g_cidade.telaH : view.height;
+    renderer->SetViewport(0, 0, vw, vh);
 
     renderer->SetMatrix("projectionMatrix", projectionMatrix);
     renderer->SetMatrix("viewMatrix", viewMatrix);
@@ -201,7 +203,7 @@ namespace blunted {
       targets.push_back(e_TargetAttachment_Back);
       renderer->SetRenderTargets(targets);
       targets.clear();
-      renderer->SetViewport(view.x, height - (view.y + view.height), view.width, view.height);
+      if (menor) renderer->SetViewport(0, 0, vw, vh); else renderer->SetViewport(view.x, height - (view.y + view.height), view.width, view.height);
       renderer->UseShader(f);
       renderer->SetTextureUnit(2);
       renderer->BindTexture(view.gBuffer_DepthTexID);
@@ -213,8 +215,9 @@ namespace blunted {
       Matrix4 m = viewMatrix.GetInverse();
       float ty = tan(buffer.cameraFOV * 0.5f * 3.14159265f / 180.0f), tx = ty * view.width / (view.height * 1.0f);
       renderer->SetUniformMatrix4(f, "inverseProjectionViewMatrix", (projectionMatrix * viewMatrix).GetInverse());
-      renderer->SetUniformFloat2(f, "tela", view.width, view.height);
-      renderer->SetUniformFloat2(f, "canto", view.x, height - (view.y + view.height));
+      renderer->SetUniformFloat2(f, "tela", vw, vh);
+      renderer->SetUniformFloat2(f, "canto", menor ? 0 : view.x, menor ? 0 : height - (view.y + view.height));
+      renderer->SetUniformFloat2(f, "usado", vw / (float)view.width, vh / (float)view.height);
       renderer->SetUniformFloat3(f, "olho", m.elements[3], m.elements[7], m.elements[11]);
       renderer->SetUniformFloat3(f, "ceuLado", m.elements[0] * tx, m.elements[4] * tx, m.elements[8] * tx);
       renderer->SetUniformFloat3(f, "ceuCima", m.elements[1] * ty, m.elements[5] * ty, m.elements[9] * ty);
@@ -224,6 +227,8 @@ namespace blunted {
       renderer->SetUniformFloat2(f, "sala", g_cidade.sala[0], g_cidade.sala[1]);
       renderer->SetUniformFloat2(f, "meia", g_cidade.sala[2], g_cidade.sala[3]);
       renderer->SetUniformFloat3Array(f, "pes", 6, g_cidade.pes);
+      renderer->SetUniformFloat2(f, "hora", g_cidade.noite, g_cidade.poente);
+      renderer->SetUniformFloat3Array(f, "postes", 5, g_cidade.postes);
       bool sombra = false;
       if (!buffer.visibleLights.empty()) {
         const LightQueueEntry &luz = buffer.visibleLights.front();

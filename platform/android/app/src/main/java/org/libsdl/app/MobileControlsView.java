@@ -462,7 +462,58 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
     private final RectF trainingDrillRect = new RectF();
     private final RectF trainingVariationRect = new RectF();
 
+    // ── Carreira: a partida ou o exercicio que a historia pediu ──
+    private final boolean carreira;
+    private String[] exercicio = null;      // titulo, feitas, total, nota, segundos, fim
+    private boolean voltando = false;
+
+    private boolean noExercicio() { return carreira && SDLActivity.isTrainingMode(); }
+
+    private void voltarParaCarreira() {
+        if (voltando) return;
+        voltando = true;
+        SDLActivity.mSingleton.voltarParaCarreira();
+    }
+
+    private void desenharExercicio(Canvas c, int w, int h) {
+        String e = SDLActivity.carreiraEstado();
+        if (e.isEmpty()) return;
+        exercicio = e.split("\\|");
+        if (exercicio.length < 6) return;
+        if ("1".equals(exercicio[5])) { voltarParaCarreira(); return; }
+        float x = Math.max(w * 0.035f, safeInsetLeft + 16f), y = h * 0.035f, a = h * 0.105f, seg = Float.parseFloat(exercicio[4]);
+        cardPaint.setColor(Color.rgb(15, 42, 110));
+        c.drawRect(x, y, x + h * 0.74f, y + a, cardPaint);
+        cardPaint.setColor(Color.rgb(255, 201, 40));
+        c.drawRect(x + h * 0.74f, y, x + h * 0.90f, y + a, cardPaint);
+        textPaint.setTypeface(Typeface.DEFAULT_BOLD);
+        textPaint.setTextAlign(Paint.Align.LEFT);
+        textPaint.setColor(Color.rgb(255, 248, 228));
+        textPaint.setTextSize(h * 0.042f);
+        c.drawText(exercicio[0], x + h * 0.022f, y + a * 0.45f, textPaint);
+        textPaint.setTextSize(h * 0.034f);
+        c.drawText("Feitas " + exercicio[1] + " de " + exercicio[2] + (seg >= 0 ? "   •   " + (int) Math.ceil(seg) + " s" : ""), x + h * 0.022f, y + a * 0.85f, textPaint);
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        textPaint.setColor(Color.rgb(15, 42, 110));
+        textPaint.setTextSize(h * 0.062f);
+        c.drawText(exercicio[3], x + h * 0.82f, y + a * 0.60f, textPaint);
+        textPaint.setTextSize(h * 0.024f);
+        c.drawText("PONTOS", x + h * 0.82f, y + a * 0.88f, textPaint);
+        float[] m = SDLActivity.carreiraMarca();
+        if (m != null) {
+            float mx = Math.max(w * 0.06f, Math.min(w * 0.94f, m[0] * w)), my = Math.max(h * 0.2f, Math.min(h * 0.85f, m[1] * h)), r = h * 0.030f;
+            borderPaint.setColor(Color.rgb(255, 201, 40));
+            borderPaint.setStrokeWidth(h * 0.009f);
+            c.drawCircle(mx, my, r, borderPaint);
+            c.drawCircle(mx, my, r * 0.3f, borderPaint);
+            textPaint.setColor(Color.WHITE);
+            textPaint.setTextSize(h * 0.034f);
+            c.drawText(Math.round(m[2]) + " m", mx, my - r * 1.5f, textPaint);
+        }
+    }
+
     public boolean isTrainingModeActive() {
+        if (carreira) return false;
         try {
             return SDLActivity.isTrainingMode();
         } catch (Throwable ignored) {
@@ -474,6 +525,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
 
     public MobileControlsView(Context context) {
         super(context);
+        carreira = context instanceof CampoActivity;
         init();
     }
 
@@ -863,7 +915,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
             postInvalidateDelayed(miraAtiva || forcaBotao != null || riscoId != -1 ? 16 : 50);
             drawCameraBanner(canvas, w, h);
             drawFps(canvas, w);
-            if (!isTrainingModeActive() && "00:00".equals(matchTime)) {
+            if (!isTrainingModeActive() && !noExercicio() && "00:00".equals(matchTime)) {
                 textPaint.setTextAlign(Paint.Align.CENTER);
                 textPaint.setTypeface(Typeface.DEFAULT_BOLD);
                 textPaint.setColor(Color.WHITE);
@@ -953,6 +1005,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
      * - Attached Timer Pill: Vivid neon green (#00E676) with bold black match time (20:30)
      */
     private void drawScoreboard(Canvas canvas, int w, int h) {
+        if (noExercicio()) { desenharExercicio(canvas, w, h); return; }
         if (isTrainingModeActive()) {
             drawTrainingScoreboard(canvas, w, h);
             return;
@@ -2655,12 +2708,12 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
         textPaint.setTextAlign(Paint.Align.CENTER);
         textPaint.setColor(Color.WHITE);
         textPaint.setTextSize(cardH * 0.16f);
-        canvas.drawText("DESISTIR DA PARTIDA?", w * 0.5f, cardY + cardH * 0.28f, textPaint);
+        canvas.drawText(noExercicio() ? "ENCERRAR O TREINO?" : "SAIR DA PARTIDA?", w * 0.5f, cardY + cardH * 0.28f, textPaint);
 
         subTextPaint.setTextAlign(Paint.Align.CENTER);
         subTextPaint.setColor(Color.parseColor("#A6A9C5"));
         subTextPaint.setTextSize(cardH * 0.10f);
-        canvas.drawText("Você volta ao menu e perde o que jogou.", w * 0.5f, cardY + cardH * 0.48f, subTextPaint);
+        canvas.drawText(noExercicio() ? "Vale a pontuação feita até aqui." : "Vale o placar e a sua nota até aqui.", w * 0.5f, cardY + cardH * 0.48f, subTextPaint);
 
         float btnW = cardW * 0.38f;
         float btnH = cardH * 0.22f;
@@ -2677,7 +2730,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
         RectF quitBtn = new RectF(cardX + cardW * 0.52f, btnY, cardX + cardW * 0.52f + btnW, btnY + btnH);
         cardPaint.setColor(Color.parseColor("#FF3366"));
         canvas.drawRoundRect(quitBtn, 10f, 10f, cardPaint);
-        canvas.drawText("DESISTIR", quitBtn.centerX(), quitBtn.centerY() + btnH * 0.14f, textPaint);
+        canvas.drawText(noExercicio() ? "ENCERRAR" : "SAIR", quitBtn.centerX(), quitBtn.centerY() + btnH * 0.14f, textPaint);
     }
 
     private void drawFootballIcon(Canvas canvas, float cx, float cy, float radius) {
@@ -3027,6 +3080,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
                     if (pointerId == gameOverButtonPointerId) {
                         gameOverButtonPointerId = -1;
                         gameOverButtonPressed = false;
+                        if (carreira) { voltarParaCarreira(); return true; }
                         isGameOver = false;
                         invalidate();
 
@@ -3597,6 +3651,13 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
                 RectF quitBtn = new RectF(cardX + cardW * 0.52f, btnY, cardX + cardW * 0.52f + btnW, btnY + btnH);
 
                 if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) {
+                    if (cancelBtn.contains(x, y) && noExercicio()) {
+                        isPaused = false;
+                        try { SDLActivity.setMatchPaused(false); } catch (Throwable ignored) {}
+                        invalidate();
+                        return true;
+                    }
+                    if (quitBtn.contains(x, y) && carreira) { voltarParaCarreira(); return true; }
                     if (cancelBtn.contains(x, y)) {
                         pauseSubView = isTrainingModeActive() ? PauseSubView.TRAINING_MENU : PauseSubView.SETTINGS_GRID;
                         invalidate();
@@ -3648,6 +3709,8 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
                     isPaused = true;
                     if (isTrainingModeActive()) {
                         pauseSubView = PauseSubView.TRAINING_MENU;
+                    } else if (noExercicio()) {
+                        pauseSubView = PauseSubView.CONFIRM_QUIT;
                     } else {
                         pauseSubView = PauseSubView.SETTINGS_GRID;
                     }

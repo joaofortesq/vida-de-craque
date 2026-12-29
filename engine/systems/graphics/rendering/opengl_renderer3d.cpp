@@ -15,6 +15,14 @@
 // this work is public domain. the code is undocumented, scruffy, untested, and should generally not be used for anything important.
 // i do not offer support, so don't ask. to be used for inspiration :)
 
+#ifdef __ANDROID__
+#include <EGL/egl.h>
+#include <android/native_window.h>
+#endif
+#include <SDL_syswm.h>
+#include <thread>
+#include <chrono>
+#include <cmath>
 #include "opengl_renderer3d.hpp"
 
 #ifdef __APPLE__
@@ -79,9 +87,54 @@ struct GLfunctions {
   OpenGLRenderer3D::~OpenGLRenderer3D() {
   };
 
+  // Cidade: quadros em intervalo igual. Sem isso o passeio de bicicleta treme mesmo com FPS alto, porque um quadro
+  // aparece por 16 ms e o seguinte por 33. Quando o aparelho nao acompanha, primeiro diminui a imagem, depois o ritmo.
+  static void RitmoDaCidade(SDL_Window *window, int cheioW, int cheioH) {
+    typedef std::chrono::steady_clock R;
+    static bool preparado = false; static float tela = 1000 / 60.0f, alvo = 1000 / 60.0f, menor = 0.75f, escala = 1, teto = 1, soma = 0, folga = 0; static int n = 0, bons = 0, espera = 0; static R::time_point ultimo = R::now();
+    if (!preparado) {
+      preparado = true; SDL_GL_SetSwapInterval(1);
+      SDL_DisplayMode m; if (SDL_GetCurrentDisplayMode(0, &m) == 0 && m.refresh_rate >= 50) tela = 1000.0f / m.refresh_rate;
+      int linhas = std::getenv("VDC_H") ? atoi(std::getenv("VDC_H")) : 0; menor = linhas == 0 ? 0.66f : linhas <= 540 ? 0.80f : 0.75f;
+    }
+    mapping.glFlush();
+    R::time_point antes = R::now(); float corrido = std::chrono::duration<float, std::milli>(antes - ultimo).count();
+    float falta = alvo - 1.5f - corrido; if (alvo > tela * 1.2f && falta > 0.5f && falta < 50) std::this_thread::sleep_for(std::chrono::microseconds((int)(falta * 1000)));
+    R::time_point troca = R::now(); SDL_GL_SwapWindow(window);
+    R::time_point agora = R::now(); float quadro = std::chrono::duration<float, std::milli>(agora - ultimo).count(); ultimo = agora;
+    g_cidade.ritmo = alvo;
+    if (quadro < 90) { soma += quadro; folga += std::max(falta, 0.0f) + std::chrono::duration<float, std::milli>(agora - troca).count(); n++; }
+#ifdef __ANDROID__
+    EGLDisplay d = eglGetCurrentDisplay(); EGLSurface s = eglGetCurrentSurface(EGL_DRAW); EGLint w = 0, h = 0;
+    if (eglQuerySurface(d, s, EGL_WIDTH, &w) && eglQuerySurface(d, s, EGL_HEIGHT, &h) && w > 0 && h > 0) { g_cidade.telaW = std::min<int>(w, cheioW); g_cidade.telaH = std::min<int>(h, cheioH); }
+#endif
+    if (n < 45) return;
+    float media = soma / n, sobra = folga / n; n = 0; soma = folga = 0; if (espera > 0) espera--;
+    float nova = escala;
+    if (media > alvo * 1.10f) {
+      bons = 0;
+      if (escala > menor + 0.01f) { teto = std::max(menor, escala - 0.01f); nova = std::max(menor, escala * (media > alvo * 1.4f ? 0.84f : 0.92f)); espera = 40; }
+      else if (alvo < 20) { alvo = tela < 10 && media < 23.5f ? 25 : 1000 / 30.0f; espera = 60; }
+      else if (alvo < 30) { alvo = 1000 / 30.0f; espera = 60; }
+    } else if (++bons >= 6) { // sobrou tempo: devolve nitidez, depois ritmo
+      if (espera == 0) teto = 1;
+      if (escala < teto - 0.01f && sobra > alvo * 0.30f) { nova = std::min(teto, escala * 1.07f); bons = 0; }
+      else if (alvo > 20 && espera == 0 && sobra > alvo * 0.52f) { alvo = 1000 / 60.0f; bons = 0; }
+    }
+#ifdef __ANDROID__
+    if (std::fabs(nova - escala) > 0.005f || (g_cidade.telaW > 0 && std::abs(g_cidade.telaW - (int)(cheioW * escala) / 2 * 2) > 2)) {
+      escala = nova; SDL_SysWMinfo i; SDL_VERSION(&i.version);
+      if (SDL_GetWindowWMInfo(window, &i) && i.info.android.window) ANativeWindow_setBuffersGeometry(i.info.android.window, (int)(cheioW * escala) / 2 * 2, (int)(cheioH * escala) / 2 * 2, ANativeWindow_getFormat(i.info.android.window));
+      Log(e_Notice, "Cidade", "Ritmo", "imagem " + int_to_str((int)(escala * 100)) + "%, quadro de " + int_to_str((int)(alvo * 10)) + " decimos de ms, media " + int_to_str((int)(media * 10)));
+    }
+#else
+    escala = nova;
+#endif
+  }
+
   void OpenGLRenderer3D::SwapBuffers() {
     auto t0 = std::chrono::steady_clock::now();
-    SDL_GL_SwapWindow(window);
+    if (g_cidade.ligada) RitmoDaCidade(window, context_width, context_height); else SDL_GL_SwapWindow(window);
     float swapMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count();
     PerformanceProfiler::GetInstance().RecordSwap(swapMs);
   }
