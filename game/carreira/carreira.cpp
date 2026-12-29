@@ -13,12 +13,19 @@
 #include "../onthepitch/team.hpp"
 #include "../onthepitch/referee.hpp"
 #include "../onthepitch/player/player.hpp"
+#include "../onthepitch/player/controller/icontroller.hpp"
 #include "../gamedefines.hpp"
 #include "base/log.hpp"
+#include "teste.hpp"
+#include "../onthepitch/AIsupport/AIfunctions.hpp"
+#include "../onthepitch/AIsupport/mentalimage.hpp"
+#include "../onthepitch/teamAIcontroller.hpp"
+
+Medida g_medida; static const bool g_diario = std::getenv("VDC_DIARIO") != 0;
 
 Carreira &Carreira::Get() { static Carreira c; return c; }
 
-Carreira::Carreira() : ligada(false), match(0), atleta(0), vaga(-1), gols(0), assist(0), passes(0), certos(0), desarmes(0), chutes(0), noAlvo(0), perdas(0), seguidos(0), pedidoAte(0), ultimo(0), recebeu(0), ultimoTime(-1), passeNoAr(false), chuteNoAr(false), passeEm(0), chuteEm(0),
+Carreira::Carreira() : ligada(false), match(0), atleta(0), vaga(-1), gols(0), assist(0), passes(0), certos(0), desarmes(0), chutes(0), noAlvo(0), perdas(0), seguidos(0), pedidoAte(0), praMimAte(0), foiAte(0), vaiNaBola(true), ultimo(0), recebeu(0), ultimoTime(-1), passeNoAr(false), chuteNoAr(false), passeEm(0), chuteEm(0),
   feitas(0), total(0), etapa(0), soma(0), inicio(0), limite(0), espera(0), fimEm(0), acabou(0), comecou(false), valendo(false), alvo(0), marcado(0), ladoGol(1) {
   const char *e = std::getenv("VDC_CARREIRA");
   if (!e || !e[0]) return;
@@ -61,11 +68,27 @@ void Carreira::Comeca(Match *m) {
 }
 
 // ---------- O que o atleta fez ----------
-void Carreira::Pede() { if (Preso()) pedidoAte = Agora() + 2.2f; }
+void Carreira::Pede(bool naFrente) { pedidoNaFrente = naFrente; if (Preso()) pedidoAte = Agora() + 2.2f; }
 bool Carreira::Pedido(Player *quem) const {
   if (!Preso() || !quem || quem == atleta || quem->GetTeamID() != 0) return false;
   if (Exercicio()) return modo == "passe" || modo == "bobinho" || modo == "cabeceio";
   return Agora() < pedidoAte && (quem->GetPosition() - atleta->GetPosition()).GetLength() < 48;
+}
+
+void Carreira::PasseVai(Player *de, Player *para) { if (g_diario && de) Log(e_Notice, "Carreira", "PasseVai", std::string(de == atleta ? "EU" : de->GetTeamID() ? "rival" : "amigo") + " para " + (para ? (para == atleta ? "EU" : "x " + real_to_str(para->GetPosition().coords[0] * ladoGol) + " y " + real_to_str(para->GetPosition().coords[1])) : std::string("ninguem")) + " tipo " + int_to_str((int)de->GetCurrentFunctionType())); if (Preso()) praMimAte = para == atleta && de && de->GetTeamID() == 0 ? Agora() + 3.5f : 0; }
+bool Carreira::PasseParaMim() const { return Preso() && Agora() < praMimAte; }
+
+// O atleta so conta como "o homem da bola" quando vai nela. Parado ou correndo para outro lado, a bola e do companheiro mais perto.
+void Carreira::Decide() {
+  vaiNaBola = true; if (!Preso() || !atleta->GetExternalController()) return;
+  const float agora = Agora(); const int tempo = atleta->GetTimeNeededToGetToBall_ms();
+  bool vai = atleta->HasPossession() || PasseParaMim() || (match->GetLastTouchPlayer() == atleta && match->GetActualTime_ms() - atleta->GetLastTouchTime_ms() < 1200 && !passeNoAr && !chuteNoAr);
+  if (!vai) {
+    Vector3 falta = (match->GetBall()->Predict(std::min(tempo, 1500)).Get2D() - atleta->GetPosition()); float corre = atleta->GetExternalController()->GetFloatVelocity();
+    vai = corre > idleDribbleSwitch ? falta.GetLength() < 1.0f || atleta->GetExternalController()->GetDirection().GetDotProduct(falta.GetNormalized(0)) > 0.35f : falta.GetLength() < 1.5f;
+  }
+  if (vai) foiAte = agora + 0.25f;
+  vaiNaBola = vai || agora < foiAte;
 }
 
 Player *Carreira::Cobrador(Team *t, int tipo, const Vector3 &bola) const {
@@ -76,13 +99,14 @@ Player *Carreira::Cobrador(Team *t, int tipo, const Vector3 &bola) const {
   return tipo == e_SetPiece_FreeKick && (Vector3(match->GetTeam(1)->GetSide() * pitchHalfW, 0, 0) - bola).GetLength() < 34 ? atleta : 0;
 }
 
-void Carreira::Passe(Player *p) { if (!atleta) return; passeNoAr = p == atleta; if (p == atleta) { passes++; passeEm = Agora(); } }
-void Carreira::Chute(Player *p) { if (!atleta) return; chuteNoAr = p == atleta; passeNoAr = false; if (p == atleta) { chutes++; chuteEm = Agora(); } }
+void Carreira::Passe(Player *p) { if (!atleta) return; if (p != atleta) { g_medida.passes[p->GetTeamID()]++; g_medida.passou = p; } passeNoAr = p == atleta; if (p == atleta) { passes++; passeEm = Agora(); } }
+void Carreira::Chute(Player *p) { if (!atleta) return; if (p != atleta) g_medida.chutes[p->GetTeamID()]++; chuteNoAr = p == atleta; passeNoAr = false; if (p == atleta) { chutes++; chuteEm = Agora(); } }
 
 void Carreira::Toque(Player *p, int tipo) {
   if (!ligada || !atleta || !p) return;
-  int time = p->GetTeamID();
+  int time = p->GetTeamID(); if (p == atleta || time == 1) praMimAte = 0;
   if (p != ultimo) {
+    g_medida.Toque(p, ultimo); if (g_diario) Log(e_Notice, "Carreira", "Toque", int_to_str((int)(Agora() * 10)) + (p == atleta ? " EU" : p->GetTeamID() ? " rival" : " amigo") + " x " + real_to_str(p->GetPosition().coords[0] * ladoGol) + " y " + real_to_str(p->GetPosition().coords[1]) + " altura " + real_to_str(match->GetBall()->Predict(0).coords[2]) + " tipo " + int_to_str((int)p->GetCurrentFunctionType()));
     if (ultimo == atleta) {
       if (passeNoAr) { if (time == 0) { certos++; seguidos++; recebeu = p; } else { perdas++; seguidos = 0; recebeu = 0; } }
       else if (chuteNoAr) { if (time == 1 && p->GetFormationEntry().role == e_PlayerRole_GK && Agora() - chuteEm < 3) noAlvo++; }
@@ -115,18 +139,86 @@ std::string Carreira::Resultado() {
   return t;
 }
 
+static const char *DICAS[] = { "",
+  "Leve a bola para perto da área", "Segure CHUTE até o meio da barra e solte", "Chegue no zagueiro e mude de direção", "Passou! Agora CHUTE", // 1-4
+  "Fique entre ele e o gol", "Encostou: segure MARCAR para tomar a bola", "Aponte para a marca e toque PASSE", "A bola vem em você: fique parado que ele domina", // 5-8
+  "Aponte para a área e toque CRUZAR", "Boa! Ataque a sobra na área", "Espere o cruzamento na marca do pênalti", "Aperte CHUTE agora, de primeira!", // 9-12
+  "Leve a bola até a marca, com toques curtos", "Vá até a marca. Segure CORRER", "Livre na área: CHUTE!", "Companheiro livre na marca: PASSE", // 13-16
+  "Aponte para a área e toque CRUZAR", "O passe vem em você: espere a bola", "Segure MARCAR para apertar quem está com a bola", "Você está livre: toque PEDIR", // 17-20
+  "Espaço à frente: segure CORRER", "Marcado! Solte a bola no PASSE", "Sua cobrança: aponte e toque PASSE", "Bola na área: aperte CHUTE antes de ela chegar", // 21-24
+  "Você está impedido: volte um pouco" };
+
 std::string Carreira::Estado() {
   if (!ligada) return "";
-  char t[256]; float seg = Exercicio() && valendo ? std::max(0.0f, limite - (Agora() - inicio)) : -1;
-  snprintf(t, sizeof(t), "%s|%d|%d|%.0f|%.1f|%d|%.1f|%d|%d", Txt("titulo", "Partida").c_str(), feitas, total, total > 0 ? clamp(soma / total * 100, 0.0f, 100.0f) : 0, seg, acabou > 0 && Agora() > acabou ? 1 : 0, 0.0f, gols, assist);
+  char t[420]; float seg = Exercicio() && valendo ? std::max(0.0f, limite - (Agora() - inicio)) : -1;
+  int d = dica; if (d < 0 || d >= (int)(sizeof(DICAS) / sizeof(DICAS[0]))) d = 0;
+  snprintf(t, sizeof(t), "%s|%d|%d|%.0f|%.1f|%d|%.1f|%d|%d|%s|%d|%d|%d", Txt("titulo", "Partida").c_str(), feitas, total, total > 0 ? clamp(soma / total * 100, 0.0f, 100.0f) : 0, seg, acabou > 0 && Agora() > acabou ? 1 : 0, 0.0f, gols, assist, DICAS[d], botao, Preso() ? situacao : -1, zonaCruzar ? 1 : 0);
   return t;
 }
 
-bool Carreira::MarcaNaTela(float &x, float &y, float &dist) {
-  if (!match || !atleta || !Exercicio() || !valendo) return false;
-  Vector3 p; if (alvo < alvos.size()) p = alvos[alvo]; else if (marcado) p = marcado->GetPosition() + Vector3(0, 0, 2.2f); else return false;
-  dist = (p - atleta->GetPosition()).Get2D().GetLength();
-  return match->NaTela(p, x, y);
+std::vector<float> Carreira::MarcasNaTela() {
+  std::vector<float> r; if (!match || !atleta) return r;
+  for (int i = 0; i < 2; i++) if (marcaTipo[i]) { Vector3 p = marcaPos[i]; float x, y; if (!match->NaTela(p, x, y)) continue; r.push_back(x); r.push_back(y); r.push_back((p - atleta->GetPosition()).Get2D().GetLength()); r.push_back(marcaTipo[i]); }
+  return r;
+}
+
+// ---------- Ajuda durante o lance ----------
+
+
+void Carreira::Dica(int d, int b, float dura) {
+  if (d != dica && Agora() < dicaAte && dica) return; // nao pisca
+  if (d) { if (d != dica) dicaAte = Agora() + 1.2f; else dicaAte = std::max(dicaAte, Agora() + dura); dica = d; botao = b; } else if (Agora() >= dicaAte) { dica = 0; botao = 0; }
+}
+
+Player *Carreira::AlvoCruzamento(const Vector3 &direcao, float forca) const {
+  if (!match || !atleta) return 0;
+  const float lado = -match->GetTeam(0)->GetSide(), perto = signSide(atleta->GetPosition().coords[1]); std::vector<Player*> todos; match->GetTeam(0)->GetActivePlayers(todos); Player *m = 0; float nota = -1e9;
+  for (Player *p : todos) { // toque curto: primeiro pau; segurando: segundo pau
+    Vector3 q = p->GetPosition() + p->GetMovement() * 0.4f; float falta = pitchHalfW - q.coords[0] * lado; if (p == atleta || falta > 21 || std::fabs(q.coords[1]) > 16) continue;
+    float quer = perto * (4.5f - 11.0f * clamp(forca, 0.0f, 1.0f)), n = -std::fabs(q.coords[1] - quer) * 0.5f - std::max(0.0f, falta - 13) * 0.5f;
+    if (direcao.GetLength() > 0.1f) n += (q - atleta->GetPosition()).GetNormalized(0).GetDotProduct(direcao) * 3; Player *r = AI_GetClosestPlayer(match->GetTeam(1), q, false, match->GetTeam(1)->GetGoalie()); if (r) n += std::min((r->GetPosition() - q).GetLength(), 4.0f) * 0.6f;
+    if (n > nota) { nota = n; m = p; }
+  }
+  return m;
+}
+
+void Carreira::Ensina() {
+  if (Agora() < ensinaEm) return; ensinaEm = Agora() + 0.1f;
+  Team *nos = match->GetTeam(0), *eles = match->GetTeam(1); const float lado = -nos->GetSide(); Vector3 b = match->GetBall()->Predict(0), eu = atleta->GetPosition(), gol(lado * pitchHalfW, 0, 0);
+  const bool tenho = nos->GetDesignatedTeamPossessionPlayer() == atleta && (b.Get2D() - eu).GetLength() < 2.6f && b.coords[2] < 1.5f && match->GetBestPossessionTeamID() == 0, meuTime = match->GetBestPossessionTeamID() == 0;
+  zonaCruzar = Preso() && eu.coords[0] * lado > pitchHalfW - 34 && std::fabs(eu.coords[1]) > 13 && eu.coords[0] * lado < pitchHalfW;
+  situacao = tenho || (match->IsInSetPiece() && nos->GetController()->GetPieceTaker() == atleta) ? 0 : meuTime ? 1 : 2;
+  int t[2] = { 0, 0 }; Vector3 p[2]; auto marca = [&](int i, int tipo, Vector3 onde) { t[i] = tipo; p[i] = onde; };
+  const std::string quando = Txt("ajuda", "sempre"); int d = 0, bt = 0; const bool ex = Exercicio();
+  Player *rival = AI_GetClosestPlayer(eles, eu, false, eles->GetGoalie()); const float dr = rival ? (rival->GetPosition() - eu).GetLength() : 99, dg = (gol - eu).GetLength();
+  const int chega = atleta->GetTimeNeededToGetToBall_ms();
+  auto passe = [&]() -> Player* { std::vector<Player*> l; nos->GetActivePlayers(l); Player *m = 0; float n = -1e9; Vector3 dir = atleta->GetExternalController() ? atleta->GetExternalController()->GetDirection() : atleta->GetDirectionVec();
+    for (Player *q : l) { if (q == atleta || q == nos->GetGoalie()) continue; Vector3 r = q->GetPosition() - eu; float k = r.GetLength(); if (k < 4 || k > 34) continue; Player *a = AI_GetClosestPlayer(eles, q->GetPosition(), false); float livre = a ? std::min((a->GetPosition() - q->GetPosition()).GetLength(), 8.0f) : 8; float x = dir.GetDotProduct(r.GetNormalized(0)) * 5 + livre * 0.5f - k * 0.05f + r.coords[0] * lado * 0.05f; if (x > n) { n = x; m = q; } } return m; };
+  auto pe = [](Player *q) { return q->GetPosition() + Vector3(0, 0, 0.05f); };
+
+  if (ex && valendo) {
+    if (alvo < alvos.size()) marca(0, 1, alvos[alvo]); else if (marcado) marca(0, 2, pe(marcado));
+    if (modo == "finalizacao") { if (tenho) { if (dg > 19) d = 1; else d = 2, bt = 2; } }
+    else if (modo == "duelo") { if (tenho) { bool passou = !rival || (rival->GetPosition().coords[0] - eu.coords[0]) * lado < 0; if (passou || dg < 14) d = 4, bt = 2; else { d = 3; bt = 5; marca(0, 3, pe(rival)); } } }
+    else if (modo == "desarme") { if (rival && !tenho) { marca(0, 3, pe(rival)); if (dr > 4.5f) d = 5; else d = 6, bt = 1; } }
+    else if (modo == "passe" || modo == "bobinho") { if (tenho) { d = 7; bt = 1; if (!marcado) { Player *q = passe(); if (q) marca(0, 2, pe(q)); } } else if (PasseParaMim()) d = 8; }
+    else if (modo == "cruzamento") { if (etapa) d = 10; else if (tenho) { d = 9; bt = 3; } if (tenho) { Player *q = AlvoCruzamento(atleta->GetExternalController() ? atleta->GetExternalController()->GetDirection() : Vector3(0), 0.25f); if (q) marca(0, 2, pe(q)); } }
+    else if (modo == "cabeceio") { if (PasseParaMim() && chega < 1500) d = 12, bt = 2; else if (ultimo != atleta) { d = 11; if (!PasseParaMim()) marca(0, 1, Vector3(ladoGol * (pitchHalfW - 11), 0, 0.05f)); } }
+    else if (modo == "conducao" || modo == "circuito") { if (alvo < alvos.size()) d = 13; else d = 2, bt = 2; }
+    else if (modo == "fisico") d = 14, bt = 5;
+    if (PasseParaMim() && !tenho && chega > 250 && chega < 4000) marca(1, 4, match->GetBall()->Predict(std::min(chega, 2500)).Get2D() + Vector3(0, 0, 0.05f));
+  } else if (!ex && Preso() && match->IsInPlay()) {
+    if (match->IsInSetPiece()) { if (nos->GetController()->GetPieceTaker() == atleta) { int tp = match->GetReferee()->GetBuffer().desiredSetPiece; if (tp != e_SetPiece_Penalty && tp != e_SetPiece_FreeKick) d = 23, bt = 1; } }
+    else if (tenho) {
+      Player *q = 0; if (zonaCruzar && (q = AlvoCruzamento(Vector3(0), 0.25f))) { marca(0, 2, pe(q)); d = 17; bt = 3; }
+      else { q = passe(); if (q) marca(0, 2, pe(q)); if (dg < 20 && std::fabs(eu.coords[1]) < 14) d = 15, bt = 2; else if (dr < 2.2f) d = 22, bt = 1; else if (dr > 8) d = 21, bt = 5; }
+    } else if (PasseParaMim()) { bool area = dg < 17; d = area ? 24 : 18; bt = area ? 2 : 0; if (chega > 250 && chega < 4000) marca(1, 4, match->GetBall()->Predict(std::min(chega, 2500)).Get2D() + Vector3(0, 0, 0.05f)); }
+    else if (meuTime) { float linha = AI_GetOffsideLine(match, match->GetMentalImage(0), 1) * lado; if (eu.coords[0] * lado > std::max(linha, b.coords[0] * lado) + 0.4f && eu.coords[0] * lado > 0) d = 25; else if (dr > 5 && (b.Get2D() - eu).GetLength() < 30) d = 20, bt = 1; }
+    else { Player *o = eles->GetDesignatedTeamPossessionPlayer(); if (o && (o->GetPosition() - eu).GetLength() < 14) { marca(0, 3, pe(o)); d = 19; bt = 1; } }
+  }
+  if (quando == "nunca" || (quando == "treino" && !ex)) { d = bt = 0; if (!ex) t[0] = t[1] = 0; }
+  Dica(d, bt);
+  for (int i = 0; i < 2; i++) { marcaPos[i] = p[i]; marcaTipo[i] = t[i]; }
 }
 
 // ---------- Exercicios ----------
@@ -147,6 +239,7 @@ int Carreira::Papel(PlayerBase *p, Vector3 &onde, float &vel) const {
 
 void Carreira::Fecha(float pontos, const std::string &aviso) {
   if (!valendo) return;
+  if (g_diario) Log(e_Notice, "Carreira", "Fecha", int_to_str((int)(pontos * 100)) + " " + aviso);
   valendo = false; soma += pontos; feitas++; match->SpamMessage(aviso, 1300); espera = Agora() + 1.3f;
   if (feitas >= total) acabou = Agora() + 1.6f;
 }
@@ -155,7 +248,7 @@ void Carreira::Fecha(float pontos, const std::string &aviso) {
 void Carreira::Tentativa() {
   Team *nos = match->GetTeam(0), *eles = match->GetTeam(1); std::vector<Player*> A, B; nos->GetActivePlayers(A); eles->GetActivePlayers(B);
   const float s = ladoGol, L = pitchHalfW; const int n = feitas, nv = (int)Num("nv", 1);
-  papeis.clear(); alvos.clear(); alvo = 0; marcado = 0; etapa = 0; ultimo = 0; ultimoTime = -1; recebeu = 0; passeNoAr = chuteNoAr = false;
+  papeis.clear(); alvos.clear(); alvo = 0; marcado = 0; etapa = 0; chuteEm = 0; ultimo = 0; ultimoTime = -1; recebeu = 0; passeNoAr = chuteNoAr = false;
   Player *ga = nos->GetGoalie(), *gb = eles->GetGoalie(); std::vector<Player*> am, op; for (Player *p : A) if (p != atleta && p != ga) am.push_back(p); for (Player *p : B) if (p != gb) op.push_back(p);
 
   if (modo == "falta" || modo == "penalti") {
@@ -200,7 +293,8 @@ void Carreira::Tentativa() {
 
 void Carreira::Passo() {
   if (!match || !atleta) return;
-  static const bool robo = std::getenv("VDC_ROBO") != 0; static float disse = 0; if (robo && Agora() > disse) { disse = Agora() + 2; Log(e_Notice, "Carreira", "Passo", "min " + int_to_str(match->GetMatchTime_ms() / 1000) + "s fase " + int_to_str((int)match->GetMatchPhase()) + (match->IsInPlay() ? " jogando" : " parado") + (match->IsInSetPiece() ? " cobranca " : " ") + int_to_str(match->GetReferee()->GetBuffer().desiredSetPiece) + " time " + int_to_str(match->GetReferee()->GetBuffer().teamID) + " " + Estado() + " " + Resultado()); }  // so para teste
+  Decide(); Ensina();
+  static const bool robo = std::getenv("VDC_ROBO") || std::getenv("VDC_HUMANO"); if (robo) g_medida.Passo(match, ultimo); static float disse = 0; if (robo && Agora() > disse) { disse = Agora() + 2; Log(e_Notice, "Carreira", "Passo", "min " + int_to_str(match->GetMatchTime_ms() / 1000) + "s fase " + int_to_str((int)match->GetMatchPhase()) + (match->IsInPlay() ? " jogando" : " parado") + (match->IsInSetPiece() ? " cobranca " : " ") + int_to_str(match->GetReferee()->GetBuffer().desiredSetPiece) + " time " + int_to_str(match->GetReferee()->GetBuffer().teamID) + " " + Estado() + " " + Resultado() + " | " + g_medida.Texto()); }  // so para teste
   if (acabou > 0 || !Exercicio()) return;
   const float agora = Agora(); const float L = pitchHalfW;
   if (!comecou) { comecou = true; espera = agora + 0.05f; }
@@ -223,7 +317,9 @@ void Carreira::Passo() {
     if (gol) return Fecha(modo == "circuito" ? 0.3f + base + 0.22f : 1, "GOL!");
     if (goleiro) return Fecha(base + 0.35f, "O goleiro pegou.");
     if (fora) return Fecha(base + (chutes > 0 && parada ? 0.15f : 0.1f), "Para fora.");
-    if (modo == "duelo" && ultimoTime == 1 && t > 0.5f) return Fecha(0.15f, "O zagueiro levou a melhor.");
+    if (modo == "duelo" && ultimoTime == 1 && t > 0.5f && !(ultimo && ultimo->GetFormationEntry().role == e_PlayerRole_GK)) return Fecha(0.15f, "O zagueiro levou a melhor.");
+    // defendeu ou bloquearam: espera o rebote so se ele estiver perto da bola
+    if (!parada && chuteEm > inicio && agora > chuteEm + 1.8f && ((b - eu).Get2D().GetLength() > 5 || agora > chuteEm + 5) && vb < 25) return Fecha(base + 0.35f, "O goleiro defendeu.");
     if (parada && etapa == 1 && agora > chuteEm + 5) return Fecha(0.2f, "Rebatida. Vamos para a próxima.");
     if (t > limite) return Fecha(base + 0.05f, "Tempo esgotado.");
   } else if (modo == "desarme") {
@@ -243,6 +339,8 @@ void Carreira::Passo() {
     if (gol) return Fecha(1, "GOL!");
     if (goleiro) return Fecha(chutes > 0 || ultimo == atleta ? 0.6f : 0.15f, "O goleiro ficou com ela.");
     if (fora) return Fecha(ultimo == atleta ? 0.4f : 0.1f, ultimo == atleta ? "Para fora!" : "A bola passou.");
+    if (etapa == 0 && t > 0.5f && ultimo && ultimo != atleta && PasseParaMim()) { etapa = 1; espera = eu.coords[1] > b.coords[1] ? 1.0f : -1.0f; }   // o cruzamento saiu, para este lado
+    if (etapa == 1 && ultimo != atleta && (b.coords[1] - eu.coords[1]) * espera > 7) return Fecha(0.1f, "A bola passou.");
     if (t > limite) return Fecha(0.1f, "Tempo esgotado.");
   } else if (modo == "passe" || modo == "bobinho") {
     static int feito = 0; if (t < 0.05f) feito = 0;

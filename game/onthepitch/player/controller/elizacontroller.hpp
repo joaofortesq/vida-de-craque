@@ -53,6 +53,9 @@ class ElizaController : public PlayerController {
   protected:
     void GetOnTheBallCommands(std::vector<PlayerCommand> &commandQueue, Vector3 &rawInputDirection, float &rawInputVelocity);
 
+    bool _AtacaArea(Vector3 &direcao, float &velocidade); // bola na ponta: quem ataca ocupa a area
+    void _Mira(PlayerCommand &command, float canto, bool noAlto);
+    bool _FinalizaDePrimeira(std::vector<PlayerCommand> &commandQueue);
     void _AddPass(std::vector<PlayerCommand> &commandQueue, Player *target, e_FunctionType passType);
     void _AddPanicPass(std::vector<PlayerCommand> &commandQueue);
     float _GetPassingOdds(Player *targetPlayer, e_FunctionType passType, const std::vector<PlayerImage> &opponentPlayerImages, float ballVelocityMultiplier = 1.0f);

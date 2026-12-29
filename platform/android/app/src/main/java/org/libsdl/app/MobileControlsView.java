@@ -475,11 +475,77 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
         SDLActivity.mSingleton.voltarParaCarreira();
     }
 
-    private void desenharExercicio(Canvas c, int w, int h) {
+    // Situação do atleta na partida: 0 com a bola, 1 o time tem a bola, 2 o adversário tem; -1 quando se controla o time todo
+    private int situacao = -1, botaoDica = 0;
+    private boolean podeCruzar = false;
+    private String dica = "";
+
+    private void lerCarreira() {
+        if (!carreira) return;
         String e = SDLActivity.carreiraEstado();
-        if (e.isEmpty()) return;
-        exercicio = e.split("\\|");
-        if (exercicio.length < 6) return;
+        exercicio = e.isEmpty() ? null : e.split("\\|", -1);
+        if (exercicio == null || exercicio.length < 13) { situacao = -1; dica = ""; botaoDica = 0; podeCruzar = false; return; }
+        dica = exercicio[9];
+        try { botaoDica = Integer.parseInt(exercicio[10]); situacao = Integer.parseInt(exercicio[11]); } catch (NumberFormatException ignored) {}
+        podeCruzar = "1".equals(exercicio[12]);
+    }
+
+    private String rotulo(ActionButton b) {
+        if (situacao < 0) return isAttacking ? b.labelOffense : b.labelDefense;
+        switch (b.keycodeOffense) {
+            case 0: return situacao == 0 ? "PASSE" : situacao == 1 ? "PEDIR" : "MARCAR";
+            case 5: return "CORRER";
+            case 3: return situacao == 2 ? "PRESSÃO\nDO TIME" : podeCruzar && situacao == 0 ? "CRUZAR" : situacao == 1 ? "PEDIR\nNA FRENTE" : "ENFIAR";
+            default: return situacao == 2 ? "CARRINHO" : "CHUTE";
+        }
+    }
+
+    private int codigo(ActionButton b) {
+        if (situacao < 0) return isAttacking ? b.keycodeOffense : b.keycodeDefense;
+        if (situacao < 2 || b.keycodeOffense == 0 || b.keycodeOffense == 5) return b.keycodeOffense;
+        return b.keycodeOffense == 3 ? 2 : 1;   // pressão do time e carrinho
+    }
+
+    /** Marcas no gramado e a dica do lance. */
+    private void desenharAjuda(Canvas c, int w, int h) {
+        if (!carreira || exercicio == null) return;
+        float[] m = SDLActivity.carreiraMarca();
+        for (int i = 0; m != null && i + 3 < m.length; i += 4) {
+            int tipo = (int) m[i + 3];
+            int cor = tipo == 2 ? Color.rgb(90, 230, 130) : tipo == 3 ? Color.rgb(255, 96, 80) : tipo == 4 ? Color.WHITE : Color.rgb(255, 201, 40);
+            boolean dentro = m[i] > 0.02f && m[i] < 0.98f && m[i + 1] > 0.12f && m[i + 1] < 0.97f;
+            float mx = Math.max(w * 0.06f, Math.min(w * 0.94f, m[i] * w)), my = Math.max(h * 0.2f, Math.min(h * 0.85f, m[i + 1] * h)), r = h * 0.034f;
+            borderPaint.setColor(cor);
+            borderPaint.setStrokeWidth(h * 0.008f);
+            if (dentro) { // anel deitado no chão, embaixo do jogador ou no ponto
+                float pulsa = tipo == 4 ? 1.0f + 0.35f * (float) Math.abs(Math.sin(System.currentTimeMillis() / 160.0)) : 1.0f;
+                c.drawOval(new RectF(mx - r * 1.5f * pulsa, my - r * 0.62f * pulsa, mx + r * 1.5f * pulsa, my + r * 0.62f * pulsa), borderPaint);
+            } else {
+                c.drawCircle(mx, my, r * 0.8f, borderPaint);
+            }
+            if (tipo == 1 || !dentro) {
+                textPaint.setTypeface(Typeface.DEFAULT_BOLD);
+                textPaint.setTextAlign(Paint.Align.CENTER);
+                textPaint.setColor(Color.WHITE);
+                textPaint.setTextSize(h * 0.034f);
+                c.drawText(Math.round(m[i + 2]) + " m", mx, my - r * 1.4f, textPaint);
+            }
+        }
+        if (dica.isEmpty()) return;
+        String t = dica;
+        if (controleLigado) t = t.replace("CHUTE", "▢ / X").replace("CRUZAR", "△ / Y").replace("CORRER", "R1").replace("PASSE", "✕ / A").replace("MARCAR", "✕ / A").replace("PEDIR", "✕ / A");
+        textPaint.setTypeface(Typeface.DEFAULT_BOLD);
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        textPaint.setTextSize(h * 0.042f);
+        float lt = textPaint.measureText(t), cy = h * 0.215f;
+        cardPaint.setColor(Color.argb(205, 15, 42, 110));
+        c.drawRoundRect(new RectF(w * 0.5f - lt * 0.5f - h * 0.03f, cy - h * 0.036f, w * 0.5f + lt * 0.5f + h * 0.03f, cy + h * 0.036f), h * 0.014f, h * 0.014f, cardPaint);
+        textPaint.setColor(Color.rgb(255, 248, 228));
+        c.drawText(t, w * 0.5f, cy + h * 0.015f, textPaint);
+    }
+
+    private void desenharExercicio(Canvas c, int w, int h) {
+        if (exercicio == null || exercicio.length < 6) return;
         if ("1".equals(exercicio[5])) { voltarParaCarreira(); return; }
         float x = Math.max(w * 0.035f, safeInsetLeft + 16f), y = h * 0.035f, a = h * 0.105f, seg = Float.parseFloat(exercicio[4]);
         cardPaint.setColor(Color.rgb(15, 42, 110));
@@ -499,17 +565,6 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
         c.drawText(exercicio[3], x + h * 0.82f, y + a * 0.60f, textPaint);
         textPaint.setTextSize(h * 0.024f);
         c.drawText("PONTOS", x + h * 0.82f, y + a * 0.88f, textPaint);
-        float[] m = SDLActivity.carreiraMarca();
-        if (m != null) {
-            float mx = Math.max(w * 0.06f, Math.min(w * 0.94f, m[0] * w)), my = Math.max(h * 0.2f, Math.min(h * 0.85f, m[1] * h)), r = h * 0.030f;
-            borderPaint.setColor(Color.rgb(255, 201, 40));
-            borderPaint.setStrokeWidth(h * 0.009f);
-            c.drawCircle(mx, my, r, borderPaint);
-            c.drawCircle(mx, my, r * 0.3f, borderPaint);
-            textPaint.setColor(Color.WHITE);
-            textPaint.setTextSize(h * 0.034f);
-            c.drawText(Math.round(m[2]) + " m", mx, my - r * 1.5f, textPaint);
-        }
     }
 
     public boolean isTrainingModeActive() {
@@ -903,7 +958,9 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
 
         // 3. MATCH MODE HUD
         if (isMatchMode) {
+            lerCarreira();
             drawScoreboard(canvas, w, h);
+            desenharAjuda(canvas, w, h);
             if (!controleLigado) {
                 drawVirtualJoystick(canvas);
                 drawActionButtons(canvas);
@@ -1225,6 +1282,11 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
             btnBorderPaint.setStrokeWidth(strokeW);
             btnBorderPaint.setStyle(Paint.Style.STROKE);
             canvas.drawCircle(cx, cy, r, btnBorderPaint);
+            if (botaoDica > 0 && btn.keycodeOffense == (botaoDica == 1 ? 0 : botaoDica)) { // o botão da dica pulsa
+                btnBorderPaint.setColor(Color.WHITE);
+                btnBorderPaint.setStrokeWidth(strokeW * 1.6f);
+                canvas.drawCircle(cx, cy, r * (1.10f + 0.07f * (float) Math.sin(System.currentTimeMillis() / 130.0)), btnBorderPaint);
+            }
 
             // 4. 4 Subtle Outward Diamond Tabs (at 0°, 90°, 180°, 270°)
             Paint tabPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1260,7 +1322,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
             }
 
             // 5. Contextual Bold White Labels
-            String primaryLabel = isAttacking ? btn.labelOffense : btn.labelDefense;
+            String primaryLabel = rotulo(btn);
             textPaint.setTextAlign(Paint.Align.CENTER);
             textPaint.setColor(Color.WHITE);
             textPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
@@ -3810,8 +3872,8 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
                             btn.isPressed = true;
                             if (temForca(btn)) { forcaBotao = btn; forcaInicio = System.currentTimeMillis(); }
                             if (miraAtiva && ehChute(btn)) break; // a cobranca sai ao soltar, no alvo
-                            int keycode = isAttacking ? btn.keycodeOffense : btn.keycodeDefense;
-                            Log.i("FOOTBALL_INPUT", "[TOUCH_BTN_DOWN] id=" + pointerId + " btn=" + (isAttacking ? btn.labelOffense : btn.labelDefense) + " code=" + keycode);
+                            int keycode = codigo(btn);
+                            Log.i("FOOTBALL_INPUT", "[TOUCH_BTN_DOWN] id=" + pointerId + " btn=" + rotulo(btn) + " code=" + keycode);
                             SDLActivity.setVirtualJoystickButton(keycode, true);
                             break;
                         }
@@ -3873,6 +3935,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
                             btn.isPressed = false;
                             SDLActivity.setVirtualJoystickButton(btn.keycodeOffense, false);
                             SDLActivity.setVirtualJoystickButton(btn.keycodeDefense, false);
+                            if (situacao >= 0 && btn.keycodeOffense >= 2 && btn.keycodeOffense <= 3) { SDLActivity.setVirtualJoystickButton(btn.keycodeOffense == 3 ? 2 : 1, false); }
                         }
                     }
                 } else if (pointerId == joyPointerId) {
@@ -3888,11 +3951,12 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
                 } else {
                     for (ActionButton btn : buttons) {
                         if (btn.pointerId == pointerId) {
-                            Log.i("FOOTBALL_INPUT", "[TOUCH_BTN_UP] id=" + pointerId + " btn=" + (isAttacking ? btn.labelOffense : btn.labelDefense));
+                            Log.i("FOOTBALL_INPUT", "[TOUCH_BTN_UP] id=" + pointerId + " btn=" + rotulo(btn));
                             btn.pointerId = -1;
                             btn.isPressed = false;
                             SDLActivity.setVirtualJoystickButton(btn.keycodeOffense, false);
                             SDLActivity.setVirtualJoystickButton(btn.keycodeDefense, false);
+                            if (situacao >= 0 && btn.keycodeOffense >= 2 && btn.keycodeOffense <= 3) { SDLActivity.setVirtualJoystickButton(btn.keycodeOffense == 3 ? 2 : 1, false); }
                         }
                     }
                 }

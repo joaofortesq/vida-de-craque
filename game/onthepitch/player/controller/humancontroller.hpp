@@ -46,6 +46,7 @@ class HumanController : public PlayerController {
 
     e_ButtonFunction actionButton;
     int actionBufferTime_ms;
+    int esperaCobrar_ms = 0;
     int gauge_ms;
 
     // acao pedida por gesto na tela (vale enquanto actionMode == 2)

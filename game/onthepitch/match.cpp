@@ -5,6 +5,7 @@
 #include "match.hpp"
 
 #include "../carreira/carreira.hpp"
+#include "../carreira/teste.hpp"
 
 #include "../training/training_manager.hpp"
 
@@ -766,6 +767,7 @@ void Match::UpdateControllerSetup() {
     }
   }
 
+  if (std::getenv("VDC_HUMANO")) { static HumanoFalso *h = 0; h = new HumanoFalso(this); humanoFalso = h; teams[0]->DeleteHumanGamers(); teams[1]->DeleteHumanGamers(); teams[0]->AddHumanGamer(h, e_PlayerColor_Blue); return; }  // teste: humano de mentira no time 0
   if (std::getenv("VDC_ROBO")) { // teste: computador contra computador
     teams[0]->DeleteHumanGamers();
     teams[1]->DeleteHumanGamers();
@@ -1217,7 +1219,7 @@ void Match::UpdateIngameCamera() {
     cameraNearCap = 1;
     cameraFarCap = 220;
 
-    if (goalScoredTimer == 6000) {
+    if (goalScoredTimer == 6000 && !std::getenv("VDC_RAPIDO")) {
       pause = true;
       sig_OnExtendedReplayMoment(this);
     }
@@ -1291,6 +1293,7 @@ void Match::Process() {
 
     // obvious
 
+    if (humanoFalso) static_cast<HumanoFalso*>(humanoFalso)->Pensa();
     teams[0]->UpdateSwitch();
     teams[1]->UpdateSwitch();
     teams[0]->Process();
@@ -1309,7 +1312,7 @@ void Match::Process() {
           unsigned int designatedTime = GetDesignatedPossessionPlayer()->GetTimeNeededToGetToBall_ms();
           unsigned int candidateTime = candidate->GetTimeNeededToGetToBall_ms();
           float timeRating = (float)(candidateTime + 10) / (float)(designatedTime + 10);
-          if (timeRating < 0.85f) designatedPossessionPlayer = candidate;
+          if (timeRating < 0.85f || (GetDesignatedPossessionPlayer() == Carreira::Get().Atleta() && !Carreira::Get().VaiNaBola())) designatedPossessionPlayer = candidate;
         }
       } else {
         // just stick with current team

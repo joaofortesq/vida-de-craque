@@ -16,6 +16,7 @@
 // i do not offer support, so don't ask. to be used for inspiration :)
 
 #include "AIfunctions.hpp"
+#include "../../carreira/carreira.hpp"
 
 #include <cmath>
 
@@ -759,6 +760,8 @@ unsigned int AI_GetToBallMovement(Match *match, const MentalImage *mentalImage, 
   float desiredBallDot = ballMovementRough.GetNormalized(0).GetDotProduct(adaptedDesiredDirection);
   Vector3 ballDirectionRough = ballMovementRough.GetNormalized(adaptedDesiredDirection);
 
+  // carreira: na area o atacante vai na bola ainda no alto, para cabecear ou emendar
+  const bool naArea = Carreira::Get().Ligada() && playerPos.coords[0] * -player->GetTeam()->GetSide() > pitchHalfW - 17 && fabs(playerPos.coords[1]) < 18;
   unsigned int timeStep = 1;
 
   for (unsigned int time_ms = startTime_ms; time_ms < ballPredictionSize_ms; time_ms += 10 * timeStep) {
@@ -770,7 +773,7 @@ unsigned int AI_GetToBallMovement(Match *match, const MentalImage *mentalImage, 
         fabs(targetPos.coords[1]) > pitchHalfH - 0.2f) {
       forced = true;
     }
-    if (!forced) if (targetPos.coords[2] >= 1.0f) continue; // unattainable
+    if (!forced) if (targetPos.coords[2] >= (naArea ? 1.45f : 1.0f)) continue; // unattainable
     targetPos = targetPos.Get2D();
 
     TimeNeeded timeNeeded = AI_GetTimeNeededForDistance_ms(playerPos, player->GetMovement(), targetPos, player->GetMaxVelocity(), true, time_ms);

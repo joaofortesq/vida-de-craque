@@ -18,6 +18,7 @@
 
 #include "replaymenu.hpp"
 #include "phasemenu.hpp"
+#include <cstdlib>
 #include "gameover.hpp"
 
 #include "../../onthepitch/match.hpp"
@@ -71,6 +72,7 @@ void GamePage::Process() {
 
       if (Verbose()) printf("connecting signals\n");
 
+      if (std::getenv("VDC_RAPIDO")) { GetContext()->gameTask->matchLifetimeMutex.unlock(); return; }  // teste: sem intervalo nem replay
       match->sig_OnMatchPhaseChange.connect(boost::bind(&GamePage::GoMatchPhasePage, this));
       match->sig_OnShortReplayMoment.connect(boost::bind(&GamePage::GoShortReplayPage, this));
       match->sig_OnExtendedReplayMoment.connect(boost::bind(&GamePage::GoExtendedReplayPage, this));

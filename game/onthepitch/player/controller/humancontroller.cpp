@@ -67,7 +67,7 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
 
   // carreira: sem a bola, os botoes de passe pedem
   for (e_ButtonFunction f : { e_ButtonFunction_ShortPass, e_ButtonFunction_LongPass, e_ButtonFunction_HighPass })
-    if (hid->GetButton(f) && !hid->GetPreviousButtonState(f) && !CastPlayer()->HasPossession() && team->GetID() == 0) Carreira::Get().Pede();
+    if (hid->GetButton(f) && !hid->GetPreviousButtonState(f) && !CastPlayer()->HasPossession() && team->GetID() == 0) Carreira::Get().Pede(f != e_ButtonFunction_ShortPass);
 
   // clear buffer?
 
@@ -130,6 +130,7 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
   if (actionMode == 2) {
 
     if (!hid->GetButton(actionButton) ||
+        (Carreira::Get().PasseParaMim() && CastPlayer()->GetTimeNeededToGetToBall_ms() < 420) || // de primeira: a bola esta chegando, sai mesmo com o botao apertado
         (hid->GetButton(actionButton) && gauge_ms > 500) || // allow anim to kick in before queue is complete (before button is released), it will usually touch ball after the remaining time anyway, so we still have time to add more power, yet still respond as fast as possible
         (!CastPlayer()->HasPossession() && !match->IsInSetPiece() && actionBufferTime_ms > 0)) {
 
@@ -187,7 +188,7 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
             float d = (todos.at(i)->GetPosition() + todos.at(i)->GetMovement() * 0.4f - miraAlvo).Get2D().GetLength();
             if (d < melhor) { melhor = d; command.touchInfo.forcedTargetPlayer = todos.at(i); }
           }
-          command.desiredFunctionType = rel.GetLength() > 32.0f ? e_FunctionType_HighPass : e_FunctionType_ShortPass;
+          command.desiredFunctionType = rel.GetLength() > 32.0f || (Carreira::Get().ZonaDeCruzar() && fabs(miraAlvo.coords[1]) < 17 && rel.GetLength() > 12) ? e_FunctionType_HighPass : e_FunctionType_ShortPass;
           command.touchInfo.inputPower = clamp(rel.GetLength() / 60.0f, 0.05f, 1.0f);
           command.touchInfo.autoDirectionBias = command.touchInfo.forcedTargetPlayer ? 1.0f : 0.0f;
           command.touchInfo.autoPowerBias = command.touchInfo.autoDirectionBias;
@@ -196,6 +197,21 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
 
         commandQueue.push_back(command);
 
+
+      } else if ((actionButton == e_ButtonFunction_LongPass || actionButton == e_ButtonFunction_HighPass) && !match->IsInSetPiece() && Carreira::Get().ZonaDeCruzar() && Carreira::Get().AlvoCruzamento(inputDirection, gaugeFactor)) {
+
+        // carreira: cruzamento com destino. A forca so escolhe o primeiro ou o segundo pau; a bola cai em quem esta na area
+        PlayerCommand command;
+        command.desiredFunctionType = e_FunctionType_HighPass;
+        command.useDesiredMovement = false;
+        command.useDesiredLookAt = false;
+        command.touchInfo.forcedTargetPlayer = Carreira::Get().AlvoCruzamento(inputDirection, gaugeFactor);
+        command.touchInfo.inputDirection = (command.touchInfo.forcedTargetPlayer->GetPosition() - CastPlayer()->GetPosition()).Get2D().GetNormalized(inputDirection);
+        command.touchInfo.inputPower = 0.5f;
+        command.touchInfo.autoDirectionBias = 1.0f;
+        command.touchInfo.autoPowerBias = 1.0f;
+        AI_GetPass(CastPlayer(), command.desiredFunctionType, command.touchInfo.inputDirection, command.touchInfo.inputPower, 1.0f, 1.0f, command.touchInfo.desiredDirection, command.touchInfo.desiredPower, command.touchInfo.targetPlayer, command.touchInfo.forcedTargetPlayer);
+        commandQueue.push_back(command);
 
       } else if (actionButton == e_ButtonFunction_ShortPass) {
 
@@ -284,6 +300,23 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
         if (GetHIDevice()->GetDeviceType() == e_HIDeviceType_Keyboard) command.touchInfo.autoDirectionBias = 1.0f;
         command.touchInfo.desiredDirection = AI_GetShotDirection(CastPlayer(), command.touchInfo.inputDirection, command.touchInfo.autoDirectionBias);
         command.touchInfo.desiredPower = clamp(0.30f + 0.70f * pow(gaugeFactor, 0.6f), 0.30f, 1.0f);
+        // carreira: direcao perto do gol vale como mira num canto; o erro depende da tecnica e do exagero na barra
+        if (Carreira::Get().Preso() && !match->IsInSetPiece()) {
+          const float lado = -team->GetSide(); Vector3 eu = CastPlayer()->GetPosition(), d = command.touchInfo.desiredDirection.Get2D().GetNormalized(Vector3(lado, 0, 0));
+          float falta = pitchHalfW - eu.coords[0] * lado;
+          if (falta > 0.5f && falta < 32 && d.coords[0] * lado > 0.15f) {
+            float y = eu.coords[1] + d.coords[1] / fabs(d.coords[0]) * falta;
+            if (fabs(y) < goalHalfWidth + 2.5f + falta * 0.12f) {
+              bool alto = match->GetBall()->Predict(clamp(CastPlayer()->GetTimeNeededToGetToBall_ms(), 0, 900)).coords[2] > 0.8f;
+              // dedo no meio do gol: vai para o lado em que o goleiro nao esta
+              if (fabs(y) < 1.2f) { Player *gk = oppTeam->GetGoalie(); y = (gk && gk->GetPosition().coords[1] > 0 ? -1 : 1) * goalHalfWidth * 0.7f; }
+              command.touchInfo.mira = true;
+              command.touchInfo.miraAlvo = Vector3(lado * pitchHalfW, clamp(y, -goalHalfWidth * 0.76f, goalHalfWidth * 0.76f), alto ? 0.6f : 0.35f + gaugeFactor * 1.3f);
+              command.touchInfo.miraForca = alto ? 0.1f + gaugeFactor * 0.3f : 0.25f + gaugeFactor * 0.75f;
+              command.touchInfo.miraCurva = 0;
+            }
+          }
+        }
 
 #ifdef __ANDROID__
         float shotAngleDeg = inputDirection.GetAngle2D() * 180.0f / pi;
@@ -335,6 +368,24 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
 
     }
   }
+
+  // carreira: cobranca simples (saida, lateral, tiro de meta) que ninguem cobra em 7 s sai sozinha, para o jogo nao parar
+  if (Carreira::Get().Preso() && !Carreira::Get().Exercicio() && match->IsInSetPiece() && team->GetController()->GetPieceTaker() == player) {
+    esperaCobrar_ms += 10;
+    if (esperaCobrar_ms > (actionMode == 2 ? 9000 : 7000)) {
+      PlayerCommand command;
+      command.desiredFunctionType = e_FunctionType_ShortPass;
+      command.useDesiredMovement = false;
+      command.useDesiredLookAt = false;
+      command.touchInfo.inputDirection = player->GetDirectionVec();
+      command.touchInfo.inputPower = 0.3f;
+      command.touchInfo.autoDirectionBias = 1.0f;
+      command.touchInfo.autoPowerBias = 1.0f;
+      command.touchInfo.forcedTargetPlayer = AI_GetClosestPlayer(team, player->GetPosition() + player->GetDirectionVec() * 8.0f, false, CastPlayer());
+      AI_GetPass(CastPlayer(), command.desiredFunctionType, command.touchInfo.inputDirection, command.touchInfo.inputPower, 1.0f, 1.0f, command.touchInfo.desiredDirection, command.touchInfo.desiredPower, command.touchInfo.targetPlayer, command.touchInfo.forcedTargetPlayer);
+      commandQueue.push_back(command);
+    }
+  } else esperaCobrar_ms = 0;
 
   // set piece?
   if ((match->IsInSetPiece() && team->GetController()->GetPieceTaker() == player && (actionMode != 2 || (actionMode == 2 && hid->GetButton(actionButton)) || match->GetBallRetainer() == player)) ||
@@ -406,7 +457,7 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
   } else {
     isTeamAttacking = (team->GetTeamPossessionAmount() >= 1.0f);
   }
-  if (match->GetDesignatedPossessionPlayer() == player) {
+  if (match->GetDesignatedPossessionPlayer() == player || (match->IsInSetPiece() && team->GetController()->GetPieceTaker() == player)) { // quem cobra esta sempre com a bola
     isTeamAttacking = true;
   }
 
@@ -524,7 +575,7 @@ void HumanController::Process() {
       isTeamAttacking = (team->GetTeamPossessionAmount() >= 1.0f);
     }
 
-    if (match->GetDesignatedPossessionPlayer() == player) {
+    if (match->GetDesignatedPossessionPlayer() == player || (match->IsInSetPiece() && team->GetController()->GetPieceTaker() == player)) { // quem cobra esta sempre com a bola
       isTeamAttacking = true;
     }
 
@@ -650,6 +701,7 @@ int HumanController::GetReactionTime_ms() {
 void HumanController::Reset() {
   actionMode = 0;
   gauge_ms = 0;
+  esperaCobrar_ms = 0;
   mira = false;
   actionButton = e_ButtonFunction_ShortPass;
   actionBufferTime_ms = 0;

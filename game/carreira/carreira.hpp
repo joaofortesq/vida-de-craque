@@ -23,6 +23,7 @@ class Carreira {
     static Carreira &Get();
 
     bool Ligada() const { return ligada; }
+    const std::string &Modo() const { return modo; }
     bool Exercicio() const { return ligada && modo != "partida"; }
     bool fimAvisado = false;
     float Minutos() const { return Num("minutos", 4); }
@@ -38,12 +39,19 @@ class Carreira {
     void Chute(Player *p);
     void Gol(int time, Player *autor, bool contra);
     Player *Cobrador(Team *t, int tipo, const Vector3 &bola) const;   // falta perto do gol e penalti: do atleta, se ele joga na frente
-    void Pede();                                         // "toca em mim"
+    bool pedidoNaFrente = false;
+    void Pede(bool naFrente = false);                                         // "toca em mim"
     bool Pedido(Player *quemTem) const;
+    void PasseVai(Player *de, Player *para);             // saiu um passe com destino
+    bool PasseParaMim() const;                           // a bola esta vindo para o atleta
+    bool VaiNaBola() const { return vaiNaBola; }         // o atleta esta indo buscar a bola? senao, um companheiro vai
 
     void Passo();                                        // exercicios: um passo de 10 ms
     int Papel(PlayerBase *p, Vector3 &onde, float &vel) const;  // 0 livre, 1 parado, 2 vai para onde
-    bool MarcaNaTela(float &x, float &y, float &dist);
+    std::vector<float> MarcasNaTela();                   // para a tela: x, y, distancia, tipo (1 va ate ali, 2 passe para ele, 3 adversario, 4 a bola cai ali)
+    bool ProximaMarca(Vector3 &p) const { if (alvo >= alvos.size()) return false; p = alvos[alvo].Get2D(); return true; }
+    bool ZonaDeCruzar() const { return zonaCruzar; }     // na ponta, perto da area: o botao de enfiar vira cruzamento
+    Player *AlvoCruzamento(const Vector3 &direcao, float forca) const;
     std::string Estado();                                // para a tela: titulo|feitas|total|nota|segundos|fim
     std::string Resultado();                             // JSON que volta para a carreira
 
@@ -63,8 +71,11 @@ class Carreira {
     Match *match; Player *atleta; int vaga;
 
     int gols, assist, passes, certos, desarmes, chutes, noAlvo, perdas, seguidos;
-    float pedidoAte;
+    float pedidoAte, praMimAte, foiAte; bool vaiNaBola; void Decide();
     Player *ultimo, *recebeu; int ultimoTime; bool passeNoAr, chuteNoAr; float passeEm, chuteEm;
+
+    void Ensina(); void Dica(int d, int botao, float dura = 0.7f);
+    int dica = 0, botao = 0, situacao = 0; float dicaAte = 0, ensinaEm = 0; bool zonaCruzar = false; int marcaTipo[2] = { 0, 0 }; Vector3 marcaPos[2];
 
     int feitas, total, etapa; float soma, inicio, limite, espera, fimEm, acabou; bool comecou, valendo;
     std::map<const void*, std::pair<int, Vector3> > papeis;

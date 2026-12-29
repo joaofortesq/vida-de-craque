@@ -251,7 +251,12 @@ void Referee::Process() {
 
   if (match->IsInSetPiece()) {
     // check if set piece has been taken
-    if (buffer.taker->TouchAnim() && !buffer.taker->TouchPending()) {
+    // carreira: se em 13 s a cobranca nao saiu (cobrador mal encaixado na bola), a bola fica livre e o jogo segue
+    bool encalhou = Carreira::Get().Ligada() && !Carreira::Get().Exercicio() && match->GetActualTime_ms() > buffer.startTime + (buffer.taker->GetExternalController() ? 13000 : 6000);
+    if (encalhou) Log(e_Notice, "Referee", "Process", "cobranca encalhada: tipo " + int_to_str((int)buffer.desiredSetPiece) + " time " + int_to_str(buffer.teamID) + " dist " + real_to_str((buffer.taker->GetPosition() - match->GetBall()->Predict(0)).GetLength()));
+    // a bola ja saiu do lugar, mas o toque passou despercebido (animacao cortada no meio): o jogo ja esta valendo
+    bool saiu = Carreira::Get().Ligada() && match->GetBallRetainer() == 0 && (match->GetBall()->Predict(0) - buffer.restartPos).Get2D().GetLength() > 1.6f;
+    if (encalhou || saiu || (buffer.taker->TouchAnim() && !buffer.taker->TouchPending())) {
       buffer.active = false;
       match->StopSetPiece();
       match->GetTeam(0)->GetController()->PrepareSetPiece(e_SetPiece_None);

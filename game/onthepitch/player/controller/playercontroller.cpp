@@ -27,6 +27,7 @@
 #include "../player.hpp"
 #include "../humanoid/humanoid_utils.hpp"
 
+#include "../../../carreira/carreira.hpp"
 #include "../../AIsupport/mentalimage.hpp"
 #include "../../AIsupport/AIfunctions.hpp"
 
@@ -404,7 +405,7 @@ void PlayerController::_InterfereCommand(PlayerCommandQueue &commandQueue, bool 
 }
 
 void PlayerController::_SlidingCommand(PlayerCommandQueue &commandQueue) {
-  if (team->GetHumanGamerCount() != 0) return;
+  if (!team->JogaSozinho() || team->IsHumanControlled(player->GetID())) return;
   if (match->GetBallRetainer() != 0) return;
   if (CouldWinABallDuelLikeliness() < 0.7f) return;
 
@@ -498,7 +499,7 @@ void PlayerController::_MovementCommand(PlayerCommandQueue &commandQueue, bool f
       CastPlayer()->SetDesiredTimeToBall_ms(AI_GetBallControlMovement(_mentalImage, CastPlayer(), quantizedInputDirection, inputVelocityFloat, autoDirection, autoVelocityFloat, autoLookAt));
       autoLookDirection = (autoLookAt - player->GetPosition()).GetNormalized(0);
       if (team->IsHumanControlled(player->GetID())) {
-        autoBias = 0.20f; // Keep 80% human stick authority to prevent sudden halts while running
+        autoBias = Carreira::Get().Preso() && inputVelocityFloat > idleVelocity ? 0.45f : 0.20f; // Keep 80% human stick authority to prevent sudden halts while running
       } else {
         autoBias = 1.0f;
       }
@@ -506,7 +507,7 @@ void PlayerController::_MovementCommand(PlayerCommandQueue &commandQueue, bool f
     } else { // !hasPossession
 
       float haste = 0.0f;
-      if (extraHaste || forceMagnet) {
+      if (extraHaste || forceMagnet || (Carreira::Get().PasseParaMim() && player == Carreira::Get().Atleta())) {
         haste = 1.0f;
       } else {
         float thresholdPossessionAmountForHaste = 1.1f; // 2.0f - AI_GetMindSet(CastPlayer()->GetFormationEntry().role) * 2.0f; // attacking players may want to gamble on the defenders missing the ball
@@ -526,9 +527,14 @@ void PlayerController::_MovementCommand(PlayerCommandQueue &commandQueue, bool f
           // Player is actively steering with the thumbstick: preserve 75% human stick authority
           // and use only 25% subtle magnet to ball, preventing sudden stopping or direction flips
           autoBias = 0.25f;
+          // carreira: a bola que ele acabou de tocar (ou o passe que vem para ele) puxa o atleta, a menos que o dedo aponte para longe dela
+          if (Carreira::Get().Preso() && (Carreira::Get().PasseParaMim() || match->GetLastTouchPlayer() == player)) {
+            float mesmoLado = manualDirection.GetDotProduct(autoDirection.GetNormalized(manualDirection));
+            autoBias = Carreira::Get().PasseParaMim() ? (mesmoLado > -0.5f || CastPlayer()->GetTimeNeededToGetToBall_ms() < 2000 ? 1.0f : 0.5f) : mesmoLado > 0.0f ? 0.8f : mesmoLado > -0.6f ? 0.55f : 0.25f;
+          }
         } else {
           // Stick is in deadzone / idle: allow auto-movement to gather the ball
-          autoBias = 0.80f;
+          autoBias = Carreira::Get().PasseParaMim() ? 1.0f : 0.80f;
         }
       } else if (match->GetDesignatedPossessionPlayer() != player) {
         float sameDirFactor = 1.0f - clamp(fabs(autoDirection.GetAngle2D(manualDirection)) / pi, 0.0f, 1.0f);

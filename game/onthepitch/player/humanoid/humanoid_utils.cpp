@@ -539,6 +539,25 @@ Vector3 GetShotVector(Match *match, Player *player, const Vector3 &nextStartPos,
 
 // Chute com ponto escolhido na tela. Acha a velocidade inicial simulando a propria bola do jogo
 // (gravidade, ar, grama e efeito) e depois soma um erro humano que cresce com distancia e forca.
+Vector3 GetLobVector(Match *match, Player *player, Vector3 alvo, float altura, bool cruzamento) {
+  Ball *ball = match->GetBall();
+  Vector3 de = ball->Predict(0);
+  float distancia = std::max((alvo - de).Get2D().GetLength(), 4.0f);
+  float tempo = cruzamento ? clamp(0.72f + distancia * 0.029f, 1.0f, 1.9f) : clamp(0.65f + distancia * 0.031f, 1.0f, 2.4f);
+  float erro = distancia * 0.035f * (1.25f - player->GetStat("technical_highpass"));
+  alvo += Vector3(random(-1, 1) + random(-1, 1), random(-1, 1) + random(-1, 1), 0) * erro;
+  Vector3 v = (alvo - de).Get2D() * (1.0f / tempo) + Vector3(0, 0, (altura - de.coords[2]) / tempo + 4.9f * tempo);
+  ball->SetRotation(0, 0, 0, 1.0f);
+  int ms = (int)(tempo * 100) * 10;
+  for (int i = 0; i < 6; i++) { // a bola perde velocidade no ar: corrige ate cair no lugar certo
+    ball->SetMomentum(v);
+    Vector3 falta = Vector3(alvo.coords[0], alvo.coords[1], altura) - ball->Predict(ms);
+    v += falta * (0.9f / tempo);
+    v.coords[2] = std::max(v.coords[2], 2.0f);
+  }
+  return v;
+}
+
 Vector3 GetAimedShotVector(Match *match, Player *player, Vector3 alvo, float forca, float curva, bool parado) {
   Ball *ball = match->GetBall();
   Vector3 de = ball->Predict(0);
@@ -546,7 +565,7 @@ Vector3 GetAimedShotVector(Match *match, Player *player, Vector3 alvo, float for
   float precisao = player->GetStat("technical_shot");
 
   float excesso = std::max(forca - 0.85f, 0.0f) / 0.15f; // faixa vermelha da barra
-  float erro = (0.35f + distancia * 0.022f) * (1.35f - precisao) * (0.6f + forca * 0.8f) * (parado ? 1.0f : 1.35f);
+  float erro = (0.35f + distancia * 0.022f) * (1.35f - precisao) * (0.6f + forca * 0.8f) * (parado ? 1.0f : player->GetExternalController() ? 1.1f : 1.35f);
   alvo.coords[1] += (random(-1, 1) + random(-1, 1)) * erro * (1.0f + excesso);
   alvo.coords[2] = std::max(alvo.coords[2] + (random(-1, 1) + random(-1, 1)) * erro * 0.5f + excesso * distancia * 0.05f, 0.15f);
 
@@ -555,7 +574,7 @@ Vector3 GetAimedShotVector(Match *match, Player *player, Vector3 alvo, float for
 
   // quanto mais no canto e mais forte, maior a chance de o goleiro sair atrasado
   float canto = NormalizedClamp(fabs(alvo.coords[1]) / goalHalfWidth, 0.35f, 0.95f);
-  float chance = canto * (0.45f + 0.35f * forca) * (1.25f - 0.5f * match->GetMatchDifficulty());
+  float chance = canto * (0.45f + 0.35f * forca) * (1.25f - 0.5f * match->GetMatchDifficulty()) * (player->GetExternalController() ? 1.0f : 0.35f);
   match->chuteMirado_ms = match->GetActualTime_ms();
   match->atrasoGoleiro_ms = random(0, 1) < chance ? 420 : 60;
 

@@ -154,7 +154,8 @@ void GameTask::ProcessPhase() {
 
   if (match) {
     auto physStart = std::chrono::steady_clock::now();
-    match->Process();
+    static const int rapido = std::getenv("VDC_RAPIDO") ? atoi(std::getenv("VDC_RAPIDO")) : 1;  // teste: varios passos por quadro
+    for (int k = 0; k < rapido; k++) match->Process();
     float physMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - physStart).count();
     PerformanceProfiler::GetInstance().RecordPhysics(physMs);
 

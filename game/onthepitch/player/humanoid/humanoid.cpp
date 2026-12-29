@@ -522,6 +522,7 @@ void Humanoid::Process() {
         } // else: just stick to original
 
 
+        Carreira::Get().PasseVai(CastPlayer(), targetPlayer);
         if (targetPlayer) team->SelectPlayer(targetPlayer);
         //if (targetPlayer) SetGreenDebugPilon(targetPlayer->GetPosition());
 
@@ -544,6 +545,16 @@ void Humanoid::Process() {
           zcurve = amount * -340;//-600;
 
           //SetRedDebugPilon(match->GetBall()->Predict(0).Get2D() + touchVec.Get2D() * 0.4f);
+        }
+
+        if (Carreira::Get().Ligada() && targetPlayer && targetPlayer != CastPlayer() && currentAnim->functionType == e_FunctionType_HighPass && !(currentAnim->originatingCommand.touchInfo.mira && currentAnim->originatingCommand.touchInfo.forcedTargetPlayer == 0)) {
+          float lado = -team->GetSide(); Vector3 eu = player->GetPosition(), ele = targetPlayer->GetPosition();
+          bool cruzamento = eu.coords[0] * lado > pitchHalfW - 34 && fabs(eu.coords[1]) > 12 && ele.coords[0] * lado > pitchHalfW - 20 && fabs(ele.coords[1]) < 17;
+          Vector3 cai = ele + targetPlayer->GetMovement() * (cruzamento ? 0.45f : 0.7f);
+          if (cruzamento) cai.coords[0] = lado * std::min(cai.coords[0] * lado, pitchHalfW - 6.0f);
+          // so quando o pe esta mesmo virado para la; senao fica o passe do motor
+          if (fabs((cai - eu).Get2D().GetAngle2D(touchVec.Get2D())) < 0.35f * pi) { touchVec = GetLobVector(match, CastPlayer(), cai, cruzamento ? 1.0f : 0.8f, cruzamento); zcurve = 0; }
+          if (std::getenv("VDC_DIARIO")) printf("LOB cruza %d angulo %.2f bola %.1f %.1f alvo %.1f %.1f v %.1f %.1f %.1f cai1s %.1f %.1f %.1f bumpy %.2f\n", cruzamento, fabs((cai - eu).Get2D().GetAngle2D(touchVec.Get2D())), match->GetBall()->Predict(0).coords[0], match->GetBall()->Predict(0).coords[1], cai.coords[0], cai.coords[1], touchVec.coords[0], touchVec.coords[1], touchVec.coords[2], match->GetBall()->Predict(1400).coords[0], match->GetBall()->Predict(1400).coords[1], match->GetBall()->Predict(1400).coords[2], bumpyRideBias);
         }
 
         touchVec = touchVec * (1.0f - bumpyRideBias) + currentBallVec * bumpyRideBias;

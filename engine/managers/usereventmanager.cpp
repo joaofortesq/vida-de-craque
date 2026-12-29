@@ -211,9 +211,9 @@ extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_carreiraRes
 }
 
 extern "C" JNIEXPORT jfloatArray JNICALL Java_org_libsdl_app_SDLActivity_carreiraMarca(JNIEnv* env, jclass cls) {
-    float v[3]; boost::shared_ptr<GameTask> t = GetGameTask();
-    if (!t || !t->GetMatch() || !Carreira::Get().MarcaNaTela(v[0], v[1], v[2])) return 0;
-    jfloatArray r = env->NewFloatArray(3); if (r) env->SetFloatArrayRegion(r, 0, 3, v); return r;
+    boost::shared_ptr<GameTask> t = GetGameTask(); if (!t || !t->GetMatch()) return 0;
+    std::vector<float> v = Carreira::Get().MarcasNaTela(); if (v.empty()) return 0;
+    jfloatArray r = env->NewFloatArray(v.size()); if (r) env->SetFloatArrayRegion(r, 0, v.size(), &v[0]); return r;
 }
 
 extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_cidadeEstado(JNIEnv* env, jclass cls) {

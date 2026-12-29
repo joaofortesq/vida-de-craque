@@ -343,6 +343,8 @@ void Team::HumanGamersSelectAnyone() {
   }
 }
 
+bool Team::JogaSozinho() const { return humanGamers.size() == 0 || (id == 0 && Carreira::Get().Preso()); }
+
 void Team::SelectPlayer(Player *player) {
   //printf("trying to switch to %s\n", player->GetPlayerData()->GetLastName().c_str());
   if (!IsHumanControlled(player->GetID()) && humanGamers.size() != 0) { // already selected
@@ -507,8 +509,8 @@ void Team::Process() {
         if (bestPlayer->HasPossession()) timeRating *= 0.5f;
         if (designatedTeamPossessionPlayer->HasPossession()) timeRating /= 0.5f;
 
-        if (IsHumanControlled(bestPlayer->GetID())) timeRating *= 0.8f;
-        if (IsHumanControlled(designatedTeamPossessionPlayer->GetID())) timeRating /= 0.8f;
+        if (IsHumanControlled(bestPlayer->GetID())) timeRating *= JogaSozinho() ? (Carreira::Get().VaiNaBola() ? 0.9f : 10.0f) : 0.8f;
+        if (IsHumanControlled(designatedTeamPossessionPlayer->GetID())) timeRating /= JogaSozinho() ? 0.9f : 0.8f;
 
         // current player can get to the ball before the closest opponent: less need to switch
         //if (GetID() == 0) printf("opptime: %i, designated time: %i\n", oppTime_ms, designatedPlayerTime_ms);
@@ -521,6 +523,13 @@ void Team::Process() {
           designatedTeamPossessionPlayer = bestPlayer;
         }
       }
+    }
+
+    // carreira: se o atleta nao vai na bola, o companheiro que chega antes vai
+    if (id == 0 && Carreira::Get().Preso() && designatedTeamPossessionPlayer == Carreira::Get().Atleta() && !Carreira::Get().VaiNaBola()) {
+      Player *outro = 0;
+      for (unsigned int i = 0; i < players.size(); i++) if (players.at(i)->IsActive() && players.at(i) != designatedTeamPossessionPlayer && players.at(i) != GetGoalie() && (!outro || players.at(i)->GetTimeNeededToGetToBall_ms() < outro->GetTimeNeededToGetToBall_ms())) outro = players.at(i);
+      if (outro) designatedTeamPossessionPlayer = outro;
     }
 
     //printf("team id: %i, time: %i, other team id: %i, time: %i\n", GetID(), GetTimeNeededToGetToBall_ms(), match->GetTeam(abs(GetID() - 1))->GetID(), match->GetTeam(abs(GetID() - 1))->GetTimeNeededToGetToBall_ms());
