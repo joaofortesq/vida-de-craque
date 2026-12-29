@@ -693,9 +693,8 @@ struct GLfunctions {
     BindFrameBuffer(view.gBufferID);
 
     // texture buffers
-    // Na cidade ha placas e rodapes colados na parede: 16 bits de profundidade piscam de longe
-    bool naCidade = std::getenv("VDC_CIDADE") && std::string(std::getenv("VDC_CIDADE")) == "1";
-    view.gBuffer_DepthTexID = CreateTexture(naCidade ? e_InternalPixelFormat_DepthComponent24 : e_InternalPixelFormat_DepthComponent16, e_PixelFormat_DepthComponent, gBufWidth, gBufHeight, false, false, false, false, false);
+    // 24 bits (obrigatorio no OpenGL ES 3): com 16, a camera baixa atras do atleta errava 30 cm a 100 m e a sombra andava em degraus
+    view.gBuffer_DepthTexID = CreateTexture(e_InternalPixelFormat_DepthComponent24, e_PixelFormat_DepthComponent, gBufWidth, gBufHeight, false, false, false, false, false);
     SetFrameBufferTexture2D(e_TargetAttachment_Depth, view.gBuffer_DepthTexID);
 
 #ifdef __ANDROID__
@@ -732,7 +731,13 @@ struct GLfunctions {
     SetRenderTargets(targets);
     targets.clear();
 
-    if (!CheckFrameBufferStatus()) Log(e_FatalError, "OpenGLRenderer3D", "CreateView", "Could not create G-buffer");
+    if (!CheckFrameBufferStatus()) { // aparelho que recuse 24 bits: volta aos 16 de antes
+      Log(e_Warning, "OpenGLRenderer3D", "CreateView", "sem profundidade de 24 bits, usando 16");
+      DeleteTexture(view.gBuffer_DepthTexID);
+      view.gBuffer_DepthTexID = CreateTexture(e_InternalPixelFormat_DepthComponent16, e_PixelFormat_DepthComponent, gBufWidth, gBufHeight, false, false, false, false, false);
+      SetFrameBufferTexture2D(e_TargetAttachment_Depth, view.gBuffer_DepthTexID);
+      if (!CheckFrameBufferStatus()) Log(e_FatalError, "OpenGLRenderer3D", "CreateView", "Could not create G-buffer");
+    }
 
     BindFrameBuffer(0);
 
@@ -1918,7 +1923,7 @@ struct GLfunctions {
       Log(e_Notice, "OpenGLRenderer3D", "CheckFrameBufferStatus", "Framebuffer state #" + int_to_str(status));
       return true;
     } else {
-      Log(e_FatalError, "OpenGLRenderer3D", "CheckFrameBufferStatus", "Framebuffer error state #" + int_to_str(status));
+      Log(e_Warning, "OpenGLRenderer3D", "CheckFrameBufferStatus", "Framebuffer error state #" + int_to_str(status));
       return false;
     }
   }

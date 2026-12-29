@@ -8,7 +8,7 @@ precision highp float;
 
 uniform sampler2D map_albedo; // 0
 uniform sampler2D map_normal; // 1
-uniform sampler2D map_depth;  // was: 3, now: 2
+uniform highp sampler2D map_depth;  // was: 3, now: 2
 uniform sampler2D map_aux;    // was: 2, now: 3
 uniform sampler2D map_noise;  // 4
 

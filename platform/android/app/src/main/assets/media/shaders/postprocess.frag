@@ -5,7 +5,7 @@ precision highp float;
 
 uniform sampler2D map_accumulation; // 0
 uniform sampler2D map_modifier;     // 1
-uniform sampler2D map_depth;        // 2
+uniform highp sampler2D map_depth;        // 2
 
 uniform float contextWidth;
 uniform float contextHeight;

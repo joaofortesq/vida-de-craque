@@ -5,7 +5,7 @@ precision highp float;
 // No estadio isso leva tres passadas em tela cheia; aqui era o que mais pesava no celular.
 uniform sampler2D map_albedo;       // cor e brilho
 uniform sampler2D map_normal;       // direcao da superficie e lisura
-uniform sampler2D map_depth;
+uniform highp sampler2D map_depth;
 uniform mediump sampler2DShadow map_shadow;
 
 uniform mat4 inverseProjectionViewMatrix;
