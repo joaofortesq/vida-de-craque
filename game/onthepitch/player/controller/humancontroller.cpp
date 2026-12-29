@@ -629,7 +629,8 @@ void HumanController::Process() {
       }
 
       // carreira: sem a bola, os botoes de passe so pedem. E o toque que sobrou do pedido, logo que ela chega, nao vira passe
-      if (Carreira::Get().Preso() && !match->IsInSetPiece() && (!Carreira::Get().ComABola() || (Carreira::Get().PediuAgora() && Carreira::Get().TempoComABola() < 0.45f)))
+      const bool noPe = Carreira::Get().ComABola() || (!Carreira::Get().PediuAgora() && match->GetDesignatedPossessionPlayer() == player && (match->GetBall()->Predict(0).Get2D() - player->GetPosition()).GetLength() < 2.2f);
+      if (Carreira::Get().Preso() && !Carreira::Get().Exercicio() && !match->IsInSetPiece() && (!noPe || (Carreira::Get().PediuAgora() && Carreira::Get().TempoComABola() < 0.45f)))
         allowShortPass = allowLongPass = allowHighPass = false;
 
       if (hid->GetButton(e_ButtonFunction_ShortPass) && !hid->GetPreviousButtonState(e_ButtonFunction_ShortPass) && allowShortPass) {
