@@ -27,6 +27,7 @@ uniform vec3 cameraPosition;
 uniform vec3 lightPosition;
 uniform vec3 lightColor;
 uniform float lightRadius;
+uniform float pontoSombra;  // tamanho de um ponto do mapa de sombra; 0 = iluminacao classica
 
 layout(location = 0) out vec4 stdout0;
 layout(location = 1) out vec4 stdout1;
@@ -114,10 +115,21 @@ void main(void) {
     float offset = -0.002;
     vec4 projectedFrag = lightViewProjectionMatrix * vec4(worldPosition, 1.0);
     vec2 borda = abs(projectedFrag.xy / projectedFrag.w - 0.5);
-    if (max(borda.x, borda.y) < 0.498) // fora do mapa de sombra: sol aberto
-    for (int i = 0; i < poisson_size; i++) {
-      float lightOccluderDist = textureProj(map_shadow, projectedFrag + (vec4(poisson[i], 0.0, 0.0) / 1500.0) + vec4(0.0, 0.0, offset, 0.0));
-      shaded -= (1.0 - lightOccluderDist) * (1.0 / float(poisson_size));//0.25;
+    if (max(borda.x, borda.y) < 0.498) { // fora do mapa de sombra: sol aberto
+      if (pontoSombra > 0.0) {
+        // borda macia: as mesmas amostras, mais abertas de longe, onde cada ponto da tela cobre mais chao
+        vec2 e = vec2(1.0, 0.45) * pontoSombra * (pontoSombra < 0.0007 ? 1.6 : 1.0) * mix(0.85, 1.9, smoothstep(12.0, 75.0, distance(worldPosition, cameraPosition)));
+        vec3 p = projectedFrag.xyz / projectedFrag.w + vec3(0.0, 0.0, -0.0005);
+#ifdef VDC_MINIMO
+        shaded = 0.5 * (texture(map_shadow, p + vec3(e, 0.0)) + texture(map_shadow, p - vec3(e, 0.0)));
+#else
+        shaded = 0.25 * (texture(map_shadow, p + vec3(e, 0.0)) + texture(map_shadow, p - vec3(e, 0.0)) + texture(map_shadow, p + vec3(-e.y, e.x, 0.0)) + texture(map_shadow, p + vec3(e.y, -e.x, 0.0)));
+#endif
+      } else
+      for (int i = 0; i < poisson_size; i++) {
+        float lightOccluderDist = textureProj(map_shadow, projectedFrag + (vec4(poisson[i], 0.0, 0.0) / 1500.0) + vec4(0.0, 0.0, offset, 0.0));
+        shaded -= (1.0 - lightOccluderDist) * (1.0 / float(poisson_size));//0.25;
+      }
     }
 
     // nice debug

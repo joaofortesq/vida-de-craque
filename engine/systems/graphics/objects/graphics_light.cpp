@@ -164,7 +164,8 @@ namespace blunted {
         Renderer3D *renderer3D = caller->GetGraphicsScene()->GetGraphicsSystem()->GetRenderer3D();
         map.texture->GetResource()->SetRenderer3D(renderer3D);
         //map.texture->GetResource()->CreateTexture(e_InternalPixelFormat_DepthComponent32, e_PixelFormat_DepthComponent, 1024, 1024, false, false, false, true, true);
-        map.texture->GetResource()->CreateTexture(e_InternalPixelFormat_DepthComponent16, e_PixelFormat_DepthComponent, 1024, 1024, false, false, false, true, true);
+        const int lado = g_campo.Nova() ? g_campo.mapaSombra : 1024;
+        map.texture->GetResource()->CreateTexture(e_InternalPixelFormat_DepthComponent16, e_PixelFormat_DepthComponent, lado, lado, false, false, false, true, true);
         //map.texture->GetResource()->CreateTexture(e_InternalPixelFormat_DepthComponent16, e_PixelFormat_DepthComponent, 4096, 4096, false, false, false, true, true); // filter on to get hardware shadowmap AA in shader: http://stackoverflow.com/questions/22419682/glsl-sampler2dshadow-and-shadow2d-clarification
         //map.texture->GetResource()->CreateTexture(e_InternalPixelFormat_DepthComponent32, e_PixelFormat_DepthComponent, 4096, 4096, false, false, false, true, true);
         //map.texture->GetResource()->CreateTexture(e_InternalPixelFormat_DepthComponent16, e_PixelFormat_DepthComponent, 8192, 8192, false, false, false, true, true);
@@ -221,6 +222,7 @@ namespace blunted {
     bottom = -75;
     top = 75;
 
+    if (g_campo.Nova()) { left = bottom = -g_campo.raioSombra; right = top = g_campo.raioSombra; }
     if (g_cidade.ligada) { left = bottom = -g_cidade.raioSombra; right = top = g_cidade.raioSombra; }
 
     // Era 150: a folga contra riscos virava 60 cm e comia a sombra dos jogadores
@@ -242,6 +244,8 @@ namespace blunted {
     // view matrix
     Quaternion ident(QUATERNION_IDENTITY);
     Vector3 pos = (caller->GetPosition().GetNormalized(Vector3(0, 0, -1))) + camera->GetDerivedPosition().Get2D() + Vector3(0, 70, 0);
+    // parada no meio do campo, a sombra cobre o gramado todo em qualquer camera e nao treme quando ela anda
+    if (g_campo.Nova()) pos = Vector3(0, 0, 0);
     if (g_cidade.ligada) pos = g_cidade.foco;
     //Vector3 pos = caller->GetPosition().GetNormalized();
     Quaternion rot; rot = caller->GetPosition().GetNormalized(Vector3(0, 0, -1));

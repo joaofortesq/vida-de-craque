@@ -318,7 +318,7 @@ namespace blunted {
     if (success) {
       std::deque < boost::intrusive_ptr<Geometry> > visibleGeometry;
       vector_Planes bounding;
-      const float bx = g_cidade.ligada ? g_cidade.raioSombra : 60.0f, by = g_cidade.ligada ? g_cidade.raioSombra : 40.0f;
+      const float bx = g_cidade.ligada ? g_cidade.raioSombra : g_campo.Nova() ? 120.0f : 60.0f, by = g_cidade.ligada ? g_cidade.raioSombra : g_campo.Nova() ? 100.0f : 40.0f;  // novo: a arquibancada inteira faz sombra, sem blocos faltando
       const float cx = g_cidade.ligada ? g_cidade.foco.coords[0] : 0.0f, cy = g_cidade.ligada ? g_cidade.foco.coords[1] : 0.0f;
       Plane plane(Vector3(0, cy - by, 0), Vector3(0, 1, 0.3).GetNormalized());
       bounding.push_back(plane);
@@ -334,6 +334,11 @@ namespace blunted {
         std::deque < boost::intrusive_ptr<Geometry> > ligadas;
         for (auto &g : visibleGeometry) if (g->IsEnabled()) ligadas.push_back(g);
         visibleGeometry.swap(ligadas);
+      }
+      if (g_campo.Nova()) { // o anel e a seta que marcam o atleta sao desenho, nao fazem sombra
+        std::deque < boost::intrusive_ptr<Geometry> > corpos;
+        for (auto &g : visibleGeometry) if (g->GetName() != "anel_eu" && g->GetName() != "seta_eu") corpos.push_back(g);
+        visibleGeometry.swap(corpos);
       }
       light->EnqueueShadowMap(camera, visibleGeometry);
     }

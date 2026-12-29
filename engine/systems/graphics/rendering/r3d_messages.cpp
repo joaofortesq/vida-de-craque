@@ -2,6 +2,8 @@
 // this work is public domain. the code is undocumented, scruffy, untested, and should generally not be used for anything important.
 // i do not offer support, so don't ask. to be used for inspiration :)
 
+#include <cstdlib>
+#include <string>
 #include "r3d_messages.hpp"
 
 #include "../resources/texture.hpp"
@@ -13,6 +15,13 @@
 namespace blunted {
 
   EstadoCidade g_cidade;
+  EstadoCampo g_campo;
+
+  void EstadoCampo::Prepara() {
+    const char *luz = std::getenv("VDC_LUZ"), *leve = std::getenv("VDC_LEVE");
+    nova = !(luz && std::string(luz) == "classica");
+    mapaSombra = nova && !(leve && std::string(leve) == "1") ? 2048 : 1024;  // so na Alta: sao 8 MB em vez de 2
+  }
 
 
   bool R3DM_SortVertexBufferQueueEntries(const VertexBufferQueueEntry &vb1, const VertexBufferQueueEntry &vb2) {

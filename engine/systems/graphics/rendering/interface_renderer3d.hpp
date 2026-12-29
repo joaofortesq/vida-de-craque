@@ -45,6 +45,16 @@ namespace blunted {
   };
   extern EstadoCidade g_cidade;
 
+  // Campo: iluminacao nova ou classica (VDC_LUZ=classica), independente da cidade. Lido uma vez, ao abrir o desenho
+  struct EstadoCampo {
+    bool nova = false;
+    int mapaSombra = 1024;            // pontos de cada lado do mapa de sombra
+    float raioSombra = 66.0f;         // meia medida da area com sombra: o campo inteiro, de canto a canto
+    void Prepara();
+    bool Nova() const { return nova && !g_cidade.ligada; }
+  };
+  extern EstadoCampo g_campo;
+
   struct Renderer3DMaterial {
     boost::intrusive_ptr < Resource<Texture> > diffuseTexture;
     boost::intrusive_ptr < Resource<Texture> > normalTexture;

@@ -248,6 +248,7 @@ struct GLfunctions {
     Vector3 cameraPos = viewMatrix.GetInverse().GetTranslation();
 
     SetUniformFloat3(currentShader->first, "cameraPosition", cameraPos.coords[0], cameraPos.coords[1], cameraPos.coords[2]);
+    SetUniformFloat(currentShader->first, "pontoSombra", g_campo.Nova() ? 1.0f / g_campo.mapaSombra : 0.0f);
 
     std::deque<LightQueueEntry>::iterator lightIter = lightQueue.begin();
 
@@ -614,6 +615,7 @@ struct GLfunctions {
 
     // shaders
 
+    g_campo.Prepara();
     LoadShader("simple", "media/shaders/simple");
     LoadShader("cidade", "media/shaders/cidade");
     LoadShader("recorte", "media/shaders/recorte");
@@ -2001,6 +2003,7 @@ struct GLfunctions {
       source_flat.append(source.at(i).c_str());
       source_flat.append("\n");
       // qualidade leve/media: sem oclusao de ambiente (o #version tem que ser a primeira linha)
+      if (i == 0 && std::getenv("VDC_LEVE") && std::string(std::getenv("VDC_LEVE")) == "1" && std::getenv("VDC_H") && atoi(std::getenv("VDC_H")) == 540) source_flat.append("#define VDC_MINIMO\n");  // so a Leve
       if (i == 0 && std::getenv("VDC_LEVE") && std::string(std::getenv("VDC_LEVE")) == "1") source_flat.append("#define VDC_LEVE\n");
     }
 
