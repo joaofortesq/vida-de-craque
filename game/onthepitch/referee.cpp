@@ -8,6 +8,7 @@
 #include "managers/resourcemanagerpool.hpp"
 
 #include "match.hpp"
+#include "../carreira/carreira.hpp"
 #include "AIsupport/AIfunctions.hpp"
 
 #include "base/gamecontext.hpp"
@@ -221,7 +222,7 @@ void Referee::Process() {
           } else {
             // game over conditions
             if (match->GetMatchPhase() == e_MatchPhase_1stExtraTime) {
-              if (match->GetScore(0) != match->GetScore(1)) {
+              if (match->GetScore(0) != match->GetScore(1) || Carreira::Get().Ligada()) {  // na carreira empate vale; mata-mata decide nos penaltis
                 match->GameOver();
                 return;
               }
