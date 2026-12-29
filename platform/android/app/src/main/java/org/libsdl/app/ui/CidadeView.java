@@ -21,7 +21,7 @@ public class CidadeView extends View implements Controle.Alvo {
     private float acaoX, acaoY, acaoR, biX, biY, biR;
     private String acao = "", quem = "", papel = "", fala = "";
     private long falaAte, escureceu;     // escureceu: comeco da passagem pela porta
-    private boolean passou = true, naBike;
+    private boolean passou = true, naBike, dentro;
     private boolean pausado, controle, corre;
     private int escolha;               // na pausa pelo controle: 0 continua, 1 sai
     private boolean eixoSolto = true;
@@ -96,13 +96,14 @@ public class CidadeView extends View implements Controle.Alvo {
             solta();
             falaAte = 0;
             passou = false;
+            dentro = acao.startsWith("entra|");
             escureceu = System.currentTimeMillis();
         }
         invalidate();
     }
 
     private void bicicleta() {
-        if (pausado || !passou) return;
+        if (pausado || !passou || dentro) return;
         naBike = SDLActivity.cidadeBicicleta(true);
         invalidate();
     }
@@ -153,9 +154,11 @@ public class CidadeView extends View implements Controle.Alvo {
             t.setTextSize(h * 0.034f);
             t.setColor(corre ? Color.rgb(20, 24, 30) : Color.WHITE);
             c.drawText("CORRER", corX, corY + h * 0.012f, t);
-            p.setColor(naBike ? Color.argb(230, 255, 210, 31) : Color.argb(120, 10, 14, 20));
-            c.drawCircle(biX, biY, biR, p);
-            desenhaBicicleta(c, biX, biY, biR * 0.95f, naBike ? Color.rgb(20, 24, 30) : Color.WHITE);
+            if (!dentro) { // na sala nao ha bicicleta
+                p.setColor(naBike ? Color.argb(230, 255, 210, 31) : Color.argb(120, 10, 14, 20));
+                c.drawCircle(biX, biY, biR, p);
+                desenhaBicicleta(c, biX, biY, biR * 0.95f, naBike ? Color.rgb(20, 24, 30) : Color.WHITE);
+            }
         }
         boolean falando = System.currentTimeMillis() < falaAte;
         if (!pausado && !acao.isEmpty()) {
@@ -267,7 +270,7 @@ public class CidadeView extends View implements Controle.Alvo {
             case MotionEvent.ACTION_POINTER_DOWN:
                 if (pausa.contains(x, y)) { pausar(true); return true; }
                 if (!acao.isEmpty() && Math.hypot(x - acaoX, y - acaoY) < acaoR * 1.3f) { agir(); return true; }
-                if (Math.hypot(x - biX, y - biY) < biR * 1.25f) { bicicleta(); return true; }
+                if (!dentro && Math.hypot(x - biX, y - biY) < biR * 1.25f) { bicicleta(); return true; }
                 if (System.currentTimeMillis() < falaAte && balao.contains(x, y)) { falaAte = 0; invalidate(); return true; }
                 if (idCorre == -1 && Math.hypot(x - corX, y - corY) < corR * 1.35f) { idCorre = id; correr(true); }
                 else if (idAnda == -1 && x < getWidth() * 0.45f) { idAnda = id; baseX = dedoX = x; baseY = dedoY = y; }
