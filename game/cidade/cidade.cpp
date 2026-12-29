@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include <sstream>
 #include <SDL.h>
 #ifdef __ANDROID__
 #include <SDL_system.h>
@@ -152,6 +153,10 @@ void Cidade::CarregaMapa() {
     }
   }
   int ns = f.I(); solidos = f.V<float>(ns * 5);
+  if (SDL_RWops *q = SDL_RWFromFile("media/cidade/moveis_rua.txt", "rb")) {  // bancos, postes, canteiros e mesas da rua: uma caixa por linha (ferramentas/cidade/colisoes.py)
+    SDL_RWclose(q); Leitor t("media/cidade/moveis_rua.txt"); std::istringstream l(std::string(t.d.begin(), t.d.end())); float c[4];
+    while (l >> c[0] >> c[1] >> c[2] >> c[3]) { solidos.insert(solidos.end(), c, c + 4); solidos.push_back(0); }
+  }
   int np = f.I(), E = GetTriangleMeshElementCount();
   for (int p = 0; p < np; p++) {
     int nv = f.I(), ni = f.I(), nf = f.I(), tipo = f.I();
@@ -412,6 +417,24 @@ bool Cidade::Livre(float x, float y, float r) const {
   return true;
 }
 
+void Cidade::Desprende(Vector3 &p) const {
+  if (Livre(p.coords[0], p.coords[1], 0.30f)) return;
+  // o ponto precisa dar em espaco aberto, e nao num vao fechado entre dois carros
+  auto aberto = [&](float x, float y) {
+    const int R = 9, L = 2 * R + 1; bool visto[L * L] = { false }; int fila[L * L], n = 1; fila[0] = R * L + R; visto[fila[0]] = true;
+    for (int i = 0; i < n; i++) {
+      const int a = fila[i] % L, b = fila[i] / L; if (a == 0 || b == 0 || a == L - 1 || b == L - 1) return true;
+      static const int dx[] = { 1, -1, 0, 0 }, dy[] = { 0, 0, 1, -1 };
+      for (int k = 0; k < 4; k++) { const int j = (b + dy[k]) * L + a + dx[k]; if (!visto[j] && Livre(x + (a + dx[k] - R) * 0.4f, y + (b + dy[k] - R) * 0.4f, 0.32f)) { visto[j] = true; fila[n++] = j; } }
+    }
+    return false;
+  };
+  for (float r = 0.25f; r < 9.0f; r += 0.25f) for (int k = 0; k < 24; k++) {
+    const float a = k * PI_ / 12, x = p.coords[0] + std::cos(a) * r, y = p.coords[1] + std::sin(a) * r;
+    if (Livre(x, y, 0.34f) && aberto(x, y)) { p.coords[0] = x; p.coords[1] = y; return; }
+  }
+}
+
 void Cidade::Move(Vector3 &p, float dx, float dy) const {
   int n = std::max(1, (int)std::ceil(std::max(std::fabs(dx), std::fabs(dy)) / 0.2f)); dx /= n; dy /= n;
   for (int i = 0; i < n; i++) {
@@ -575,7 +598,7 @@ void Cidade::Cumpre(const std::string &ordem) {
   auto liga = [](boost::intrusive_ptr<Geometry> &g, bool sim) { if (sim) g->Enable(); else g->Disable(); };
   if (o == "poe") {           // poe|area|x|z|ang|giro
     sala = -1; for (size_t i = 0; i < salas.size(); i++) if (salas[i].id == c[1]) sala = i;
-    eu.pos = Vector3(Num(c, 2), -Num(c, 3), 0); eu.pos.coords[2] = Altura(eu.pos.coords[0], eu.pos.coords[1]);
+    eu.pos = Vector3(Num(c, 2), -Num(c, 3), 0); if (sala < 0) Desprende(eu.pos); eu.pos.coords[2] = Altura(eu.pos.coords[0], eu.pos.coords[1]);
     eu.rumo = Angulo(DaWeb(Num(c, 4))); camGiro = c.size() > 5 ? Angulo(DaWeb(Num(c, 5))) : eu.rumo;
     camSobe = sala >= 0 ? 0.12f : 0.16f; camDist = sala >= 0 ? 1.5f : 4.0f; semMao = 9; vel = 0; naBike = false; foco = -1; eu.modo = DE_PE; pose = false; rota.clear(); chegou = 0; camSolta = false;
     MostraLugar();
@@ -794,6 +817,7 @@ void Cidade::Put() {
     d *= 1 - std::exp(-dt * (corre && !naBike ? 8.0f : 11.0f)); eu.rumo = Angulo(eu.rumo + std::max(-lim, std::min(lim, d)));
     if (semMao > 1.1f) { float c = Angulo(eu.rumo - camGiro); if (std::fabs(c) < 2.3f || naRota) camGiro = Angulo(camGiro + c * (1 - std::exp(-dt * (naBike ? 2.4f : corre ? 1.5f : 1.0f)))); }
   }
+  if (!pose && !dentro) Desprende(eu.pos);
   Vector3 antes = eu.pos;
   if (vel > 0.02f && !pose) Move(eu.pos, std::cos(eu.rumo) * vel * dt, std::sin(eu.rumo) * vel * dt);
   float real = pose ? vel : dt > 0 ? (eu.pos - antes).Get2D().GetLength() / dt : 0;  // encostado na parede a passada para

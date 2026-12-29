@@ -62,6 +62,7 @@ class Cidade {
     Gente NovaPessoa(const std::string &avatar, float altura);
     void Robo(float &dx, float &dy, bool &corre);
     bool Livre(float x, float y, float r) const;
+    void Desprende(Vector3 &p) const;        // caiu dentro de carro, muro ou banco: vai para o ponto livre mais perto
     void Move(Vector3 &p, float dx, float dy) const;
     float Altura(float x, float y) const;
     float LivraCamera(const Vector3 &de, const Vector3 &ate, float folga) const;
