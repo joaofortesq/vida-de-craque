@@ -124,7 +124,7 @@ public class CidadeView extends View implements Controle.Alvo {
         }
         if (!pausado && System.currentTimeMillis() - mostra < 7000)
             texto(c, controle ? "Analógico esquerdo anda, direito gira a câmera. R1 ou R2 corre." : "Arraste na esquerda para andar e na direita para girar a câmera",
-                w * 0.5f, h * 0.95f, h * 0.040f, Color.WHITE, Paint.Align.CENTER);
+                w * 0.5f, h * 0.90f, h * 0.040f, Color.WHITE, Paint.Align.CENTER);
 
         if (pausado) {
             c.drawColor(Color.argb(170, 6, 10, 16));

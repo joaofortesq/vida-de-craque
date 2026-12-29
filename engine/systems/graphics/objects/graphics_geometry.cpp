@@ -94,6 +94,7 @@ namespace blunted {
       }
     }
 
+    // O carregador sempre entrega RGBA. Criadas como RGB, estas texturas ficavam pretas no Android
     if (material->normalTexture) {
       boost::intrusive_ptr < Resource<Surface> > surface = material->normalTexture;
 
@@ -107,7 +108,7 @@ namespace blunted {
         SDL_Surface *image = surface->GetResource()->GetData();
         if (image) {
           normalTexture->GetResource()->SetRenderer3D(renderer3D);
-          normalTexture->GetResource()->CreateTexture(e_InternalPixelFormat_RGB8, e_PixelFormat_RGB, image->w, image->h, false, true, true, true);
+          normalTexture->GetResource()->CreateTexture(e_InternalPixelFormat_RGBA8, e_PixelFormat_RGBA, image->w, image->h, false, true, true, true);
           normalTexture->GetResource()->UpdateTexture(image, false, true);
         }
         surface->resourceMutex.unlock();
@@ -127,7 +128,7 @@ namespace blunted {
         SDL_Surface *image = surface->GetResource()->GetData();
         if (image) {
           specularTexture->GetResource()->SetRenderer3D(renderer3D);
-          specularTexture->GetResource()->CreateTexture(e_InternalPixelFormat_RGB8, e_PixelFormat_RGB, image->w, image->h, false, true, true, true);
+          specularTexture->GetResource()->CreateTexture(e_InternalPixelFormat_RGBA8, e_PixelFormat_RGBA, image->w, image->h, false, true, true, true);
           specularTexture->GetResource()->UpdateTexture(image, false, true);
         }
         surface->resourceMutex.unlock();
@@ -147,7 +148,7 @@ namespace blunted {
         SDL_Surface *image = surface->GetResource()->GetData();
         if (image) {
           illuminationTexture->GetResource()->SetRenderer3D(renderer3D);
-          illuminationTexture->GetResource()->CreateTexture(e_InternalPixelFormat_RGB8, e_PixelFormat_RGB, image->w, image->h, false, true, true, true);
+          illuminationTexture->GetResource()->CreateTexture(e_InternalPixelFormat_RGBA8, e_PixelFormat_RGBA, image->w, image->h, false, true, true, true);
           illuminationTexture->GetResource()->UpdateTexture(image, false, true);
         }
         surface->resourceMutex.unlock();

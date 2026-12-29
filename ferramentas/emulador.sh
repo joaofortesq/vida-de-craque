@@ -49,7 +49,10 @@ rodada() { # nome, args
 # menu pelo controle: desce duas vezes e abre a cidade
 pad() { adb shell input gamepad keyevent "$@"; }
 adb logcat -c; pad 20; sleep 1; pad 20; sleep 1; pad 20; sleep 1; foto 01_menu_controle
-for d in 1 2 3 4; do adb logcat -c; abre --ez cidade true --es diag $d; sleep 28; foto diag_$d; adb shell am force-stop $P; sleep 2; done
+rodada cidade --ez cidade true --ez robo true
+rodada treino --ez isTrainingMode true --es trainingType 1
 rodada falta --ez isTrainingMode true --es trainingType 2
+rodada penalti --ez isTrainingMode true --es trainingType 4
+rodada partida --es matchDifficulty 0.5 --es matchDuration 0
 adb logcat -d -b crash > saida/quedas.txt
 exit $falhas
