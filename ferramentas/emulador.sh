@@ -26,6 +26,7 @@ rodada() { # nome, args
     criador) sleep 45; foto criador_1; sleep 8; foto criador_2; sleep 8; foto criador_3; sleep 10; foto criador_4; sleep 10; foto criador_5 ;;
     vida) sleep 50; foto vida_1; sleep 12; foto vida_2; sleep 12; foto vida_3; sleep 12; foto vida_4; sleep 12; foto vida_5; toca 160 720 160 560 3000; foto vida_6_anda; sleep 12; foto vida_7; sleep 12; foto vida_8 ;;
     tarefa) sleep 62; for i in 1 2 3 4 5 6; do foto tarefa_$i; sleep 11; done ;;
+    preso) sleep 62; for i in 1 2 3 4; do foto preso_$i; sleep 5; done; for i in 1 2 3 4 5 6 7 8; do toca 160 720 160 560 2500; foto preso_anda_$i; sleep 3; done ;;
     roupas) sleep 58; for i in 1 2 3 4 5 6 7 8; do foto roupas_$i; sleep 8; done ;;
     bike) sleep 62; for i in 1 2 3 4 5; do foto bike_$i; sleep 9; done ;;
     exercicio) sleep 75; foto exercicio_1; sleep 15; foto exercicio_2; sleep 60; foto exercicio_3; sleep 40; foto exercicio_4_volta ;;
@@ -49,6 +50,7 @@ rodada vida
 rodada tarefa
 rodada bike
 rodada roupas
+rodada preso
 rodada exercicio --es robo 1
 rodada cruzar
 rodada partida

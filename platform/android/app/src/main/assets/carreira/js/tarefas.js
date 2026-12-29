@@ -6,10 +6,10 @@ const mao = o => B().ordem('mao', o || ''), nome = () => V.ap();
 T.ativa = () => at; T.livre = () => !!(at && at.quer); T.gente = () => at ? at.gente : [];
 T.escondida = id => !!at && at.some.includes(id);
 const abre = (n, o = {}) => { at = { n, sub: '', pts: [], gente: [], some: o.some || [], quer: null, lim: 0, t: 0, faixa: 0 }; B().muda(); };
-const fecha = () => { at = null; mao(); B().ordem('para'); B().muda(); };
+const fecha = () => { P().foca(null); at = null; mao(); B().ordem('para'); B().muda(); };
 // Espera o atleta chegar num dos pontos e apertar AÇÃO. Volta o id do ponto, '#tempo' ou '#parou'.
-const ponto = (pts, sub, lim) => new Promise(r => { at.pts = [].concat(pts); at.sub = sub; if (lim !== undefined) { at.lim = lim; at.t = 0; } at.quer = v => { at.quer = null; at.pts = []; B().muda(); r(v); }; B().muda(); });
-const gente = (id, av, o) => { const a = at.gente, i = a.findIndex(g => g.id === id), n = { id, av, alt: /Child/.test(av) ? 146 : /Female/.test(av) ? 165 : 175, ang: 0, v: 1.35, ...(i < 0 ? {} : a[i]), ...o }; i < 0 ? a.push(n) : a[i] = n; B().npcs(); };
+const ponto = (pts, sub, lim) => new Promise(r => { P().foca(null); at.pts = [].concat(pts); at.sub = sub; if (lim !== undefined) { at.lim = lim; at.t = 0; } at.quer = v => { at.quer = null; at.pts = []; B().muda(); r(v); }; B().muda(); });
+const gente = (id, av, o) => { const a = at.gente, i = a.findIndex(g => g.id === id), n = { id, av, alt: /Child/.test(av) ? 146 : /Female/.test(av) ? 165 : 175, ang: 0, passo: 1.35, ...(i < 0 ? {} : a[i]), ...o }; if (o.v) n.passo = o.v; n.v = /anda|segue/.test(n.modo || '') ? n.passo : 0; i < 0 ? a.push(n) : a[i] = n; B().npcs(); };
 const sai = id => { at.gente = at.gente.filter(g => g.id !== id); B().npcs(); };
 // O que vale agora: se o ponto está em outro lugar, o caminho é a porta
 T.alvos = area => {

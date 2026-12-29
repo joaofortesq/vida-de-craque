@@ -108,13 +108,15 @@ B.passo = est => {
   const agora = performance.now(), dt = ultT ? Math.min(.5, (agora - ultT) / 1000) : 0; ultT = agora; const S = VC.S; if (VC.modo !== 'mundo' || !S) return hud();
   const q = est.split('|'); if (q.length > 7 && !pose && agora - andou > 350 && q[5] === area) { j.x = +q[0]; j.z = +q[1]; j.ang = +q[2]; j.v = +q[3]; naBike = q[4] === '1'; j.olha = +q[6]; }
   const solto = TA().livre() && !VC.ui.bloqueado(); if (solto) { TA().corre(j.v); TA().passo(dt); } const livre = !ocup && !TA().ativa() && !VC.ui.bloqueado(), sala = I.areas[area], mov = j.v > .3;
+  if (focado && (livre || solto)) P.foca(null); // quem já pode andar não fica preso na câmera da conversa, venha ela de onde vier
+  if (livre && !pose && area === q[5] && I.areas[area] && (Math.abs(j.x - I.areas[area].x) > I.areas[area].w / 2 + 1 || Math.abs(j.z - I.areas[area].z) > I.areas[area].d / 2 + 1)) { const e = I.areas[area].entra; P.poe(area, e.x, e.z, Math.PI); } // fora das paredes: volta para a porta
   if (chega && livre) { if (q[7] === '2') { const a = alvos().find(o => o.tipo === chega.tipo && o.id === chega.id); chega = null; if (a && VC.dist(j.x, j.z, a.x, a.z) < 4) { hud(); return age(a); } } else if (q[7] === '0' && agora - andou > 1500 && !mov) chega = null; }
   if (livre) {
     VC.vida.passa(dt * RITMO[VC.graf.ritmo] * (sala ? .6 : 1)); if (j.v > 4 && !naBike) S.energia = Math.max(0, S.energia - dt * .06);
     const l = (S.energia < 15 ? .7 : 1) * (S.lesao ? S.lesao.grav > 1 ? .65 : .82 : 1); if (l !== lentoAnt) { lentoAnt = l; ordem('lento', l); }
     if (sala && S.min > sala.abre[1] + 12) { ocup = true; (async () => { await VC.ui.fala(null, 'As luzes começam a apagar. Hora de fechar.'); await P.sai(); ocup = false; trava(); })(); }
     else if (S.min > 130 && S.min < 300) { ocup = true; (async () => { await VC.ui.fala(null, 'Duas da manhã. O corpo decide por você: a vista escurece e o caminho até a cama é uma névoa.'); await VC.ui.escurece(async () => { VC.vida.dorme(530); VC.vida.muda({ moral: -5, rel: { mae: -4 } }); }); await VC.locais.acorda(); ocup = false; trava(); })(); }
-    else { tAcaso -= mov ? dt : 0; if (tAcaso <= 0 && !sala && !S.hoje.acaso && S.fase !== 'fim' && S.min > 560 && S.min < 1180 && !VC.vida.ativo('peneira') && !naBike) { tAcaso = 30; if (VC.rnd() < .45) { ocup = true; chega = null; ordem('para'); VC.historia.acaso().finally(() => { ocup = false; trava(); }); } } }
+    else { tAcaso -= mov ? dt : 0; if (tAcaso <= 0 && !sala && !S.hoje.acaso && S.fase !== 'fim' && S.min > 560 && S.min < 1180 && !VC.vida.ativo('peneira') && !naBike) { tAcaso = 30; if (VC.rnd() < .45) { ocup = true; chega = null; ordem('para'); VC.historia.acaso().catch(e => VC.anota(e, 'acaso')).finally(() => { P.posa(null); P.foca(null); ocup = false; trava(); }); } } }
   }
   if (Math.abs(S.min - horaAnt) >= 2 || S.min < horaAnt) { horaAnt = S.min; ordem('hora', Math.round(S.min)); }
   if (mov && !naBike) { passoS += j.v * dt; if (passoS > (j.v > 4 ? 1.5 : .82)) { passoS = 0; !sala && VC.dist(j.x, j.z, -70, 0) < 19 ? VC.som.passo(.5) : VC.som.pisa(sala ? .5 : .8); } }

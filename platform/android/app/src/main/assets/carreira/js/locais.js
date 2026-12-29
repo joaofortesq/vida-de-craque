@@ -46,7 +46,7 @@ A.loja_chuteiras = () => compra(['chuteira', 'caneleira'], 'Parede inteira de ch
 A.loja_balcao = () => compra(['isotonico', 'livro'], 'Balcão de vidro, isotônico gelado e um livro que ninguém comprou ainda.');
 const roupas = () => { const s = S(); s.guarda = s.guarda || []; for (const k in D.ROUPAS) if ((D.ROUPAS[k].ja || (D.ROUPAS[k].clube && s.flags.base1)) && !s.guarda.includes(k)) s.guarda.push(k); return s; }, avenda = () => { roupas(); return Object.keys(D.ROUPAS).filter(k => !D.ROUPAS[k].clube || S().guarda.includes(k)); };
 A.loja_provador = async () => {
-  const s = roupas(), x = sala('loja'); let k = avenda().find(q => !s.guarda.includes(q)) || 'basico'; pose({ x: x.x - 4.9, z: x.z + 1.1, ang: Math.PI / 2, giro: Math.PI / 2 });
+  const s = roupas(), x = sala('loja'); let k = avenda().find(q => !s.guarda.includes(q)) || 'basico'; pose(VC.ponte.onde().area === 'loja' ? { x: x.x - 4.9, z: x.z + 1.1, ang: Math.PI / 2, giro: Math.PI / 2 } : { ang: 0, giro: Math.PI }); // no shopping prova ali mesmo, de costas para a arara
   const r = await U().vitrine(avenda(), k, q => VC.principal.refazBoneco(q)); if (r && !s.guarda.includes(r)) { const q = D.ROUPAS[r]; if (paga(q.p)) { V.muda({ din: -q.p, passa: 15, moral: 4 }); s.guarda.push(r); s.at.look = r; V.diario('Comprou roupa nova: ' + q.n + '.'); VC.som.bom(); } } else if (r) s.at.look = r; VC.principal.refazBoneco();
 };
 A.loja_arara = A.loja_provador;

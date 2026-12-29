@@ -1,0 +1,21 @@
+// Encontros da rua: provoca cada um muitas vezes, com respostas sorteadas, e confere que o atleta sempre volta a andar
+// (camera de conversa solta, sem pose e sem trava) tanto no meio das tarefas quanto no fim. uso: node robo-dos-acasos.mjs [pasta carreira]
+import { createRequire } from 'module'; import fs from 'fs'; import http from 'http'; const require = createRequire('/opt/npm-tools/node_modules/'); const { chromium } = require('playwright');
+const R = process.argv[2] || new URL('../../platform/android/app/src/main/assets/carreira', import.meta.url).pathname, T = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png' };
+const srv = http.createServer((q, r) => { const f = R + decodeURI(q.url.split('?')[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[f.split('.').pop()] || 'application/octet-stream' }); r.end(d); }); }).listen(0);
+const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 872, height: 392 } }); p.on('pageerror', e => console.log('PE', e.message));
+await p.goto(`http://localhost:${srv.address().port}/index.html`); await p.waitForSelector('#titulo');
+const v = fs.readFileSync(new URL('../roteiros/vida.js', import.meta.url), 'utf8'), nova = v.slice(v.indexOf('const at = {'), v.indexOf('VC.principal.nova'));
+await p.evaluate(`(async () => { const q = s => document.querySelector(s); ${nova} s.flags.mae1 = 1; s.dia = 3; s.min = 600; VC.principal.continua(s); })()`); await p.waitForTimeout(1800);
+console.log(JSON.stringify(await p.evaluate(async () => {
+  VC.teste = 1; const N = VC.ponte.nat, o0 = N.ordem, m = { foco: '', pose: 0, preso: 0 }, lugar = { x: -40, z: -30, area: 'cidade' }, pausa = t => new Promise(r => setTimeout(r, t)), r = { vezes: {}, preso: {}, marcha: 0 };
+  N.ordem = function (o) { o0.call(this, o); const q = o.split('|'); if (q[0] === 'foca') m.foco = q[1] || ''; if (q[0] === 'pose') m.pose = q.length > 1; if (q[0] === 'preso') m.preso = +q[1]; if (q[0] === 'poe') { lugar.area = q[1]; lugar.x = +q[2]; lugar.z = +q[3]; } if (q[0] === 'elenco' && VC.tarefas.ativa()) for (const g of q.slice(1)) { const c = g.split(';'); if (VC.tarefas.gente().some(k => k.id === c[0]) && !c[7] && +c[8]) r.marcha++; } };
+  N.joga = () => setTimeout(() => VC.ponte.resultado({ nota: 70 }), 5); const agora = performance.now.bind(performance); let salto = 0; performance.now = () => agora() + salto; const passo = v => (salto += 400, VC.ponte.passo([lugar.x, lugar.z, 0, v, 0, lugar.area, 3.14, 0, 0].join('|')));
+  const quais = ['carteira', 'menino', 'desafio', 'jornal', 'vizinha']; const sorte = VC.rnd; let forca = 0; VC.rnd = () => forca ? .1 : sorte();
+  for (let i = 0; i < 25; i++) { const k = quais[i % 5]; VC.S.vistos = quais.filter(q => q !== k); VC.S.hoje.acaso = 0; VC.S.min = 640; VC.S.energia = 80; VC.principal.poe('cidade', -40, -30); await pausa(400); let fim = 0, quieto = 0, visto = 0;
+    for (let g = 0; g < 1200 && !fim; g++) { const l = [...document.querySelectorAll('.painel,.dialogo')], n = l[l.length - 1]; if (n) { visto = 1; quieto = 0; const bs = [...n.querySelectorAll('button')].filter(q => !q.disabled); if (bs.length) bs[Math.random() < .7 ? 0 : Math.floor(Math.random() * bs.length)].click(); await pausa(1); continue; }
+      forca = !VC.S.hoje.acaso; passo(visto ? 0 : 3); forca = 0; await pausa(visto ? 2 : 1); const tar = VC.tarefas.livre();
+      if (tar) { quieto++; if (quieto > 3 && (m.foco || m.pose)) { r.preso[k + ' no meio, com ' + m.foco] = (r.preso[k + ' no meio, com ' + m.foco] || 0) + 1; m.foco = ''; m.pose = 0; } const al = VC.tarefas.alvos(lugar.area).filter(a => a.marca), a = al[Math.floor(Math.random() * al.length)]; if (a) { lugar.x = a.x; lugar.z = a.z; passo(0); await pausa(1); if (Math.random() < .5) VC.ponte.agir(); } }
+      else if (visto && !VC.tarefas.ativa() && VC.S.hoje.acaso) { quieto++; if (quieto > 200) fim = 1; } }
+    r.vezes[k] = (r.vezes[k] || 0) + (visto ? 1 : 0); if (!fim) r.preso[k + ' nao terminou'] = (r.preso[k + ' nao terminou'] || 0) + 1; if (m.foco || m.pose || m.preso) { const q = k + ' no fim, com ' + (m.foco || (m.pose ? 'pose' : 'trava')); r.preso[q] = (r.preso[q] || 0) + 1; m.foco = ''; m.pose = 0; } }
+  return r; }), null, 1)); await b.close(); srv.close();
