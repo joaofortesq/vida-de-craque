@@ -147,7 +147,7 @@ void main(void) {
     vec3 brilho = solCor * pow(max(dot(reflect(v / dist, n), solDir), 0.0), max(b.w * 128.0, 1.0)) * a.w;
     float claro = 1.0;
     if (temSombra > 0.5) {
-      vec4 s = lightViewProjectionMatrix * vec4(P, 1.0);
+      vec4 s = lightViewProjectionMatrix * vec4(P + n * 0.09, 1.0); // um pouco para fora: sol baixo manchava lataria e toldo
       vec2 borda = abs(s.xy - 0.5);
       if (max(borda.x, borda.y) < 0.498) {
 #ifdef VDC_LEVE
