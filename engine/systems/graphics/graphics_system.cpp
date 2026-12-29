@@ -45,6 +45,8 @@ namespace blunted {
     if (!createContext->success) {
       Log(e_FatalError, "GraphicsSystem", "Initialize", "Could not create context");
     } else {
+      // no Android a tela manda no tamanho, nao a configuracao: sem isto o radar, os nomes e a mira por risco eram medidos em 1280 x 720 e saiam do lugar
+      renderer3DTask->GetContextSize(width, height, bpp);
       Log(e_Notice, "GraphicsSystem", "Initialize", "Created context, resolution " + int_to_str(width) + " * " + int_to_str(height) + " @ " + int_to_str(bpp) + " bpp");
     }
 
