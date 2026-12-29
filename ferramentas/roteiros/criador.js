@@ -1,0 +1,2 @@
+(async () => { const dorme = m => new Promise(r => setTimeout(r, m)), q = s => document.querySelector(s), diz = t => console.log('ROTEIRO ' + t);
+q('[data-n="1"]').click(); await dorme(14000); q('#sorteia').click(); q('#cs').click(); await dorme(8000); q('#cs').click(); await dorme(1000); q('[data-k="cabelo"] [data-v="black"]').click(); q('[data-k="pele"] [data-v="#7b4a2d"]').click(); await dorme(9000); q('#cs').click(); await dorme(8000); q('#cs').click(); await dorme(2000); q('#cs').click(); diz('criou'); })();

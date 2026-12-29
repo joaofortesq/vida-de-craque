@@ -79,7 +79,11 @@ public class CarreiraView extends WebView {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !r.getUrl().toString().startsWith(CASA); }
             @Override
-            public void onPageFinished(WebView v, String u) { pronta = true; }
+            public void onPageFinished(WebView v, String u) {
+                pronta = true;
+                String t = tela.getIntent().getStringExtra("teste64"); // roteiro do teste automatico; so vale no Android virtual
+                if (t != null && android.os.Build.HARDWARE.contains("ranchu")) relogio.postDelayed(() -> js(new String(Base64.decode(t, Base64.DEFAULT))), 2500);
+            }
             @Override
             public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { // sem memoria: volta a tela inicial, com a carreira salva
                 android.util.Log.e("CARREIRA", "a pagina da carreira caiu");
