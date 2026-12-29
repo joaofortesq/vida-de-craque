@@ -537,7 +537,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
         textPaint.setTypeface(Typeface.DEFAULT_BOLD);
         textPaint.setTextAlign(Paint.Align.CENTER);
         textPaint.setTextSize(h * 0.042f);
-        float lt = textPaint.measureText(t), cy = h * 0.215f;
+        float lt = textPaint.measureText(t), cy = h * 0.285f; // abaixo das mensagens do jogo
         cardPaint.setColor(Color.argb(205, 15, 42, 110));
         c.drawRoundRect(new RectF(w * 0.5f - lt * 0.5f - h * 0.03f, cy - h * 0.036f, w * 0.5f + lt * 0.5f + h * 0.03f, cy + h * 0.036f), h * 0.014f, h * 0.014f, cardPaint);
         textPaint.setColor(Color.rgb(255, 248, 228));
