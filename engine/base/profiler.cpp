@@ -79,8 +79,8 @@ namespace blunted {
     float frameTimeMs = std::chrono::duration<float, std::milli>(now - lastSwapTime).count();
     lastSwapTime = now;
 
-    // Ignore extreme outliers from app pause or initial loading (> 500ms)
-    if (frameTimeMs < 1.0f || frameTimeMs > 500.0f) {
+    // Ignore extreme outliers from app pause or initial loading (> 3 s)
+    if (frameTimeMs < 1.0f || frameTimeMs > 3000.0f) {
       return;
     }
 

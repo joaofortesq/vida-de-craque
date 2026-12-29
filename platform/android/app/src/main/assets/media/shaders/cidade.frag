@@ -55,4 +55,10 @@ void main(void) {
   stdout0 = vec4(c, liso * liso * 0.6 + frag_extra.y * 0.25);
   stdout1 = vec4(n * 0.5 + 0.5, 0.06 + liso * liso * 0.6);
   stdout2 = vec4(0.0, 0.0, 0.0, luz);
+#ifdef VDC_DIAG
+  if (VDC_DIAG == 1) stdout0.rgb = r;
+  if (VDC_DIAG == 2) stdout0.rgb = t;
+  if (VDC_DIAG == 3) stdout0.rgb = vec3(rug, luz, frag_extra.x);
+  if (VDC_DIAG == 4) stdout0.rgb = n * 0.5 + 0.5;
+#endif
 }

@@ -1937,6 +1937,7 @@ struct GLfunctions {
       source_flat.append("\n");
       // qualidade leve/media: sem oclusao de ambiente (o #version tem que ser a primeira linha)
       if (i == 0 && std::getenv("VDC_LEVE") && std::string(std::getenv("VDC_LEVE")) == "1") source_flat.append("#define VDC_LEVE\n");
+      if (i == 0 && std::getenv("VDC_DIAG")) source_flat.append(std::string("#define VDC_DIAG ") + std::getenv("VDC_DIAG") + "\n"); // teste: mostra uma entrada do desenho por vez
     }
 
    	const char *sourceChar = source_flat.c_str();

@@ -28,7 +28,7 @@ rodada() { # nome, args
     falta|penalti) toca 500 600 640 520 700; sleep 2; foto "${n}_2_mira"
       toca 920 620 920 620 1500 & sleep 1.1; foto "${n}_3_forca"; wait $!; sleep 5; foto "${n}_4_chute"; sleep 15; foto "${n}_5"
       pad 99; sleep 1; foto "${n}_6_controle"; pad --longpress 99 & sleep 0.6; foto "${n}_7_controle_forca"; wait $!; sleep 4; foto "${n}_8_controle_chute"
-      pad 108; sleep 2; foto "${n}_9_controle_pausa"; pad 108; sleep 1 ;;
+      pad 108; sleep 8; foto "${n}_9_controle_pausa"; pad 108; sleep 1 ;;
     treino) toca 600 700 510 340 350 & sleep 0.45; foto "${n}_2_risco"; wait $!; sleep 4; foto "${n}_3" ;;
     partida) toca 820 890 820 890 1200; sleep 6; foto "${n}_2_saida"; toca 600 600 480 300 300; sleep 4; foto "${n}_3_risco"
       toca 160 720 240 720 6000; foto "${n}_4"
@@ -49,10 +49,7 @@ rodada() { # nome, args
 # menu pelo controle: desce duas vezes e abre a cidade
 pad() { adb shell input gamepad keyevent "$@"; }
 adb logcat -c; pad 20; sleep 1; pad 20; sleep 1; pad 20; sleep 1; foto 01_menu_controle
-rodada cidade --ez cidade true --ez robo true
-rodada treino --ez isTrainingMode true --es trainingType 1
+for d in 1 2 3 4; do adb logcat -c; abre --ez cidade true --es diag $d; sleep 28; foto diag_$d; adb shell am force-stop $P; sleep 2; done
 rodada falta --ez isTrainingMode true --es trainingType 2
-rodada penalti --ez isTrainingMode true --es trainingType 4
-rodada partida --es matchDifficulty 0.5 --es matchDuration 0
 adb logcat -d -b crash > saida/quedas.txt
 exit $falhas

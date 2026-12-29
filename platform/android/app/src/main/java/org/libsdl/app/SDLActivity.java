@@ -567,6 +567,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         nativeSetenv("VDC_LEVE", org.libsdl.app.ui.Qualidade.leve(this) ? "1" : "0");
         nativeSetenv("TRAINING_MODE", "0"); // partida depois de treino, no mesmo processo
         nativeSetenv("VDC_CIDADE", intent != null && intent.getBooleanExtra("cidade", false) ? "1" : "0");
+        if (intent != null && intent.getStringExtra("diag") != null) nativeSetenv("VDC_DIAG", intent.getStringExtra("diag"));
         if (intent != null && intent.getBooleanExtra("robo", false)) nativeSetenv("VDC_ROBO", "1"); // teste no Android virtual
         if (intent != null) {
             if (intent.getBooleanExtra("startQuickMatch", false)) {

@@ -1,7 +1,7 @@
 // Gerado por ferramentas/lista_arquivos.py
 #pragma once
 
-static const char* asset_version = "7194ce79820c1f47";
+static const char* asset_version = "27778eb8e6bce9b7";
 
 static const char* asset_dirs[] = {
   "databases",

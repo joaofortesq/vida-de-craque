@@ -148,6 +148,9 @@ void main(void) {
 
   //stdout0 = vec4(vec3(depth / 2.0), 1.0);
   stdout0 = vec4(fragColor * SSAO, 1.0);
+#ifdef VDC_DIAG
+  stdout0 = vec4(texture(map_albedo, texCoord).rgb, 1.0);
+#endif
   stdout1.r = GetEdge(texCoord); // AA
   stdout1.g = SSAO;
 }
