@@ -23,6 +23,10 @@ class HumanoFalso : public IHIDevice {
       if (solta && t >= solta) { memset(b, 0, sizeof(b)); solta = 0; } b[e_ButtonFunction_Sprint] = false; dir = Vector3(0); if (!jeito) return;
       Vector3 p = eu->GetPosition(), bola = m->GetBall()->Predict(0).Get2D(); Team *nos = m->GetTeam(0), *eles = m->GetTeam(1); float lado = -nos->GetSide(); bool tenho = nos->GetDesignatedTeamPossessionPlayer() == eu && (bola - p).GetLength() < 2.5f;
       if (tenho) comBola += 10; else if ((bola - p).GetLength() > 4) comBola = 0; Vector3 gol(lado * pitchHalfW, 0, 0);
+      if (jeito == 3) { // resposta do direcional: gira 90 graus a cada 1,6 s e mede quanto o atleta demora
+        int k = (t / 1600) % 4; dir = Vector3(k == 0 ? lado : k == 2 ? -lado : 0, k == 1 ? 1 : k == 3 ? -1 : 0, 0); b[e_ButtonFunction_Sprint] = std::getenv("VDC_CORRE") != 0;
+        Vector3 v = eu->GetMovement(); float ang = v.GetLength() > 0.5f ? fabs(v.GetNormalized(0).GetAngle2D(dir)) : pi; if (ang < 0.45f) { if (virou == 0) { virou = t % 1600; } } if (t % 1600 == 0) { if (n3++ > 1) { soma3 += virou ? virou : 1600; vel3 += velM / 160; } velM = 0; virou = 0; if (n3 % 8 == 0) printf("DIRECIONAL vira em %.0f ms, velocidade media %.2f, longe da bola %.1f%%\n", soma3 / (n3 - 2), vel3 / (n3 - 2), 100.0 * fora3 / t * 10); }
+        velM += v.GetLength(); if ((bola - p).GetLength() > 3) fora3++; return; }
       if (m->IsInSetPiece()) { dir = (gol - p).GetNormalized(0); if (nos->GetController()->GetPieceTaker() == eu && !solta && t % 2500 == 0) Aperta(modo == "penalti" || modo == "falta" ? e_ButtonFunction_Shot : e_ButtonFunction_ShortPass, 250); return; }
       if (modo == "cruzamento") { if (tenho || (bola - p).GetLength() < 4) { dir = Vector3(lado, 0, 0); if (comBola > 700 && !solta) { dir = (Vector3(lado * (pitchHalfW - 9), 0, 0) - p).GetNormalized(0); Aperta(e_ButtonFunction_LongPass, atoi(std::getenv("VDC_APERTA") ? std::getenv("VDC_APERTA") : "120")); } if (solta) dir = (Vector3(lado * (pitchHalfW - 9), 0, 0) - p).GetNormalized(0); } return; }
       { Vector3 marca; if ((modo == "conducao" || modo == "fisico" || modo == "circuito") && Carreira::Get().ProximaMarca(marca)) { dir = (marca - p).GetNormalized(0); b[e_ButtonFunction_Sprint] = modo == "fisico"; return; } }
@@ -43,7 +47,7 @@ class HumanoFalso : public IHIDevice {
   private:
     void Aperta(e_ButtonFunction f, int ms) { b[f] = true; solta = t + ms; }
     Player *Perto(Team *q, Player *eu, const Vector3 &p, float min) { std::vector<Player*> l; q->GetActivePlayers(l); Player *r = 0; float d = 1e9; for (Player *x : l) { float k = (x->GetPosition() - p).GetLength(); if (x != eu && x != q->GetGoalie() && k > min * 0 && (x->GetPosition() - eu->GetPosition()).GetLength() > min && k < d) { d = k; r = x; } } return r; }
-    Match *m; bool b[e_ButtonFunction_Size], a[e_ButtonFunction_Size]; Vector3 dir; unsigned long t, solta; int comBola, jeito; unsigned long desde;
+    Match *m; bool b[e_ButtonFunction_Size], a[e_ButtonFunction_Size]; Vector3 dir; unsigned long t, solta; int comBola, jeito; unsigned long desde; int virou = 0, n3 = 0; double soma3 = 0, vel3 = 0, velM = 0; long fora3 = 0;
 };
 
 // Contagem por time (sem o atleta, no time 0)

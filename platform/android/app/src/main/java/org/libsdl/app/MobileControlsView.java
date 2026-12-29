@@ -3796,6 +3796,9 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
                         } catch (Throwable ignored) {
                             cycleCameraPreset();
                         }
+                    } else if (carreira && situacao >= 0) { // só o seu atleta: atrás dele ou de lado
+                        cameraBannerText = SDLActivity.carreiraTrocaCamera() ? "CÂMERA: ATRÁS DO ATLETA" : "CÂMERA: DE LADO";
+                        cameraBannerExpiry = System.currentTimeMillis() + 1800;
                     } else {
                         cycleCameraPreset();
                     }

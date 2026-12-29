@@ -32,6 +32,7 @@ class Carreira {
     void Comeca(Match *m);
     Player *Atleta() const { return atleta; }
     bool Preso() const;                                  // so o atleta e controlado
+    void TrocaCamera() { cameraAtras = !cameraAtras; }
     bool Atras() const;                                  // camera atras do atleta
 
     void Toque(Player *p, int tipo);                     // qualquer toque na bola
@@ -56,6 +57,7 @@ class Carreira {
     std::string Resultado();                             // JSON que volta para a carreira
 
   private:
+    bool cameraAtras = true;
     Carreira();
     std::string Txt(const std::string &c, const std::string &d = "") const { std::map<std::string, std::string>::const_iterator i = v.find(c); return i == v.end() ? d : i->second; }
     float Num(const std::string &c, float d = 0) const { std::map<std::string, std::string>::const_iterator i = v.find(c); return i == v.end() || i->second.empty() ? d : (float)atof(i->second.c_str()); }

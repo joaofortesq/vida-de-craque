@@ -378,6 +378,9 @@ class Match {
     Quaternion cameraOrientation;
     Quaternion cameraNodeOrientation;
     Vector3 cameraNodePosition;
+    void CriaMarcas(); void PoeMarcas();          // carreira: anel no chao e seta em cima do seu atleta
+    boost::intrusive_ptr<Geometry> anelEu, setaEu;
+    float camGiro = 0; Vector3 camVelho; bool camNova = true;
     Vector3 camera2DForward;
     volatile bool miraAtiva = false;
     unsigned long camCobrancaAte_ms = 0;

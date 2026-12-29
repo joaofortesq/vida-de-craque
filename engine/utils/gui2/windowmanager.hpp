@@ -35,6 +35,7 @@ namespace blunted {
       void Process();
 
       void GetCoordinates(float x_percent, float y_percent, float width_percent, float height_percent, int &x, int &y, int &width, int &height) const;
+      void TelaParaPercentual(float fx, float fy, float &x_percent, float &y_percent) const; // fracao da tela inteira -> percentual da interface
       int GetWidthPixels(float percentage);
       int GetHeightPixels(float percentage);
       float GetWidthPercent(int pixels);

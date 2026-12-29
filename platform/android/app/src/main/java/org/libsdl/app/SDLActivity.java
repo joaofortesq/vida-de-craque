@@ -307,6 +307,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
     public static native String carreiraEstado();
     public static native String carreiraResultado();
     public static native float[] carreiraMarca();
+    public static native boolean carreiraTrocaCamera();
     private org.libsdl.app.ui.CarreiraView mCarreira;
 
     /** Partida ou exercicio que a carreira abriu (CampoActivity, em outro processo). */

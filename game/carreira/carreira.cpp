@@ -31,12 +31,12 @@ Carreira::Carreira() : ligada(false), match(0), atleta(0), vaga(-1), gols(0), as
   if (!e || !e[0]) return;
   std::string t(e);
   for (size_t p = 0; p < t.size();) { size_t q = t.find(';', p); if (q == std::string::npos) q = t.size(); std::string s = t.substr(p, q - p); size_t i = s.find('='); if (i != std::string::npos) v[s.substr(0, i)] = s.substr(i + 1); p = q + 1; }
-  ligada = v.count("modo") > 0; modo = Txt("modo", "partida");
+  ligada = v.count("modo") > 0; modo = Txt("modo", "partida"); cameraAtras = Exercicio() || Txt("camera", "atras") == "atras";
 }
 
 float Carreira::Agora() const { return match ? match->GetActualTime_ms() / 1000.0f : 0; }
 bool Carreira::Preso() const { return ligada && atleta && atleta->IsActive() && (Exercicio() || Txt("comando", "atleta") == "atleta"); }
-bool Carreira::Atras() const { return Preso() && (Exercicio() || Txt("camera") == "atras"); }
+bool Carreira::Atras() const { return Preso() && cameraAtras; }
 
 // ---------- Elenco ----------
 void Carreira::Prepara(TeamData *nosso, TeamData *deles) {
@@ -48,7 +48,7 @@ void Carreira::Prepara(TeamData *nosso, TeamData *deles) {
   // o banco traz profissionais; aqui todos descem (ou sobem) para o nivel do jogo da vez
   float nivel = clamp(Num("nivel", 45) / 58.0f, 0.55f, 1.35f);
   for (int t = 0; t < 2; t++) { TeamData *d = t ? deles : nosso; for (unsigned int i = 0; i < d->GetPlayerNum(); i++) d->GetPlayerData(i)->Escala(nivel); }
-  std::string pos = Txt("pos", "CA");
+  std::string pos = Txt("vaga", Txt("pos", "CA"));
   static const struct { const char *p; e_PlayerRole r[4]; } P[] = {
     { "ZAG", { e_PlayerRole_CB, e_PlayerRole_CB, e_PlayerRole_CB, e_PlayerRole_CB } }, { "LAT", { e_PlayerRole_RB, e_PlayerRole_LB, e_PlayerRole_CB, e_PlayerRole_CB } }, { "VOL", { e_PlayerRole_DM, e_PlayerRole_CM, e_PlayerRole_AM, e_PlayerRole_CM } },
     { "MEI", { e_PlayerRole_AM, e_PlayerRole_CM, e_PlayerRole_DM, e_PlayerRole_CM } }, { "PON", { e_PlayerRole_RM, e_PlayerRole_LM, e_PlayerRole_AM, e_PlayerRole_CF } }, { "CA", { e_PlayerRole_CF, e_PlayerRole_AM, e_PlayerRole_RM, e_PlayerRole_CM } } };
@@ -94,7 +94,7 @@ void Carreira::Decide() {
 Player *Carreira::Cobrador(Team *t, int tipo, const Vector3 &bola) const {
   if (!Preso() || t->GetID() != 0) return 0;
   if (Exercicio()) return atleta;
-  std::string pos = Txt("pos"); if (pos != "MEI" && pos != "PON" && pos != "CA") return 0;
+  std::string pos = Txt("vaga", Txt("pos")); if (pos != "MEI" && pos != "PON" && pos != "CA") return 0;
   if (tipo == e_SetPiece_Penalty) return atleta;
   return tipo == e_SetPiece_FreeKick && (Vector3(match->GetTeam(1)->GetSide() * pitchHalfW, 0, 0) - bola).GetLength() < 34 ? atleta : 0;
 }
@@ -133,9 +133,9 @@ std::string Carreira::Resultado() {
     return t;
   }
   int a = match ? match->GetMatchData()->GetGoalCount(0) : 0, b = match ? match->GetMatchData()->GetGoalCount(1) : 0;
-  std::string pos = Txt("pos"); bool defesa = pos == "ZAG" || pos == "LAT" || pos == "VOL";
+  std::string pos = Txt("vaga", Txt("pos")); bool defesa = pos == "ZAG" || pos == "LAT" || pos == "VOL";
   float n = 6.0f + gols * 1.1f + assist * 0.8f + certos * 0.05f - (passes - certos) * 0.06f + desarmes * (defesa ? 0.18f : 0.12f) + std::max(0, noAlvo - gols) * 0.18f - perdas * 0.05f + (a > b ? 0.3f : a < b ? -0.3f : 0) - b * (defesa ? 0.18f : 0.05f) + (defesa && b == 0 ? 0.4f : 0);
-  snprintf(t, sizeof(t), "{\"nota\":%.1f,\"gols\":%d,\"assist\":%d,\"defesas\":0,\"desarmes\":%d,\"passes\":[%d,%d],\"placar\":[%d,%d],\"faltas\":0,\"dribles\":0,\"chutes\":%d}", clamp(n, 3.0f, 10.0f), gols, assist, desarmes, certos, passes, a, b, chutes);
+  snprintf(t, sizeof(t), "{\"nota\":%.1f,\"gols\":%d,\"assist\":%d,\"defesas\":0,\"desarmes\":%d,\"passes\":[%d,%d],\"placar\":[%d,%d],\"faltas\":0,\"dribles\":0,\"chutes\":%d,\"camera\":\"%s\"}", clamp(n, 3.0f, 10.0f), gols, assist, desarmes, certos, passes, a, b, chutes, cameraAtras ? "atras" : "lado");
   return t;
 }
 

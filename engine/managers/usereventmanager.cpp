@@ -216,6 +216,10 @@ extern "C" JNIEXPORT jfloatArray JNICALL Java_org_libsdl_app_SDLActivity_carreir
     jfloatArray r = env->NewFloatArray(v.size()); if (r) env->SetFloatArrayRegion(r, 0, v.size(), &v[0]); return r;
 }
 
+extern "C" JNIEXPORT jboolean JNICALL Java_org_libsdl_app_SDLActivity_carreiraTrocaCamera(JNIEnv* env, jclass cls) {
+    Carreira::Get().TrocaCamera(); return Carreira::Get().Atras() ? JNI_TRUE : JNI_FALSE;
+}
+
 extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_cidadeEstado(JNIEnv* env, jclass cls) {
     boost::shared_ptr<GameTask> t = GetGameTask();
     return env->NewStringUTF(t && t->GetCidade() ? t->GetCidade()->Estado().c_str() : "");

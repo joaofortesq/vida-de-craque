@@ -16,6 +16,7 @@
 // i do not offer support, so don't ask. to be used for inspiration :)
 
 #include "player.hpp"
+#include "../../carreira/carreira.hpp"
 
 #include <cmath>
 
@@ -111,8 +112,8 @@ void Player::Activate(boost::intrusive_ptr<Node> humanoidSourceNode, boost::intr
   if (GetContext()->debugMode != e_DebugMode_Off) buf_debugCaptionShowCondition = true;
 
 #ifndef GPFB_HEADLESS
-  nameCaption = new Gui2Caption(GetContext()->menuTask->GetWindowManager(), "game_player_name_" + int_to_str(id), 0, 0, 1, 2.0, playerData->GetLastName());
-  nameCaption->SetTransparency(0.3f);
+  nameCaption = new Gui2Caption(GetContext()->menuTask->GetWindowManager(), "game_player_name_" + int_to_str(id), 0, 0, 1, Carreira::Get().Ligada() ? 3.6 : 2.0, playerData->GetLastName());
+  nameCaption->SetTransparency(Carreira::Get().Ligada() ? 0.0f : 0.3f);
   GetContext()->menuTask->GetWindowManager()->GetRoot()->AddView(nameCaption);
   debugCaption = new Gui2Caption(GetContext()->menuTask->GetWindowManager(), "game_player_debug_" + int_to_str(id), 0, 0, 1, 1.6, "debug");
   GetContext()->menuTask->GetWindowManager()->GetRoot()->AddView(debugCaption);
@@ -466,11 +467,13 @@ void Player::Put2D() {
   if (fetchedbuf_nameCaptionShowCondition) {
     //Vector3 captionPos3D = fetchedbuf_nameCaptionPos;
     //Vector3 captionPos2D = GetProjectedCoord(captionPos3D, match->GetCamera());
-    Vector3 captionPos3D = GetProjectedCoord(GetGeomPosition() + Vector3(0, 0.5f, 2.4f), match->GetCamera()); // geom pos because in Put2D, we cannot access normal class vars (because multithreading)
+    const bool meu = Carreira::Get().Preso() && Carreira::Get().Atleta() == this;
+    float tx = -1, ty = -1; Vector3 captionPos3D(-100, -100, 0); // a mesma conta das marcas da tela: serve em qualquer formato de celular
+    if (match->NaTela(GetGeomPosition() + Vector3(0, 0, meu ? 2.42f : 2.35f), tx, ty)) GetContext()->menuTask->GetWindowManager()->TelaParaPercentual(tx, ty, captionPos3D.coords[0], captionPos3D.coords[1]);
     float w, h;
     nameCaption->GetSize(w, h);
-    nameCaption->SetColor(fetchedbuf_playerColor);
-    nameCaption->SetOutlineColor(fetchedbuf_playerColor * 0.4f);
+    nameCaption->SetColor(meu ? Vector3(255, 235, 60) : fetchedbuf_playerColor);
+    nameCaption->SetOutlineColor(meu ? Vector3(20, 20, 20) : fetchedbuf_playerColor * 0.4f);
     nameCaption->SetPosition(captionPos3D.coords[0] - w * 0.5f, captionPos3D.coords[1] - h);
 
     nameCaption->SetCaption(fetchedbuf_nameCaption);

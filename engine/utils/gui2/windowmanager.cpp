@@ -146,6 +146,13 @@ namespace blunted {
     if (height < 1) height = 1;
   }
 
+  void Gui2WindowManager::TelaParaPercentual(float fx, float fy, float &x_percent, float &y_percent) const {
+    int contextW, contextH, bpp; scene2D->GetContextSize(contextW, contextH, bpp);
+    int x0, y0, w, h; GetCoordinates(0, 0, 0, 0, x0, y0, w, h);
+    x_percent = (fx * contextW - x0) / (effectiveW * 0.01f);
+    y_percent = (fy * contextH - y0) / (effectiveH * 0.01f);
+  }
+
   int Gui2WindowManager::GetWidthPixels(float percentage) {
     int width = int(round(effectiveW * percentage * 0.01f));
     if (width < 1) width = 1;

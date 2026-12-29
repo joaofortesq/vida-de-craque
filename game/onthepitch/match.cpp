@@ -68,6 +68,7 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
 #endif
 
   trainingManager = nullptr;
+  camNova = true;
   camera2DForward = Vector3(0.0f, 1.0f, 0.0f);
   iterations.SetData(0);
   actualTime_ms = 0;
@@ -298,6 +299,7 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
   // human gamers
 
   Log(e_Notice, "Match", "Match", "Human gamer controller init");
+  CriaMarcas();
 
 #ifndef GPFB_HEADLESS
   UpdateControllerSetup();
@@ -1053,10 +1055,31 @@ void Match::UpdateIngameCamera() {
       return;
 
     } else {
+      if (atras) { // Rumo ao Estrelato: atras do atleta, virando sem pressa para a jogada
+        Player *eu = Carreira::Get().Atleta(); Vector3 p = eu->GetPosition(), bola = (ball->Predict(250).Get2D() - p), eixo(oppSide, 0, 0), marca;
+        float longe = (currentBallPos - p).Get2D().GetLength(); bool tenho = teams[0]->GetDesignatedTeamPossessionPlayer() == eu && longe < 3.0f;
+        Vector3 quer = tenho || longe < 2.0f ? ((goalTarget - p).Get2D().GetNormalized(eixo) * 0.6f + eixo * 0.4f) : bola.GetNormalized(eixo) * 0.85f + eixo * 0.15f;
+        if (Carreira::Get().ProximaMarca(marca)) quer = (marca - p).Get2D();
+        float alvoGiro = quer.GetNormalized(eixo).GetAngle2D();
+        if (camNova || (p - camVelho).GetLength() > 6.0f) { camGiro = alvoGiro; }
+        float dif = alvoGiro - camGiro; while (dif > pi) dif -= 2 * pi; while (dif < -pi) dif += 2 * pi;
+        float passo = clamp(dif * 2.4f, tenho ? -0.9f : -2.0f, tenho ? 0.9f : 2.0f); if (fabs(dif) < 0.07f) passo = 0;
+        camGiro += passo * 0.01f;
+        Vector3 olha(cos(camGiro), sin(camGiro), 0), fica = p - olha * 10.4f + Vector3(0, 0, 4.7f);
+        fica.coords[0] = clamp(fica.coords[0], -pitchHalfW - 6.5f, pitchHalfW + 6.5f);
+        fica.coords[1] = clamp(fica.coords[1], -pitchHalfH - 6.0f, pitchHalfH + 6.0f);
+        cameraNodePosition = camNova || (p - camVelho).GetLength() > 6.0f ? fica : cameraNodePosition * 0.88f + fica * 0.12f;
+        camNova = false; camVelho = p;
+        cameraOrientation.SetAngleAxis(0.425f * pi, Vector3(1, 0, 0));
+        cameraNodeOrientation.SetAngleAxis(camGiro + 1.5f * pi, Vector3(0, 0, 1));
+        cameraFOV = 48.0f; cameraNearCap = 0.5f; cameraFarCap = 300.0f;
+        camera2DForward = olha;
+        return;
+      }
+
       // Free Play: 3rd-person follow cam tracking the active user-controlled player
       Player *activePlayer = GetDesignatedPossessionPlayer();
       if (!activePlayer || activePlayer->GetTeamID() != 0) activePlayer = teams[0]->GetDesignatedTeamPossessionPlayer(); // nunca atras do goleiro adversario
-      if (atras) activePlayer = Carreira::Get().Atleta();
       Vector3 playerPos = activePlayer ? activePlayer->GetPosition() : currentBallPos;
 
       Vector3 toGoal = (goalTarget - playerPos).GetNormalized(Vector3(oppSide, 0, 0));
@@ -1064,11 +1087,6 @@ void Match::UpdateIngameCamera() {
 
       // Blend looking mostly toward the opponent goal with subtle facing bias
       Vector3 lookDir = (toGoal * 0.70f + facingDir * 0.30f).GetNormalized(toGoal);
-      if (atras) { // sem a bola, a camera do atleta procura por ela
-        Vector3 bola = (currentBallPos - playerPos).Get2D(); float quanto = NormalizedClamp(bola.GetLength(), 2.5f, 12.0f) * 0.8f;
-        lookDir = (lookDir * (1.0f - quanto) + bola.GetNormalized(lookDir) * quanto).GetNormalized(lookDir);
-        static Vector3 suave(1, 0, 0); suave = (suave * 0.955f + lookDir * 0.045f).GetNormalized(lookDir); lookDir = suave;
-      }
 
       Vector3 camPosDesired = playerPos - lookDir * 8.5f + Vector3(0, 0, 3.2f);
       camPosDesired.coords[0] = clamp(camPosDesired.coords[0], -pitchHalfW - 3.0f, pitchHalfW + 3.0f);
@@ -1079,7 +1097,7 @@ void Match::UpdateIngameCamera() {
 
       Vector3 lookTarget = playerPos + lookDir * 14.0f + Vector3(0, 0, 1.0f);
       float ballDist = (currentBallPos - playerPos).GetLength();
-      if (!atras && ballDist > 3.0f && currentBallPos.coords[0] * oppSide > playerPos.coords[0] * oppSide) {
+      if (ballDist > 3.0f && currentBallPos.coords[0] * oppSide > playerPos.coords[0] * oppSide) {
         // Track ball when shot towards goal or passed forward
         lookTarget = lookTarget * 0.4f + currentBallPos * 0.6f;
       }
@@ -1626,9 +1644,42 @@ void Match::FetchPutBuffers() {
   }
 }
 
+void Match::CriaMarcas() {
+#ifndef GPFB_HEADLESS
+  if (!Carreira::Get().Ligada()) return;
+  Material mt; mt.shininess = 0.1f; mt.specular_amount = 0.0f; mt.self_illumination = Vector3(1.0f, 0, 0);
+  mt.diffuseTexture = ResourceManagerPool::GetInstance().GetManager<Surface>(e_ResourceType_Surface)->Fetch("media/objects/helpers/yellow.png", true, true);
+  const int E = GetTriangleMeshElementCount(), L = 28;
+  auto malha = [&](const std::string &nome, const std::vector<Vector3> &v, const std::vector<Vector3> &nn, const std::vector<unsigned int> &id) {
+    int n = v.size(); float *o = new float[n * 3 * E]; memset(o, 0, sizeof(float) * n * 3 * E);
+    for (int i = 0; i < n; i++) for (int j = 0; j < 3; j++) { o[i * 3 + j] = v[i].coords[j]; o[(n + i) * 3 + j] = nn[i].coords[j]; o[(2 * n + i) * 3 + j] = j < 2 ? 0.5f : 0.0f; o[(3 * n + i) * 3 + j] = j == 0; o[(4 * n + i) * 3 + j] = j == 1; }
+    boost::intrusive_ptr < Resource<GeometryData> > d(new Resource<GeometryData>(nome)); d->GetResource()->AddTriangleMesh(mt, o, n * 3 * E, id);
+    boost::intrusive_ptr<Geometry> g = boost::static_pointer_cast<Geometry>(ObjectFactory::GetInstance().CreateObject(nome, e_ObjectType_Geometry));
+    context->scene3D->CreateSystemObjects(g); g->SetGeometryData(d); g->SetLocalMode(e_LocalMode_Absolute); GetDynamicNode()->AddObject(g); g->SetPosition(Vector3(0, 0, -50), false); return g;
+  };
+  std::vector<Vector3> v, n; std::vector<unsigned int> id;
+  for (int i = 0; i < L; i++) { float a = 2 * pi * i / L; Vector3 d(cos(a), sin(a), 0); v.push_back(d * 0.62f); v.push_back(d * 0.80f); n.push_back(Vector3(0, 0, 1)); n.push_back(Vector3(0, 0, 1)); unsigned int p = i * 2, q = ((i + 1) % L) * 2; unsigned int t[] = { p, p + 1, q + 1, p, q + 1, q }; id.insert(id.end(), t, t + 6); }
+  anelEu = malha("anel_eu", v, n, id);
+  v.clear(); n.clear(); id.clear();
+  const int K = 4; v.push_back(Vector3(0, 0, 0)); n.push_back(Vector3(0, 0, -1)); v.push_back(Vector3(0, 0, 0.34f)); n.push_back(Vector3(0, 0, 1));
+  for (int i = 0; i < K; i++) { float a = 2 * pi * i / K; v.push_back(Vector3(cos(a) * 0.17f, sin(a) * 0.17f, 0.34f)); n.push_back(Vector3(cos(a), sin(a), 0)); }
+  for (int i = 0; i < K; i++) { unsigned int p = 2 + i, q = 2 + (i + 1) % K; unsigned int t[] = { 0, q, p, 1, p, q }; id.insert(id.end(), t, t + 6); }
+  setaEu = malha("seta_eu", v, n, id);
+#endif
+}
+
+void Match::PoeMarcas() {
+#ifndef GPFB_HEADLESS
+  if (!anelEu || !setaEu) return;
+  Player *eu = Carreira::Get().Atleta(); bool sim = Carreira::Get().Preso() && eu;
+  Vector3 p = sim ? eu->GetGeomPosition().Get2D() : Vector3(0, 0, -50);
+  anelEu->SetPosition(p + Vector3(0, 0, 0.03f), false);
+  setaEu->SetPosition(p + Vector3(0, 0, 1.98f + 0.04f * sin(fetchedbuf_actualTime_ms * 0.006f)), false);
+#endif
+}
+
 void Match::Put() {
 #ifndef GPFB_HEADLESS
-  { Vector3 p = camera->GetDerivedPosition(); Quaternion r = camera->GetDerivedRotation(); float f = camera->GetFOV(); boost::mutex::scoped_lock l(travaTela); telaPos = p; telaRot = r; telaFov = f; }
 #endif
 
   if (GetIterations() < 2) return; // no processes done yet (todo: this is not the correct way to measure that :p)
@@ -1694,6 +1745,7 @@ void Match::Put() {
     teams[0]->Put();
     teams[1]->Put();
     officials->Put();
+    PoeMarcas();
 
   } else { // pause
 #ifndef GPFB_HEADLESS
@@ -1702,6 +1754,9 @@ void Match::Put() {
   }
 
   GetDynamicNode()->RecursiveUpdateSpatialData(e_SpatialDataType_Both);
+#ifndef GPFB_HEADLESS
+  { Vector3 p = camera->GetDerivedPosition(); Quaternion r = camera->GetDerivedRotation(); float f = camera->GetFOV(); boost::mutex::scoped_lock l(travaTela); telaPos = p; telaRot = r; telaFov = f; }
+#endif
 
   if (!pause) {
 
