@@ -132,9 +132,48 @@ struct GLfunctions {
 #endif
   }
 
+  // Campo: so o tamanho da imagem acompanha o aparelho. Diferente da cidade, aqui nunca se espera pelo ritmo: o motor aguarda
+  // o desenho, e uma pausa nesta linha atrasaria a fisica. O Android amplia a imagem menor para a tela, sem passada extra.
+  static void ResolucaoDoCampo(SDL_Window *window, int cheioW, int cheioH) {
+    typedef std::chrono::steady_clock R;
+    static float menor = 0, lento, rapido, escala = 1, teto = 1, soma = 0; static int n = 0, bons = 0, paciencia = 8; static R::time_point ultimo = R::now();
+    R::time_point agora = R::now(); float quadro = std::chrono::duration<float, std::milli>(agora - ultimo).count(); ultimo = agora;
+    if (!g_campo.Unica() || !g_campo.desenhou) return;
+    if (menor == 0) { // Leve busca 60 quadros por segundo; Media, nunca menos de 30
+      bool leve = std::getenv("VDC_H") && atoi(std::getenv("VDC_H")) > 0 && atoi(std::getenv("VDC_H")) <= 540;
+      menor = leve ? 0.80f : 0.75f; lento = leve ? 19.0f : 31.0f; rapido = leve ? 17.4f : 24.0f;
+    }
+#ifdef __ANDROID__
+    EGLDisplay d = eglGetCurrentDisplay(); EGLSurface s = eglGetCurrentSurface(EGL_DRAW); EGLint w = 0, h = 0;
+    if (eglQuerySurface(d, s, EGL_WIDTH, &w) && eglQuerySurface(d, s, EGL_HEIGHT, &h) && w > 0 && h > 0) { g_campo.telaW = std::min<int>(w, cheioW); g_campo.telaH = std::min<int>(h, cheioH); }
+#else
+    if (const char *e = std::getenv("VDC_ESCALA")) { g_campo.telaW = (int)(cheioW * atof(e)) / 2 * 2; g_campo.telaH = (int)(cheioH * atof(e)) / 2 * 2; } // teste: usa so um canto da janela
+#endif
+    if (quadro > 200) return; // carregando ou voltando de segundo plano
+    soma += quadro; if (++n < 45) return;
+    float media = soma / n, nova = escala; n = 0; soma = 0;
+    if (media > lento) {
+      if (escala > menor + 0.01f) {
+        if (bons < 0) paciencia = std::min(paciencia * 2, 64); // acabou de aumentar e nao aguentou: demora mais para tentar de novo
+        nova = std::max(menor, escala * (media > lento * 1.3f ? 0.85f : 0.93f));
+      }
+      bons = 0;
+    } else if (media < rapido && ++bons >= paciencia && escala < teto - 0.01f) { nova = std::min(teto, escala * 1.07f); bons = -4; }
+#ifdef __ANDROID__
+    if (std::fabs(nova - escala) > 0.005f || (g_campo.telaW > 0 && std::abs(g_campo.telaW - (int)(cheioW * escala) / 2 * 2) > 2)) {
+      escala = nova; SDL_SysWMinfo i; SDL_VERSION(&i.version);
+      if (SDL_GetWindowWMInfo(window, &i) && i.info.android.window) ANativeWindow_setBuffersGeometry(i.info.android.window, (int)(cheioW * escala) / 2 * 2, (int)(cheioH * escala) / 2 * 2, ANativeWindow_getFormat(i.info.android.window));
+      Log(e_Notice, "Campo", "Resolucao", "imagem " + int_to_str((int)(escala * 100)) + "%, media " + int_to_str((int)(media * 10)) + " decimos de ms");
+    }
+#else
+    if (nova != escala) Log(e_Notice, "Campo", "Resolucao", "imagem " + int_to_str((int)(nova * 100)) + "%, media " + int_to_str((int)(media * 10)) + " decimos de ms");
+    escala = nova;
+#endif
+  }
+
   void OpenGLRenderer3D::SwapBuffers() {
     auto t0 = std::chrono::steady_clock::now();
-    if (g_cidade.ligada) RitmoDaCidade(window, context_width, context_height); else SDL_GL_SwapWindow(window);
+    if (g_cidade.ligada) RitmoDaCidade(window, context_width, context_height); else { SDL_GL_SwapWindow(window); ResolucaoDoCampo(window, context_width, context_height); }
     float swapMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count();
     PerformanceProfiler::GetInstance().RecordSwap(swapMs);
   }
@@ -158,6 +197,10 @@ struct GLfunctions {
     SetDepthMask(false);
     mapping.glDisable(GL_CULL_FACE);
 
+    // placar, nomes e radar sao medidos pela tela inteira; com a imagem menor, so a area de desenho encolhe e nada e cortado
+    const bool menor = g_campo.Unica() && g_campo.telaW > 0 && g_campo.telaW < context_width;
+    if (menor) SetViewport(0, 0, g_campo.telaW, g_campo.telaH);
+
     UseShader("overlay");
 
     // VK: TODO: check window size instead?
@@ -180,6 +223,7 @@ struct GLfunctions {
     }
 
     mapping.glBindVertexArray(0);
+    if (menor) SetViewport(0, 0, context_width, context_height);
 
     mapping.glEnable(GL_DEPTH_TEST);
     mapping.glEnable(GL_CULL_FACE);

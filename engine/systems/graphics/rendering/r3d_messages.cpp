@@ -20,6 +20,7 @@ namespace blunted {
   void EstadoCampo::Prepara() {
     const char *luz = std::getenv("VDC_LUZ"), *leve = std::getenv("VDC_LEVE");
     nova = !(luz && std::string(luz) == "classica");
+    telaW = telaH = 0; desenhou = false;  // outra partida no mesmo processo comeca do zero
     unica = nova && leve && std::string(leve) == "1";
     mapaSombra = nova && !(leve && std::string(leve) == "1") ? 2048 : 1024;  // so na Alta: sao 8 MB em vez de 2
   }
@@ -147,8 +148,9 @@ namespace blunted {
     renderer->BindFrameBuffer(view.gBufferID);
 
     // framebuffer starts at lower left 0,0
+    const bool campoMenor = g_campo.Unica() && g_campo.telaW > 0 && g_campo.telaW < view.width;
     const bool menor = g_cidade.ligada && g_cidade.telaW > 0 && g_cidade.telaW < view.width;
-    const int vw = menor ? g_cidade.telaW : view.width, vh = menor ? g_cidade.telaH : view.height;
+    const int vw = menor ? g_cidade.telaW : campoMenor ? g_campo.telaW : view.width, vh = menor ? g_cidade.telaH : campoMenor ? g_campo.telaH : view.height;
     renderer->SetViewport(0, 0, vw, vh);
 
     renderer->SetMatrix("projectionMatrix", projectionMatrix);
@@ -277,7 +279,8 @@ namespace blunted {
       targets.push_back(e_TargetAttachment_Back);
       renderer->SetRenderTargets(targets);
       targets.clear();
-      renderer->SetViewport(view.x, height - (view.y + view.height), view.width, view.height);
+      g_campo.desenhou = true;
+      if (campoMenor) renderer->SetViewport(0, 0, vw, vh); else renderer->SetViewport(view.x, height - (view.y + view.height), view.width, view.height);
       renderer->UseShader(f);
       renderer->SetTextureUnit(2);
       renderer->BindTexture(view.gBuffer_DepthTexID);
@@ -289,9 +292,9 @@ namespace blunted {
       Matrix4 m = viewMatrix.GetInverse();
       float ty = tan(buffer.cameraFOV * 0.5f * 3.14159265f / 180.0f), tx = ty * view.width / (view.height * 1.0f);
       renderer->SetUniformMatrix4(f, "inverseProjectionViewMatrix", (projectionMatrix * viewMatrix).GetInverse());
-      renderer->SetUniformFloat2(f, "tela", view.width, view.height);
-      renderer->SetUniformFloat2(f, "canto", view.x, height - (view.y + view.height));
-      renderer->SetUniformFloat2(f, "usado", 1.0f, 1.0f);
+      renderer->SetUniformFloat2(f, "tela", vw, vh);
+      renderer->SetUniformFloat2(f, "canto", campoMenor ? 0 : view.x, campoMenor ? 0 : height - (view.y + view.height));
+      renderer->SetUniformFloat2(f, "usado", vw / (float)view.width, vh / (float)view.height);
       renderer->SetUniformFloat3(f, "olho", m.elements[3], m.elements[7], m.elements[11]);
       renderer->SetUniformFloat3(f, "ceuLado", m.elements[0] * tx, m.elements[4] * tx, m.elements[8] * tx);
       renderer->SetUniformFloat3(f, "ceuCima", m.elements[1] * ty, m.elements[5] * ty, m.elements[9] * ty);

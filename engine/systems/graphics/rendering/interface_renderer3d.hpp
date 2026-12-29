@@ -50,6 +50,8 @@ namespace blunted {
     bool nova = false;
     int mapaSombra = 1024;            // pontos de cada lado do mapa de sombra
     float raioSombra = 66.0f;         // meia medida da area com sombra: o campo inteiro, de canto a canto
+    int telaW = 0, telaH = 0;         // tamanho real do quadro com a resolucao automatica; 0 = inteiro
+    bool desenhou = false;            // ja ha partida na tela: antes disso (carregamento) nada muda de tamanho
     void Prepara();
     bool unica = false;               // Leve e Media: luz, sombra, neblina, ceu e acabamento numa passada (fimcidade com VDC_CAMPO)
     float noite = 0, poente = 0;      // 0 a 1, para o ceu e a luz ambiente
