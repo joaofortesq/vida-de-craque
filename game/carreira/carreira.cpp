@@ -56,7 +56,7 @@ void Carreira::Prepara(TeamData *nosso, TeamData *deles) {
 
 void Carreira::Comeca(Match *m) {
   if (!ligada) return;
-  match = m; atleta = m->GetTeam(0)->GetPlayerPorVaga(vaga);
+  fimAvisado = false; match = m; atleta = m->GetTeam(0)->GetPlayerPorVaga(vaga);
   if (Exercicio()) { ladoGol = m->GetTeam(1)->GetSide(); total = (int)Num("total", 6); limite = Num("tempo", 45); }
 }
 

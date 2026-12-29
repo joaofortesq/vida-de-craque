@@ -1246,8 +1246,14 @@ void Match::Process() {
 #endif
 
   if (gameOver) {
-    // todonow: just once ^
-    sig_OnGameOver(this);
+    if (Carreira::Get().Ligada()) {  // sem passar pelas paginas do menu antigo, que podem nao estar abertas
+      if (!Carreira::Get().fimAvisado) {
+        Carreira::Get().fimAvisado = true;
+        float p1 = matchData->GetPossessionTime_ms(0), p2 = matchData->GetPossessionTime_ms(1), t = std::max(1.0f, p1 + p2);
+        Log(e_Notice, "Match", "GameOver", "avisando o aplicativo");
+        UserEventManager::GetInstance().NotifyGameOver(matchData->GetGoalCount(0), matchData->GetGoalCount(1), (int)round(p1 / t * 100.0f), (int)round(p2 / t * 100.0f), matchData->GetShots(0), matchData->GetShots(1));
+      }
+    } else sig_OnGameOver(this);
   }
 
   if (trainingManager) {

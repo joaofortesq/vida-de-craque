@@ -24,6 +24,7 @@ class Carreira {
 
     bool Ligada() const { return ligada; }
     bool Exercicio() const { return ligada && modo != "partida"; }
+    bool fimAvisado = false;
     float Minutos() const { return Num("minutos", 4); }
 
     void Prepara(TeamData *nosso, TeamData *deles);      // poe o atleta no time e acerta o nivel dos outros
