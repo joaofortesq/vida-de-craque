@@ -1,8 +1,7 @@
-# Vida de Craque: partida, treino e cidade
+# Vida de Craque
 
-Versão de teste, só para Android: partida de 11 contra 11 e quatro treinos (livre, falta, escanteio e pênalti).
-Também dá para andar pela cidade (menu CIDADE), com moradores, carros, bicicleta e interiores. Aceita controle de PS4, Xbox e parecidos.
-A carreira ainda não está aqui.
+Versão de teste, só para Android: a carreira inteira num jogo só. Você cria o atleta, vive em Nova Araçá, treina, joga a Copa do Vale e pode virar profissional.
+Dá para andar e pedalar pela cidade, entrar em 16 lugares, trabalhar na padaria, fazer entregas, cuidar da família e jogar cada treino e cada partida. Aceita controle de PS4, Xbox e parecidos.
 
 ## Baixar
 
@@ -25,7 +24,7 @@ Este projeto não foi feito do zero. A base é:
 - Dificuldade e duração agora valem na partida (antes o motor ignorava a escolha).
 - Os times entram com o uniforme titular; o visitante troca só quando as cores se confundem.
 - Qualidade gráfica (leve, média, alta), medidor de FPS e aviso com detalhes se o jogo fechar sozinho.
-- O jogo roda em processo separado do menu.
+- A cidade e o campo rodam em processos separados. As regras da carreira ficam em `assets/carreira` e conversam com o motor por `ponte.js`.
 
 ## Compilar
 

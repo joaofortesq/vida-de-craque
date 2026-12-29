@@ -14,9 +14,11 @@ adb shell settings put global window_animation_scale 0; adb shell settings put s
 adb logcat -G 8M; adb install -r platform/android/app/build/outputs/apk/release/app-release.apk || exit 1
 foto() { adb exec-out screencap -p > "saida/$1.png"; }
 abre() { adb shell am start -n $P/org.libsdl.app.SDLActivity --ez startQuickMatch true --ez cidade true "$@"; }
-adb shell am start -n $P/org.libsdl.app.ui.SplashActivity; sleep 40; foto 00_titulo
+adb shell am start -n $P/org.libsdl.app.ui.SplashActivity; sleep 60; foto 00_titulo
 falhas=0
+so=$(cat ferramentas/rodadas.txt 2>/dev/null)  # vazio: todas
 rodada() { # nome, args
+  [ -n "$so" ] && ! echo " $so " | grep -q " $1 " && return
   n=$1; shift; adb logcat -c; adb shell am force-stop $P; abre --es teste64 "$(base64 -w0 ferramentas/roteiros/$n.js)" "$@"
   set -- $(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tr x ' '); L=$2; A=$1; [ "$L" -lt "$A" ] && { L=$1; A=$2; }
   toca() { adb shell "input swipe $((L*$1/1000)) $((A*$2/1000)) $((L*$3/1000)) $((A*$4/1000)) $5"; }
@@ -26,8 +28,8 @@ rodada() { # nome, args
     tarefa) sleep 62; for i in 1 2 3 4 5 6; do foto tarefa_$i; sleep 11; done ;;
     bike) sleep 62; for i in 1 2 3 4 5; do foto bike_$i; sleep 9; done ;;
     exercicio) sleep 75; foto exercicio_1; sleep 15; foto exercicio_2; sleep 60; foto exercicio_3; sleep 40; foto exercicio_4_volta ;;
-    fim) sleep 150; foto fim_1; sleep 30; foto fim_2; toca 500 800 500 800 60; sleep 3; toca 500 720 500 720 60; sleep 12; foto fim_3 ;;
-    partida) sleep 85; foto partida_1; toca 820 890 820 890 1200; sleep 10; foto partida_2; toca 160 720 240 720 6000; foto partida_3; pad 108; sleep 4; foto partida_4_pausa; toca 716 801 716 801 60; sleep 3; foto partida_5; toca 640 640 640 640 60; sleep 12; foto partida_6_volta ;;
+    fim) sleep 170; foto fim_1; sleep 50; foto fim_2; toca 500 800 500 800 60; sleep 3; toca 500 720 500 720 60; sleep 12; foto fim_3 ;;
+    partida) sleep 85; foto partida_1; toca 820 890 820 890 1200; sleep 10; foto partida_2; toca 160 720 240 720 6000; foto partida_3; pad 108; sleep 4; foto partida_4_pausa; toca 741 440 741 440 60; sleep 4; foto partida_5; toca 716 801 716 801 60; sleep 15; foto partida_6_volta ;;
   esac
   adb logcat -d > "saida/$n.txt"
   if grep -E "Fatal signal|FATAL EXCEPTION" "saida/$n.txt" | grep -q .; then echo "$n: DERRUBOU"; falhas=1
