@@ -244,6 +244,7 @@ class Match {
     unsigned long chuteMirado_ms = 0; // ultimo chute com alvo escolhido pelo jogador
     bool MiraAtiva() const { return miraAtiva; }  // falta perto do gol ou penalti a nosso favor, esperando a cobranca
     bool CameraAtras() const;                     // camera atras do jogador (treino ou cobranca)
+    boost::mutex travaTela; Vector3 telaPos; Quaternion telaRot; float telaFov = 0;
     bool NaTela(const Vector3 &ponto, float &x, float &y);              // mundo -> tela, 0 .. 1
     bool PontoDaTela(float x, float y, Vector3 &ponto, bool &noGol);    // tela -> mundo
 

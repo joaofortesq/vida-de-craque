@@ -923,9 +923,8 @@ bool Match::CameraAtras() const {
 
 bool Match::NaTela(const Vector3 &ponto, float &x, float &y) {
   Vector3 tela = GetContext()->graphicsSystem->GetContextSize();
-  float f = 1.0f / tan(camera->GetFOV() * pi / 360.0f);
-  Vector3 rel = (ponto - camera->GetDerivedPosition());
-  rel.Rotate(camera->GetDerivedRotation().GetInverse());
+  Vector3 rel; float f;
+  { boost::mutex::scoped_lock l(travaTela); if (telaFov <= 0) return false; f = 1.0f / tan(telaFov * pi / 360.0f); rel = ponto - telaPos; rel.Rotate(telaRot.GetInverse()); }  // copia da camera: a tela nunca espera pelo motor
   if (rel.coords[2] > -0.1f) return false; // atras da camera
   x = (rel.coords[0] * f / (tela.coords[0] / tela.coords[1])) / -rel.coords[2] * 0.5f + 0.5f;
   y = 0.5f - (rel.coords[1] * f) / -rel.coords[2] * 0.5f;
@@ -1625,6 +1624,9 @@ void Match::FetchPutBuffers() {
 }
 
 void Match::Put() {
+#ifndef GPFB_HEADLESS
+  { Vector3 p = camera->GetDerivedPosition(); Quaternion r = camera->GetDerivedRotation(); float f = camera->GetFOV(); boost::mutex::scoped_lock l(travaTela); telaPos = p; telaRot = r; telaFov = f; }
+#endif
 
   if (GetIterations() < 2) return; // no processes done yet (todo: this is not the correct way to measure that :p)
 

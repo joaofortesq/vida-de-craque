@@ -76,6 +76,7 @@ class Cidade {
     void NovoCorpo(const std::string &arquivo, float largura, float altura);
     void Hora(float minuto);
     void Rota(float x, float y);
+    std::vector<float> MarcasNaTela();
     void Leva(const std::string &o);
     void MostraCarga(float dt);
     void Olha(const Vector3 &de, const Vector3 &para, float dt, float rapidez);
@@ -99,7 +100,7 @@ class Cidade {
     std::vector<Gente> gente;
     std::vector<Carro> carros;
     Gente eu;
-    boost::mutex travaOrdens; std::string ultEstado, ultLugar; float aspecto;   // com o jogo pausado a trava pode estar presa: a tela nunca espera por ela
+    boost::mutex travaOrdens; std::string ultEstado; std::vector<float> ultMarcas; float aspecto;   // com o jogo pausado a trava pode estar presa: a tela nunca espera por ela
     boost::mutex trava;               // o botao da tela vem de outra linha de execucao
 
     int sala;                         // -1 = rua

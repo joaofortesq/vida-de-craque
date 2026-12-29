@@ -518,8 +518,10 @@ std::string Cidade::Estado() {
   return ultEstado;
 }
 
-std::vector<float> Cidade::Marcas() {
-  std::unique_lock<boost::mutex> l(trava, std::try_to_lock); if (!l.owns_lock()) return std::vector<float>();
+std::vector<float> Cidade::Marcas() { boost::mutex::scoped_lock l(travaOrdens); return ultMarcas; }
+
+// Feito na linha do jogo: a camera tem trava propria, presa enquanto o aplicativo esta em segundo plano
+std::vector<float> Cidade::MarcasNaTela() {
   std::vector<float> r; if (cena || foco >= 0) return r;
   Vector3 de = camera->GetPosition();
   float f = 1 / std::tan(camera->GetFOV() * PI_ / 360);
@@ -702,6 +704,7 @@ void Cidade::Put() {
   std::vector<std::string> pedidos; { boost::mutex::scoped_lock o(travaOrdens); pedidos.swap(ordens); }
   boost::mutex::scoped_lock l(trava);
   for (size_t i = 0; i < pedidos.size(); i++) Cumpre(pedidos[i]);
+  { std::vector<float> m = MarcasNaTela(); boost::mutex::scoped_lock o(travaOrdens); ultMarcas.swap(m); }
   unsigned long long agora = SDL_GetPerformanceCounter();
   float dt = ultimo ? (float)((agora - ultimo) / (double)SDL_GetPerformanceFrequency()) : 0;
   ultimo = agora;
