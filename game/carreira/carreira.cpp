@@ -1,6 +1,7 @@
 // Vida de Craque: o atleta da carreira dentro do campo (partida e exercicios). GPL v3.
 
 #include "carreira.hpp"
+#include "../onthepitch/player/humanoid/atleta.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -57,6 +58,9 @@ void Carreira::Prepara(TeamData *nosso, TeamData *deles) {
   if (vaga < 0) vaga = playerNum - 1;
   PlayerData *d = nosso->GetPlayerData(vaga);
   d->Atleta(Txt("nome", "Atleta"), clamp(Num("altura", 172) / 100.0f, 1.5f, 2.05f), (int)Num("pele", 2), Txt("cabelo", "short01"), Txt("corcabelo", "black"));
+  d->SetAparencia(Txt("eu"), CorpoAtleta::Cor(Txt("tomdepele")));
+  if (Txt("chuteira").size() == 7) d->SetBootStyle(Txt("chuteira"));
+  const int camisa = pos == "GOL" ? 1 : 10; d->SetNumero(camisa); if (camisa != vaga + 1 && camisa <= (int)nosso->GetPlayerNum()) nosso->GetPlayerData(camisa - 1)->SetNumero(vaga + 1);  // a 10 e sua; quem usava fica com o numero da sua vaga
   for (auto &s : S) d->SetStat(s[0], clamp((Num(s[1], 45) * 0.65f + Num(s[2], 45) * 0.35f) / 100.0f, 0.12f, 0.98f));
   std::string a = Txt("time1"), b = Txt("time2"); if (!a.empty()) nosso->Renomeia(a, Txt("sigla1")); if (!b.empty()) deles->Renomeia(b, Txt("sigla2"));
 }

@@ -57,17 +57,28 @@ D.ITENS = {
   fone: { n: 'Fone sem fio', d: 'Descansa mais no ônibus dos jogos fora.', p: 120, unico: 1 }, videogame: { n: 'Videogame', d: 'Nova opção no sofá de casa.', p: 1200, unico: 1 }, celular: { n: 'Celular novo', d: 'Fotos melhores: cada postagem rende mais seguidores.', p: 1600, unico: 1 },
   livro: { n: 'Livro de tática', d: 'Estudar em casa também melhora a visão de jogo.', p: 35, unico: 1 }
 };
-// Roupas: "av" é o corpo usado, "e" é o estilo (rende seguidores), "cor" libera a troca de cor da camisa
+// Roupas: "av" é o corpo usado, "e" é o estilo (rende seguidores), "ja" já vem no armário.
+// cor, baixo e chu liberam a troca de cor da camisa, da parte de baixo e da chuteira; "uniforme" usa o corpo de jogo com a folha pintada
+const claraCor = h => parseInt(h.slice(1, 3), 16) * .3 + parseInt(h.slice(3, 5), 16) * .59 + parseInt(h.slice(5, 7), 16) * .11 > 140, dupla = h => claraCor(h) ? '#23262e' : '#f4f4f2';
 D.ROUPAS = {
-  basico: { n: 'Camisa polo e bermuda', d: 'O de todo dia. A cor você escolhe.', p: 0, e: 0, cor: 1 },
+  basico: { n: 'Camisa polo e bermuda', d: 'O de todo dia.', p: 0, e: 0, cor: 1, baixo: 1, ja: 1 },
+  treino: { n: 'Conjunto de treino', d: 'Camisa lisa, calção, meião e chuteira.', p: 0, e: 0, cor: 1, baixo: 1, chu: 1, ja: 1, uniforme: a => [a.camisa, dupla(a.camisa), a.bermuda, a.camisa, 'liso', dupla(a.camisa), a.chuteira].join(',') },
+  estampada: { n: 'Camiseta estampada e jeans', d: 'Simples e boa.', p: 60, e: 1, av: 'Male_Adult_16', ja: 1 },
+  uniforme: { n: 'Uniforme do clube', d: 'A camisa da base do Pinhal. É a mesma do campo.', p: 0, e: 1, chu: 1, clube: 1, uniforme: a => 'pin_kit_01+' + a.chuteira },
+  regata: { n: 'Regata e calção', d: 'Para academia e dia de sol.', p: 45, e: 1, av: 'Sports_Male_04' },
   manga: { n: 'Camisa de botão e jeans', d: 'Leve, para dia quente.', p: 55, e: 1, av: 'Male_Adult_11' },
-  estampada: { n: 'Camiseta estampada e jeans', d: 'Simples e boa.', p: 60, e: 1, av: 'Male_Adult_16' },
+  gola: { n: 'Camiseta vermelha de manga longa', d: 'Com jeans escuro e tênis.', p: 65, e: 1, av: 'Male_Adult_06' },
+  retro: { n: 'Camisa listrada antiga', d: 'De colecionador.', p: 70, e: 2, cor: 1, baixo: 1, chu: 1, uniforme: a => [a.camisa, dupla(a.camisa), a.bermuda, dupla(a.camisa), 'listras', dupla(a.camisa), a.chuteira].join(',') },
   moletom: { n: 'Moletom marrom', d: 'Para manhã fria no CT.', p: 75, e: 1, av: 'Male_Adult_20' },
   jaqueta: { n: 'Jaqueta de capuz', d: 'Boa para a noite na praça.', p: 85, e: 1, av: 'Male_Adult_04' },
+  xadrez: { n: 'Camisa xadrez e coturno', d: 'Jeans dobrado na barra.', p: 90, e: 2, av: 'Delivery_Male_01' },
   agasalho: { n: 'Agasalho esportivo', d: 'Cara de atleta.', p: 95, e: 2, av: 'Male_Adult_10' },
+  trico: { n: 'Suéter de tricô', d: 'Para o almoço de domingo.', p: 110, e: 2, av: 'Male_Adult_02' },
   corta: { n: 'Corta-vento azul', d: 'O que os garotos do Litoral usam.', p: 120, e: 2, av: 'Male_Adult_17' },
+  cardiga: { n: 'Cardigã de losangos', d: 'Chama atenção em qualquer foto.', p: 130, e: 3, av: 'Male_Adult_13' },
   jeans: { n: 'Jaqueta jeans', d: 'Para sair na foto.', p: 140, e: 3, av: 'Male_Adult_12' },
-  social: { n: 'Camisa social', d: 'Para assinar contrato sem parecer criança.', p: 150, e: 3, av: 'Business_Male_06' }
+  social: { n: 'Camisa social', d: 'Para assinar contrato sem parecer criança.', p: 150, e: 3, av: 'Business_Male_06' },
+  terno: { n: 'Terno com gravata', d: 'Para premiação e entrevista.', p: 380, e: 4, av: 'Business_Male_05' }
 };
 D.SEMANA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
 const calculaData = dia => { const d = new Date(2027, 1, dia, 12); return { sem: D.SEMANA[(dia - 1) % 7], d: d.getDate(), m: d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''), estacao: d.getMonth() < 2 || (d.getMonth() === 2 && d.getDate() < 20) ? 'verão' : d.getMonth() < 5 ? 'outono' : d.getMonth() < 8 ? 'inverno' : 'primavera' }; };

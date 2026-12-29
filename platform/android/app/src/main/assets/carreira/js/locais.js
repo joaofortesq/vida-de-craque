@@ -44,13 +44,13 @@ A.padaria_forno = async () => { const s = S(), tur = V.ativo('turno'), o = []; i
 const compra = async (ks, t) => { const s = S(), o = ks.map(k => { const q = D.ITENS[k], ja = q.unico && s.itens[k]; return { t: q.n + (ja ? ' (você já tem)' : ''), nota: VC.reais(q.p) + '. ' + q.d, off: ja || s.din < q.p, ef: { din: -q.p, passa: 5 } }; }), i = await e('Loja Bola Cheia', t, o); if (ks[i]) { s.itens[ks[i]] = (s.itens[ks[i]] || 0) + 1; V.diario('Comprou: ' + D.ITENS[ks[i]].n + '.'); VC.som.bom(); } };
 A.loja_chuteiras = () => compra(['chuteira', 'caneleira'], 'Parede inteira de chuteira. Uma delas parece olhar para você.');
 A.loja_balcao = () => compra(['isotonico', 'livro'], 'Balcão de vidro, isotônico gelado e um livro que ninguém comprou ainda.');
-const roupas = () => { const s = S(); s.guarda = s.guarda || ['basico']; return s; };
+const roupas = () => { const s = S(); s.guarda = s.guarda || []; for (const k in D.ROUPAS) if ((D.ROUPAS[k].ja || (D.ROUPAS[k].clube && s.flags.base1)) && !s.guarda.includes(k)) s.guarda.push(k); return s; }, avenda = () => { roupas(); return Object.keys(D.ROUPAS).filter(k => !D.ROUPAS[k].clube || S().guarda.includes(k)); };
 A.loja_provador = async () => {
-  const s = roupas(), x = sala('loja'); let k = Object.keys(D.ROUPAS).find(q => !s.guarda.includes(q)) || 'basico'; pose({ x: x.x - 4.9, z: x.z + 1.1, ang: Math.PI / 2, giro: Math.PI / 2 });
-  const r = await U().vitrine(Object.keys(D.ROUPAS), k, q => VC.principal.refazBoneco(q)); if (r && !s.guarda.includes(r)) { const q = D.ROUPAS[r]; if (paga(q.p)) { V.muda({ din: -q.p, passa: 15, moral: 4 }); s.guarda.push(r); s.at.look = r; V.diario('Comprou roupa nova: ' + q.n + '.'); VC.som.bom(); } } else if (r) s.at.look = r; VC.principal.refazBoneco();
+  const s = roupas(), x = sala('loja'); let k = avenda().find(q => !s.guarda.includes(q)) || 'basico'; pose({ x: x.x - 4.9, z: x.z + 1.1, ang: Math.PI / 2, giro: Math.PI / 2 });
+  const r = await U().vitrine(avenda(), k, q => VC.principal.refazBoneco(q)); if (r && !s.guarda.includes(r)) { const q = D.ROUPAS[r]; if (paga(q.p)) { V.muda({ din: -q.p, passa: 15, moral: 4 }); s.guarda.push(r); s.at.look = r; V.diario('Comprou roupa nova: ' + q.n + '.'); VC.som.bom(); } } else if (r) s.at.look = r; VC.principal.refazBoneco();
 };
 A.loja_arara = A.loja_provador;
-A.armario = async () => { VC.principal.encara(); const s = roupas(), r = await U().vitrine(s.guarda, s.at.look || 'basico', (q, c) => { if (c) s.at.camisa = c; VC.principal.refazBoneco(q); }, true); if (r) s.at.look = r; VC.principal.refazBoneco(); };
+A.armario = async () => { VC.principal.encara(); const s = roupas(), r = await U().vitrine(avenda(), s.at.look || 'basico', q => VC.principal.refazBoneco(q), true); if (r) s.at.look = r; VC.principal.refazBoneco(); };
 
 // ---------- Academia: cada aparelho é um exercício de ritmo ----------
 const malha = async (o) => {

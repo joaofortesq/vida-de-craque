@@ -15,6 +15,7 @@
 #endif
 
 #include "main.hpp"
+#include "../onthepitch/player/humanoid/atleta.hpp"
 #include "base/gamecontext.hpp"
 #include "base/log.hpp"
 #include "managers/resourcemanagerpool.hpp"
@@ -222,7 +223,10 @@ void Cidade::LeCorpo(Leitor &f, Corpo &c, const std::string &nome) {
       for (int j = 0; j < 3; j++) { o[i * 3 + j] = b[j]; o[(nv + i) * 3 + j] = b[3 + j]; o[(5 * nv + i) * 3 + j] = b[8 + j]; o[(6 * nv + i) * 3 + j] = b[11 + j]; }
       o[(2 * nv + i) * 3] = b[6]; o[(2 * nv + i) * 3 + 1] = b[7];
     }
-    Material mt; mt.diffuseTexture = Textura(tex); mt.shininess = 0.12f; mt.specular_amount = 0.03f; mt.self_illumination = Vector3(-1, 0, 0);
+    Material mt;
+    if (tex.compare(0, 10, "@uniforme:") == 0) {  // "@uniforme:clube:#pele": a mesma folha que o campo usa
+      size_t p = tex.find(':', 10); mt.diffuseTexture = CorpoAtleta::Uniforme(tex.substr(10, p == std::string::npos ? p : p - 10)); mt.tinta[0] = CorpoAtleta::Cor(p == std::string::npos ? "#c98d62" : tex.substr(p + 1)) * 1.28f;
+    } else mt.diffuseTexture = Textura(tex); mt.shininess = 0.12f; mt.specular_amount = 0.03f; mt.self_illumination = Vector3(tex[0] == '@' ? -3 : -1, 0, 0);
     c.dados->GetResource()->AddTriangleMesh(mt, o, nv * 3 * E, id);
   }
 }
