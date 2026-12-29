@@ -1,7 +1,7 @@
 // Gerado por ferramentas/lista_arquivos.py
 #pragma once
 
-static const char* asset_version = "8dc83ff8b6141574";
+static const char* asset_version = "7a018191612f53bf";
 
 static const char* asset_dirs[] = {
   "carreira",
@@ -112,6 +112,7 @@ static const char* asset_dirs[] = {
   "media/blunted",
   "media/blunted/gui2",
   "media/cidade",
+  "media/estadios",
   "media/fonts",
   "media/fonts/alegreya",
   "media/menu",
@@ -1018,6 +1019,10 @@ static const char* asset_files[] = {
   "media/cidade/salas.jpg",
   "media/cidade/xt37.png",
   "media/cidade/xt38.png",
+  "media/estadios/publico.bin",
+  "media/estadios/publico.png",
+  "media/estadios/publico3d.png",
+  "media/estadios/publico_m.png",
   "media/fonts/alegreya/AlegreyaSans-ExtraBold.ttf",
   "media/fonts/alegreya/AlegreyaSansSC-Black.ttf",
   "media/fonts/alegreya/AlegreyaSansSC-Bold.ttf",

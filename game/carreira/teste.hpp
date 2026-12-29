@@ -27,6 +27,10 @@ class HumanoFalso : public IHIDevice {
         int k = (t / 1600) % 4; dir = Vector3(k == 0 ? lado : k == 2 ? -lado : 0, k == 1 ? 1 : k == 3 ? -1 : 0, 0); b[e_ButtonFunction_Sprint] = std::getenv("VDC_CORRE") != 0;
         Vector3 v = eu->GetMovement(); float ang = v.GetLength() > 0.5f ? fabs(v.GetNormalized(0).GetAngle2D(dir)) : pi; if (ang < 0.45f) { if (virou == 0) { virou = t % 1600; } } if (t % 1600 == 0) { if (n3++ > 1) { soma3 += virou ? virou : 1600; vel3 += velM / 160; } velM = 0; virou = 0; if (n3 % 8 == 0) printf("DIRECIONAL vira em %.0f ms, velocidade media %.2f, longe da bola %.1f%%\n", soma3 / (n3 - 2), vel3 / (n3 - 2), 100.0 * fora3 / t * 10); }
         velM += v.GetLength(); if ((bola - p).GetLength() > 3) fora3++; return; }
+      if (m->IsInSetPiece() && std::getenv("VDC_GESTO")) { // mira com o dedo e solta CHUTE, sem tocar no direcional
+        static int n = 0; float x, y; if (m->MiraAtiva() && t % 3000 == 0 && m->NaTela(Vector3(lado * pitchHalfW, (n++ % 2 ? 1 : -1) * 2.4f, 1.2f), x, y)) { void GestoTela(float, float, float, float, bool); GestoTela(x, y, 0.7f, 0.2f, true); }
+        return;
+      }
       if (m->IsInSetPiece()) { dir = (gol - p).GetNormalized(0); if (nos->GetController()->GetPieceTaker() == eu && !solta && t % 2500 == 0) Aperta(modo == "penalti" || modo == "falta" ? e_ButtonFunction_Shot : e_ButtonFunction_ShortPass, 250); return; }
       if (modo == "cruzamento") { if (tenho || (bola - p).GetLength() < 4) { dir = Vector3(lado, 0, 0); if (comBola > 700 && !solta) { dir = (Vector3(lado * (pitchHalfW - 9), 0, 0) - p).GetNormalized(0); Aperta(e_ButtonFunction_LongPass, atoi(std::getenv("VDC_APERTA") ? std::getenv("VDC_APERTA") : "120")); } if (solta) dir = (Vector3(lado * (pitchHalfW - 9), 0, 0) - p).GetNormalized(0); } return; }
       { Vector3 marca; if ((modo == "conducao" || modo == "fisico" || modo == "circuito") && Carreira::Get().ProximaMarca(marca)) { dir = (marca - p).GetNormalized(0); b[e_ButtonFunction_Sprint] = modo == "fisico"; return; } }

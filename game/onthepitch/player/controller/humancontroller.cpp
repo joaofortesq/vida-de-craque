@@ -405,6 +405,12 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
   { Vector3 d; if (actionMode != 2 && Carreira::Get().Preso() && Carreira::Get().Driblando(d)) { inputDirection = d; inputVelocityFloat = sprintVelocity; } }
   //SetBlueDebugPilon(player->GetPosition() + inputDirection * (inputVelocityFloat * 0.5f + 0.6f));
 
+  // cobranca mirada: o atleta corre ate a bola sozinho. Sem isto, quem nao segurava o direcional ficava parado a 2,3 m dela e o chute nunca saia
+  if (mira && actionMode == 2 && match->IsInSetPiece() && team->GetController()->GetPieceTaker() == player) {
+    inputDirection = (match->GetBall()->Predict(0) - player->GetPosition()).Get2D().GetNormalized(player->GetDirectionVec());
+    inputVelocityFloat = std::max(inputVelocityFloat, walkVelocity);
+  }
+
   if (match->IsInPlay() && !match->IsInSetPiece()) {
 
     bool idleTurnToOpponentGoal = false;
