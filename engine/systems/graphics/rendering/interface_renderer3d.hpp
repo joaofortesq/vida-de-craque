@@ -51,6 +51,11 @@ namespace blunted {
     int mapaSombra = 1024;            // pontos de cada lado do mapa de sombra
     float raioSombra = 66.0f;         // meia medida da area com sombra: o campo inteiro, de canto a canto
     void Prepara();
+    bool unica = false;               // Leve e Media: luz, sombra, neblina, ceu e acabamento numa passada (fimcidade com VDC_CAMPO)
+    float noite = 0, poente = 0;      // 0 a 1, para o ceu e a luz ambiente
+    float luzCeu = 0.30f;
+    float refletor = 0;               // 0 a 1, quanto os refletores mandam na luz
+    bool Unica() const { return unica && Nova(); }
     bool Nova() const { return nova && !g_cidade.ligada; }
   };
   extern EstadoCampo g_campo;

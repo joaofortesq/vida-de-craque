@@ -621,6 +621,7 @@ struct GLfunctions {
     LoadShader("recorte", "media/shaders/recorte");
     LoadShader("fimcidade", "media/shaders/fimcidade");
     LoadShader("lighting", "media/shaders/lighting");
+    PreparaCampo();
     LoadShader("ambient", "media/shaders/ambient");
     LoadShader("zphase", "media/shaders/zphase");
     LoadShader("postprocess", "media/shaders/postprocess");
@@ -1994,7 +1995,7 @@ struct GLfunctions {
 
   // shaders
 
-  void LoadGLShader(GLuint shaderID, const std::string &filename) {
+  void LoadGLShader(GLuint shaderID, const std::string &filename, const std::string &define = "") {
     std::vector<std::string> source;
     file_to_vector(filename, source);
 
@@ -2003,6 +2004,7 @@ struct GLfunctions {
       source_flat.append(source.at(i).c_str());
       source_flat.append("\n");
       // qualidade leve/media: sem oclusao de ambiente (o #version tem que ser a primeira linha)
+      if (i == 0 && !define.empty()) source_flat.append("#define " + define + "\n");
       if (i == 0 && std::getenv("VDC_LEVE") && std::string(std::getenv("VDC_LEVE")) == "1" && std::getenv("VDC_H") && atoi(std::getenv("VDC_H")) == 540) source_flat.append("#define VDC_MINIMO\n");  // so a Leve
       if (i == 0 && std::getenv("VDC_LEVE") && std::string(std::getenv("VDC_LEVE")) == "1") source_flat.append("#define VDC_LEVE\n");
     }
@@ -2154,6 +2156,37 @@ struct GLfunctions {
       newAverage.Print();
     }
 
+  }
+
+  // A passada unica do campo e um recurso a mais: se o aparelho nao aceitar o programa, a partida abre na iluminacao classica
+  void OpenGLRenderer3D::PreparaCampo() {
+    if (!g_campo.nova || !g_campo.unica) return;
+    GLint certo = GL_FALSE;
+    Shader shader; shader.name = "media/shaders/fimcidade";
+    shader.vertexShaderID = mapping.glCreateShader(GL_VERTEX_SHADER);
+    LoadGLShader(shader.vertexShaderID, shader.name + ".vert");
+    shader.fragmentShaderID = mapping.glCreateShader(GL_FRAGMENT_SHADER);
+    LoadGLShader(shader.fragmentShaderID, shader.name + ".frag", "VDC_CAMPO");
+    shader.programID = mapping.glCreateProgram();
+    mapping.glAttachShader(shader.programID, shader.vertexShaderID);
+    mapping.glAttachShader(shader.programID, shader.fragmentShaderID);
+    mapping.glBindAttribLocation(shader.programID, 0, "position");
+    mapping.glLinkProgram(shader.programID);
+    mapping.glGetProgramiv(shader.programID, GL_LINK_STATUS, &certo);
+    if (certo != GL_TRUE || std::getenv("VDC_LUZ_FALHA")) { // VDC_LUZ_FALHA: so para testar a volta
+      Log(e_Warning, "OpenGLRenderer3D", "PreparaCampo", "a iluminacao nova nao abriu neste aparelho; segue a classica");
+      while (mapping.glGetError() != GL_NO_ERROR) {}
+      g_campo.nova = g_campo.unica = false; g_campo.mapaSombra = 1024;
+      return;
+    }
+    shaders.insert(std::pair<std::string, Shader>("fimcampo", shader));
+    mapping.glUseProgram(shader.programID);
+    SetUniformInt("fimcampo", "map_albedo", 0);
+    SetUniformInt("fimcampo", "map_normal", 1);
+    SetUniformInt("fimcampo", "map_depth", 2);
+    SetUniformInt("fimcampo", "map_shadow", 7);
+    SetTextureUnit(0);
+    UseShader("");
   }
 
   void OpenGLRenderer3D::LoadShader(const std::string &name, const std::string &filename) {

@@ -15,6 +15,7 @@ uniform float contextY;
 uniform vec2 cameraClip;
 
 uniform float fogScale;
+uniform float comprime;  // onde a curva de brilho comeca; 1 = classica, sem curva
 
 layout(location = 0) out vec4 stdout;
 
@@ -39,17 +40,10 @@ vec3 AlternateContrast(vec3 color, float bias) {
   return color * (1.0 - bias) + (-cos(clamp(color, 0.0, 1.0) * 3.14159265) * 0.5 + 0.5) * bias;
 }
 
-vec3 Compress(vec3 color, float startThreshold, float endThreshold) {
-  float range = endThreshold - startThreshold;
-  float compressedRange = 1.0 - startThreshold;
-  for (int c = 0; c < 3; c++) {
-    if (color[c] > startThreshold) {
-      color[c] = (color[c] - startThreshold) / range; // 0 to 1
-      color[c] = pow(color[c], 0.5);
-      color[c] = startThreshold + color[c] * compressedRange;
-    }
-  }
-  return color;
+// Curva suave contra o branco estourado: ate 'inicio' nada muda; acima dele o brilho sobe cada vez mais devagar e nunca chega a cortar
+vec3 Compress(vec3 color, float inicio) {
+  vec3 sobra = max(color - inicio, vec3(0.0));
+  return min(color, vec3(inicio)) + (1.0 - inicio) * sobra / (sobra + (1.0 - inicio));
 }
 
 
@@ -118,6 +112,7 @@ void main(void) {
 
 
 
+  if (comprime < 1.0) fragColor = Compress(fragColor, comprime);
   fragColor = ContrastSaturationBrightness(fragColor, brightness, 1.0, saturation);
   fragColor = AlternateContrast(fragColor, contrastBias);
   fragColor = clamp(fragColor, 0.0, 1.0);

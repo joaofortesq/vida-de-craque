@@ -116,6 +116,7 @@ namespace blunted {
 
       // shaders
       virtual void LoadShader(const std::string &name, const std::string &filename);
+      void PreparaCampo();
       virtual void UseShader(const std::string &name);
       virtual void SetUniformInt(const std::string &shaderName, const std::string &varName, int value);
       virtual void SetUniformInt3(const std::string &shaderName, const std::string &varName, int value1, int value2, int value3);

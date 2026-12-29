@@ -26,6 +26,10 @@ uniform vec2 meia;                  // dentro: meia largura e meia profundidade;
 uniform vec2 hora;                  // noite e poente, 0 a 1
 uniform vec3 postes[5];             // lampadas acesas perto de quem joga
 uniform vec3 pes[6];                // dentro: onde ha gente, para a sombra no piso
+#ifdef VDC_CAMPO                    // o mesmo programa, compilado para o campo de futebol (ver OpenGLRenderer3D::PreparaCampo)
+uniform float refletor;             // 0 a 1
+uniform float pontoSombra;          // tamanho de um ponto do mapa de sombra
+#endif
 
 layout(location = 0) out vec4 stdout0;
 
@@ -53,6 +57,54 @@ vec3 Acaba(vec3 c) {
   return pow(c, vec3(1.0 / 2.2));
 }
 
+#ifdef VDC_CAMPO
+// Curva suave contra o branco estourado: ate 'inicio' nada muda; acima dele o brilho sobe cada vez mais devagar e nunca chega a cortar
+vec3 Compress(vec3 color, float inicio) {
+  vec3 sobra = max(color - inicio, vec3(0.0));
+  return min(color, vec3(inicio)) + (1.0 - inicio) * sobra / (sobra + (1.0 - inicio));
+}
+
+// Estadio: as contas de luz do campo (lighting.frag, ambient.frag e postprocess.frag) numa passada
+void main(void) {
+  vec2 uv = (gl_FragCoord.xy - canto) / tela;
+  float prof = texture(map_depth, uv * usado).x;
+  if (prof > 0.99999) {
+    stdout0 = vec4(Acaba(Ceu(normalize(ceuFrente + ceuLado * (uv.x * 2.0 - 1.0) + ceuCima * (uv.y * 2.0 - 1.0)))), 1.0);
+    return;
+  }
+  vec4 q = inverseProjectionViewMatrix * vec4(vec3(uv, prof) * 2.0 - 1.0, 1.0);
+  vec3 P = q.xyz / q.w;
+  vec4 a = texture(map_albedo, uv * usado);
+  vec4 b = texture(map_normal, uv * usado);
+  vec3 n = normalize(b.xyz * 2.0 - 1.0);
+  vec3 v = P - olho;
+  float dist = length(v);
+
+  float ndl = dot(solDir, n);
+  float luz = max(ndl, 0.0) * 0.6 + pow(max(ndl * 0.5 + 0.5, 0.0), 1.7) * 0.4;
+  vec3 brilho = solCor * pow(max(dot(reflect(v / dist, n), solDir), 0.0), max(b.w * 128.0, 1.0)) * a.w;
+  float claro = 1.0;
+  if (temSombra > 0.5) {
+    vec4 s = lightViewProjectionMatrix * vec4(P, 1.0);
+    vec2 borda = abs(s.xy - 0.5);
+    if (max(borda.x, borda.y) < 0.498) {
+      vec2 e = vec2(1.0, 0.45) * pontoSombra * mix(0.85, 1.9, smoothstep(12.0, 75.0, dist));
+      vec3 p = vec3(s.xy, s.z - 0.0005);
+#ifdef VDC_MINIMO
+      claro = 0.5 * (texture(map_shadow, p + vec3(e, 0.0)) + texture(map_shadow, p - vec3(e, 0.0)));
+#else
+      claro = 0.25 * (texture(map_shadow, p + vec3(e, 0.0)) + texture(map_shadow, p - vec3(e, 0.0)) + texture(map_shadow, p + vec3(-e.y, e.x, 0.0)) + texture(map_shadow, p + vec3(e.y, -e.x, 0.0)));
+#endif
+    }
+  }
+  // os refletores apontam para o gramado: a arquibancada recebe so a sobra
+  float alcance = 1.0 - refletor * 0.62 * smoothstep(0.0, 26.0, max(abs(P.x) - 57.0, abs(P.y) - 38.0));
+  vec3 c = (a.rgb * luz * solCor * 2.0 + brilho) * (claro * 0.75 + 0.25) * alcance;
+  c += a.rgb * mix(vec3(0.62, 0.60, 0.56), vec3(0.86, 0.98, 1.2), n.z * 0.5 + 0.5) * luzCeu;
+  c = mix(c, mix(mix(vec3(0.66, 0.74, 0.82), vec3(0.80, 0.58, 0.44), hora.y * 0.7), vec3(0.05, 0.06, 0.10), hora.x), clamp((dist - 45.0) / 600.0, 0.0, 0.14));
+  stdout0 = vec4(Acaba(Compress(c, 0.42)), 1.0);
+}
+#else
 void main(void) {
   vec2 uv = (gl_FragCoord.xy - canto) / tela;
   float prof = texture(map_depth, uv * usado).x;
@@ -121,3 +173,4 @@ void main(void) {
   }
   stdout0 = vec4(Acaba(c), 1.0);
 }
+#endif
