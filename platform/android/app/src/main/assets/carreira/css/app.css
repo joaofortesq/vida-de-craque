@@ -1,3 +1,7 @@
 /* Dentro do aplicativo a página fica por cima da cidade: fundo sempre transparente */
 html,body{background:transparent}
 .rodape{display:flex;gap:8px;margin-top:8px}.rodape .fraco{padding:10px 18px 10px 0}
+
+/* Tabela do campeonato */
+.tab{width:100%;border-collapse:collapse;font:600 17px/1.2 var(--cond)}.tab th{text-align:center;font-weight:600;opacity:.7;padding:4px 6px}.tab th:nth-child(2),.tab td:nth-child(2){text-align:left}.tab td{text-align:center;padding:6px;border-top:1px solid #e4dcc4}.tab .eu td{background:#ffc928}.tab .corte td{border-bottom:3px solid var(--azul)}
+.tela.solta{background:var(--cal);color:#14285f;margin-bottom:14px;max-height:64cqh}

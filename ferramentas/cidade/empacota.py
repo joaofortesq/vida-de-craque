@@ -6,9 +6,10 @@ def le(k):
     f=lambda e,t,n: np.fromfile(S+k+'.'+e,t).reshape(-1,n) if n>1 else np.fromfile(S+k+'.'+e,t)
     return dict(P=f('P','f4',3),N=f('N','f4',3),C=f('C','f4',3),S=np.rint(f('S','f4',1)).astype(int),U=f('U','f4',2),I=f('I','u4',3))
 lin=lambda c: np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
-g=le('cor'); fio=le('fio'); st=le('st39')
+PAP=json.load(open(S+'papeis.json')); ruaK=[k for k in PAP if k.startswith('st')][0]; folK=[k for k in PAP if k.startswith('xt')]; plaK,lojK=(lambda l:(l[-1],l[0]))(sorted([k for k in PAP if k.startswith('pt')],key=lambda k:int(k[2:]))); murK=sorted([k[1:] for k in PAP if k.startswith('dq')]); objK=sorted([k for k in PAP if k.startswith('obj')]); print(ruaK,folK,plaK,len(murK),objK)
+g=le('cor'); fio=le('fio'); st=le(ruaK)
 # ruas e meios-fios vêm de um modelo com paleta: a cor da paleta vira cor do vértice
-pal=np.asarray(Image.open(S+'t39.png').convert('RGB'))/255.; h,w=pal.shape[:2]
+pal=np.asarray(Image.open(S+ruaK[1:]+'.png').convert('RGB'))/255.; h,w=pal.shape[:2]
 st['C']=lin(pal[np.clip((st['U'][:,1]%1*h).astype(int),0,h-1),np.clip((st['U'][:,0]%1*w).astype(int),0,w-1)]).astype('f4')
 def junta(l):
     o={k:[] for k in 'PNCSUI'}; b=0
@@ -16,8 +17,8 @@ def junta(l):
         for k in 'PNCSU': o[k].append(x[k])
         o['I'].append(x['I']+b); b+=len(x['P'])
     return {k:np.concatenate(v) for k,v in o.items()}
-fora_n=len(g['P'])+len(fio['P'])+len(st['P']); dentro=le('dcor'); peq=[le(f'carro{i}') for i in range(11)]+[le('bike')]
-partes=[g,fio,st,dentro]+peq; dono=np.concatenate([np.full(len(x['P']),d) for x,d in zip(partes,[0,0,0,1]+[10+i for i in range(11)]+[30])]); g=junta(partes)
+fora_n=len(g['P'])+len(fio['P'])+len(st['P']); dentro=le('dcor'); peq=[le(f'carro{i}') for i in range(11)]+[le('bike')]+[le(k) for k in objK]
+partes=[g,fio,st,dentro]+peq; dono=np.concatenate([np.full(len(x['P']),d) for x,d in zip(partes,[0,0,0,1]+[10+i for i in range(11)]+[30]+[40+int(k[3:]) for k in objK])]); g=junta(partes)
 print('superficies das ruas',np.unique(st['S'],return_counts=True))
 TEX=[1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,21,22,23,24,27,28,29,34,35,42]; TAM={27:(5.4,6),8:(8,8),28:(40/5.2/2,6/2.6*2)}
 # superfícies sem desenho próprio: só rugosidade e brilho
@@ -69,30 +70,30 @@ for c in sorted(set(ch.tolist())):
     pecas.append(empac(xyz(p),xyz(N[vi]),uv,co,ex,inv.reshape(-1),fx,1 if c<1000 else 0 if c<2000 else 2 if c<3000 else int(c-3000)))
 nc=len(pecas); print('blocos',nc,'faixas',sum(struct.unpack_from('<iiii',x)[2] for x in pecas),'vertices',sum(struct.unpack_from('<i',x)[0] for x in pecas))
 # recortes: folhas e placas
-for k,t in (('xt37','t37'),('xt38','t38'),('pt40','t40')):
-    q=le(k); im=Image.open(S+t+'.png').convert('RGBA'); a=np.asarray(im).astype(float)/255; 
-    if k!='pt40': # sangra a cor para fora da folha
+for k,t in (('xt37',folK[0]),('xt38',folK[1]),('pt40',plaK),('pt36',lojK)):
+    q=le(t); im=Image.open(S+t[1:]+'.png').convert('RGBA'); a=np.asarray(im).astype(float)/255; 
+    if k[:2]!='pt': # sangra a cor para fora da folha
         from PIL import ImageFilter
         cor=a[...,:3]*a[...,3:]; pe=a[...,3:].copy()
         for _ in range(12): 
             cb=sum(np.roll(cor,s_,(0,1)) for s_ in ((1,0),(-1,0),(0,1),(0,-1))); pb=sum(np.roll(pe,s_,(0,1)) for s_ in ((1,0),(-1,0),(0,1),(0,-1))); f=pe<.5; cor=np.where(f,cor+cb*.25,cor); pe=np.where(f,pe+pb*.25,pe)
         a[...,:3]=cor/np.maximum(pe,1e-3)
-    im=Image.fromarray((np.clip(a,0,1)*255).astype('u1')); im=im.resize((1024,1024),Image.LANCZOS) if k=='pt40' else im; im=im.transpose(Image.FLIP_TOP_BOTTOM); im.save(D+k+'.png'); m_=len(lst); lst.append(k)
+    im=Image.fromarray((np.clip(a,0,1)*255).astype('u1')); im=im.resize((1024,1024),Image.LANCZOS) if k[:2]=='pt' else im; im=im.transpose(Image.FLIP_TOP_BOTTOM); im.save(D+k+'.png'); m_=len(lst); lst.append(k)
     p=q['P'];i=q['I']; ct=p[i].mean(1); cx=np.clip((ct[:,0]+120)//40,0,5); cz=np.clip((ct[:,2]+100)//40,0,4); c=cz*6+cx if k=='xt37' else np.zeros(len(i))
     y=p[:,1]; co=q['C'].copy()
-    if k!='pt40': s_=np.clip((y-1.4)/2.8,0,1); co*=(s_*s_*(3-2*s_)*.5+.5)[:,None]
+    if k[:2]!='pt': s_=np.clip((y-1.4)/2.8,0,1); co*=(s_*s_*(3-2*s_)*.5+.5)[:,None]
     for z in np.unique(c): j=i[c==z]; u,inv=np.unique(j.reshape(-1),return_inverse=True); pecas.append(empac(xyz(p[u]),xyz(q['N'][u]),q['U'][u],co[u],np.tile([.85,0,0.],(len(u),1)),inv.reshape(-1),[(m_,0,len(j)*3)],1))
 # quadros, placas e portas das salas: um mural so
-its=[(k,Image.open(f'{S}t{k}.png').convert('RGB')) for k in range(36) if k!=1]; its+= [(1,Image.open(f'{S}t1.png').convert('RGB'))]; its.sort(key=lambda x:-x[1].height)
-AT=Image.new('RGB',(2048,2048)); x=y=h_=0; onde={}
+its=[(k,Image.open(f'{S}{k}.png').convert('RGB')) for k in murK]; its.sort(key=lambda x:-x[1].height)
+ESC=.5; AT=Image.new('RGB',(2048,2048)); x=y=h_=0; onde={}
 for k,im in its:
-    im=im.resize((max(8,int(im.width*.62)),max(8,int(im.height*.62))),Image.LANCZOS)
+    im=im.resize((max(8,int(im.width*ESC)),max(8,int(im.height*ESC))),Image.LANCZOS)
     if x+im.width+8>2048: x=0; y+=h_; h_=0
     AT.paste(im.resize((im.width+8,im.height+8)),(x,y)); AT.paste(im,(x+4,y+4)); onde[k]=(x+4,y+4,im.width,im.height); x+=im.width+8; h_=max(h_,im.height+8)
 print('mural ate',y+h_); assert y+h_<=2048; AT.transpose(Image.FLIP_TOP_BOTTOM).save(D+'salas.jpg',quality=90); m_=len(lst); lst.append('rsalas')
 Q=[]
 for k in onde:
-    q=le(f'dt{k}'); a=onde[k]; u=np.stack([(a[0]+np.clip(q['U'][:,0],0,1)*a[2])/2048,1-(a[1]+(1-np.clip(q['U'][:,1],0,1))*a[3])/2048],1); q['U']=u; Q.append(q)
+    q=le(f'd{k}'); a=onde[k]; u=np.stack([(a[0]+np.clip(q['U'][:,0],0,1)*a[2])/2048,1-(a[1]+(1-np.clip(q['U'][:,1],0,1))*a[3])/2048],1); q['U']=u; Q.append(q)
 q=junta(Q); r=np.rint((q['P'][q['I']].mean(1)[:,0]-400)/60).astype(int)
 for z in np.unique(r): j=q['I'][r==z]; u,inv=np.unique(j.reshape(-1),return_inverse=True); pecas.append(empac(xyz(q['P'][u]),xyz(q['N'][u]),q['U'][u],np.ones((len(u),3)),np.tile([.7,0,0.],(len(u),1)),inv.reshape(-1),[(m_,0,len(j)*3)],2))
 sol=np.array([s[:5] if len(s)>4 else s+[0] for s in json.load(open(S+'solidos.json'))],float); sol=np.stack([sol[:,0],-sol[:,3],sol[:,2],-sol[:,1],sol[:,4]],1).astype('<f4')
@@ -104,8 +105,8 @@ print(len(pecas),lst); os.system('du -sh '+D+'; ls -la '+D+'cidade.bin')
 L=json.load(open(S+'lugares.json')); o=[]
 for k,a in L['areas'].items():
     l=L['locais'][a['loc']]; o.append('|'.join(['sala',k,a['n']]+[f'{v:.3f}' for v in (a['x'],-a['z'],a['w'],a['d'],a['entra']['x'],-a['entra']['z'],a['saida']['x'],-a['saida']['z'],l['x'],-l['z'],l.get('s',1))]))
-    for g in a['gente']: o.append('|'.join(['pessoa',g['id'],g['n'],g['papel'],g['av'],k]+[f'{v:.3f}' for v in (g['alt'],g['x'],-g['z'],g['ang']-np.pi/2,1 if g.get('modo')=='sentado' else 0,g['v'])]+g['falas']))
 for c in L['carros']: o.append('carro|'+'|'.join(f'{v:.3f}' for v in [c['i'],c['t'],c['vm']]+[z for p in c['rota'] for z in (p[0],-p[1])]))
 tx=lambda c:(c-8)*14; tz=lambda r:(r-6)*14
 for c in [[tx(5)+8.2,tz(4)-8,tx(10)-8.2,tz(4)-8],[tx(1)+8.4,tz(4)-8,tx(5)-8.4,tz(4)-8],[tx(10)+8.3,tz(4)-8,tx(15)-8.3,tz(4)-8],[-88,1.2,-51,1.2],[-69,18,-69,4],[tx(5)+8,tz(8)-7.4,tx(10)-8,tz(8)-7.4],[tx(10)+8,tz(8)+7.8,tx(15)-8,tz(8)+7.8]]: o.append('calcada|'+'|'.join(f'{v:.2f}' for v in (c[0],-c[1],c[2],-c[3])))
+PO=open('/home/claude/conv7/postes.txt').read().split('\n'); o+=[p for p in PO if p]
 open(D+'lugares.txt','w').write('\n'.join(o)+'\n'); print(len(o),'linhas')

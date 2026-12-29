@@ -53,6 +53,7 @@ public class CarreiraView extends WebView {
         File[] velhos = pasta.listFiles();
         if (velhos != null) for (File f : velhos) f.delete();
         setBackgroundColor(Color.TRANSPARENT);
+        if (android.os.Build.VERSION.SDK_INT >= 26) setDefaultFocusHighlightEnabled(false);
         setOverScrollMode(OVER_SCROLL_NEVER);
         setVerticalScrollBarEnabled(false);
         setHorizontalScrollBarEnabled(false);

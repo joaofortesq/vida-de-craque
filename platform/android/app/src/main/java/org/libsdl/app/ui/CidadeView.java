@@ -81,6 +81,9 @@ public class CidadeView extends View implements Controle.Alvo {
         monta(getWidth(), getHeight());
     }
 
+    private int barra = -1;       // tempo da tarefa em andamento, de 0 a 100
+    private boolean tarefa;
+
     void ligar(CarreiraView c) { carreira = c; }
 
     /** Numeros e avisos que a carreira manda sempre que algo muda. */
@@ -91,7 +94,7 @@ public class CidadeView extends View implements Controle.Alvo {
             if (ligado) {
                 hora = o.optString("h"); dia = o.optString("d"); dinheiro = o.optString("din"); alvoNome = o.optString("ob"); alvoQuando = o.optString("os"); tarde = o.optInt("tarde") == 1;
                 for (int i = 0; i < 4; i++) nivel[i] = o.getJSONArray("n").getInt(i);
-                lesao = o.optString("les"); acao = o.optString("acao"); dentro = o.optInt("dentro") == 1; novo = o.optInt("novo") == 1; verFps = o.optInt("fps") == 1; sentidoY = o.optInt("inv") == 1 ? -1 : 1; rota = o.optString("rota");
+                lesao = o.optString("les"); acao = o.optString("acao"); dentro = o.optInt("dentro") == 1; novo = o.optInt("novo") == 1; verFps = o.optInt("fps") == 1; sentidoY = o.optInt("inv") == 1 ? -1 : 1; rota = o.optString("rota"); barra = o.optInt("tp", -1); tarefa = o.optInt("ta") == 1;
             }
         } catch (org.json.JSONException ignored) {}
         invalidate();
@@ -147,8 +150,12 @@ public class CidadeView extends View implements Controle.Alvo {
         caixa(c, x, y2, x + la + h * 0.05f, y2 + h * 0.098f, OURO);
         escreve(c, alvoNome, x + h * 0.022f, y2 + h * 0.044f, h * 0.040f, AZUL);
         escreve(c, alvoQuando, x + h * 0.022f, y2 + h * 0.083f, h * 0.034f, tarde ? Color.rgb(179, 32, 26) : AZUL);
+        if (barra >= 0) {
+            caixa(c, x, y2 + h * 0.098f, x + la + h * 0.05f, y2 + h * 0.113f, AZUL);
+            caixa(c, x, y2 + h * 0.098f, x + (la + h * 0.05f) * barra / 100f, y2 + h * 0.113f, barra < 25 ? VERM : CAL);
+        }
         // energia, alimentacao, musculos e moral
-        float y3 = y2 + h * 0.110f, lb = h * 0.082f;
+        float y3 = y2 + h * (barra >= 0 ? 0.125f : 0.110f), lb = h * 0.082f;
         String[] nomes = { "Energia", "Comida", "Corpo", "Moral" };
         caixa(c, x, y3, x + lb * 4 + h * 0.075f, y3 + h * 0.066f, Color.argb(210, 15, 42, 110));
         for (int i = 0; i < 4; i++) {
@@ -164,15 +171,18 @@ public class CidadeView extends View implements Controle.Alvo {
         // celular e mapa
         caixa(c, cel.left, cel.top, cel.right, cel.bottom, novo ? Color.rgb(226, 50, 43) : AZUL);
         float k = cel.width();
+        if (tarefa) { t.setTextAlign(Paint.Align.CENTER); t.setTextSize(k * 0.25f); t.setColor(CAL); c.drawText("PARAR", cel.centerX(), cel.centerY() + k * 0.09f, t); }
+        else {
         p.setColor(CAL);
         c.drawRoundRect(cel.centerX() - k * 0.17f, cel.centerY() - k * 0.30f, cel.centerX() + k * 0.17f, cel.centerY() + k * 0.30f, k * 0.05f, k * 0.05f, p);
         p.setColor(novo ? Color.rgb(226, 50, 43) : AZUL);
         c.drawRect(cel.centerX() - k * 0.12f, cel.centerY() - k * 0.22f, cel.centerX() + k * 0.12f, cel.centerY() + k * 0.18f, p);
+        }
         caixa(c, mapa.left, mapa.top, mapa.right, mapa.bottom, AZUL);
         t.setTextAlign(Paint.Align.CENTER);
         t.setTextSize(k * 0.28f);
         t.setColor(CAL);
-        c.drawText("MAPA", mapa.centerX(), mapa.centerY() + k * 0.10f, t);
+        c.drawText(tarefa ? "GUIA" : "MAPA", mapa.centerX(), mapa.centerY() + k * 0.10f, t);
         if (verFps) texto(c, Math.round(fps) + " FPS", mapa.left - h * 0.02f, h * 0.075f, h * 0.034f, Color.argb(220, 255, 255, 255), Paint.Align.RIGHT);
         if (!rota.isEmpty() && !preso) texto(c, "Indo para: " + rota, w * 0.5f, h * 0.07f, h * 0.036f, CAL, Paint.Align.CENTER);
 
@@ -221,9 +231,9 @@ public class CidadeView extends View implements Controle.Alvo {
     /** Exclamacao em cima de quem tem novidade e a direcao do proximo compromisso. */
     private void marcas(Canvas c, int w, int h, float[] m) {
         for (int i = 0; i + 4 < m.length; i += 5) {
-            boolean novidade = m[i + 3] < 1.5f, ve = m[i + 4] > 0.5f;
+            boolean novidade = m[i + 3] < 1.5f, passo = m[i + 3] > 2.5f, ve = m[i + 4] > 0.5f;
             if (novidade && !ve) continue;
-            if (!novidade && m[i + 2] < 3.5f) continue;
+            if (!novidade && !passo && m[i + 2] < 3.5f) continue;
             float x = m[i] * w, y = m[i + 1] * h, r = h * (novidade ? 0.030f : 0.026f);
             if (!ve) { // fora da tela: seta na borda de cima
                 float a = (float) Math.atan2(m[i], m[i + 1]);
@@ -237,7 +247,7 @@ public class CidadeView extends View implements Controle.Alvo {
                 t.clearShadowLayer(); t.setTextAlign(Paint.Align.CENTER); t.setTextSize(r * 1.5f); t.setColor(AZUL);
                 c.drawText(novidade ? "!" : "▼", x, y + r * 0.55f, t);
             }
-            if (!novidade) texto(c, Math.round(m[i + 2]) + " m", x, y + r * 2.5f, h * 0.032f, Color.WHITE, Paint.Align.CENTER);
+            if (!novidade && !(passo && m[i + 2] < 8)) texto(c, Math.round(m[i + 2]) + " m", x, y + r * 2.5f, h * 0.032f, Color.WHITE, Paint.Align.CENTER);
         }
     }
 

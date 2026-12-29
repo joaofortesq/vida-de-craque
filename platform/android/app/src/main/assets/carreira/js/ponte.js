@@ -21,7 +21,7 @@ for (const k in M.areas) for (const g of M.areas[k].gente) { I.fig[g.id] = g; if
 I.presentes = (a, min, dia) => { const q = I.areas[a]; return q ? q.gente.filter(g => min >= g.de && min < g.ate && !(g.util && (dia - 1) % 7 > 4)) : []; };
 I.aberto = (k, min) => { const a = I.areas[k]; return !a || (min >= a.abre[0] && min < a.abre[1]); };
 I.conversa = async id => { const g = I.fig[id], s = VC.S, k = 'papo_' + id, n = s.hoje[k] || 0; s.hoje[k] = n + 1; s.flags['viu_' + id] ??= s.dia; await VC.ui.fala(id, g.falas[(s.dia * 3 + n) % g.falas.length]); if (!n) VC.vida.muda({ moral: 1, passa: 3 }, true); };
-const avatar = id => M.elenco[id] || (I.fig[id] && I.fig[id].av) || 'Male_Adult_06', altura = id => (D.PESSOAS[id] || {}).alt || 172;
+const TA = () => VC.tarefas, avatar = id => (g => g && g.av)(TA().gente().find(g => g.id === id)) || M.elenco[id] || (I.fig[id] && I.fig[id].av) || 'Male_Adult_06', altura = id => (D.PESSOAS[id] || {}).alt || 172;
 VC.mundo = { locais: M.locais }; const mapa = new Image(); mapa.src = 'mapa.webp';
 VC.mundo.minimapa = (cv, o, ang, alvo, rota, raio, pinos = []) => { const g = cv.getContext('2d'), w = cv.width, h = cv.height, faz = () => { g.fillStyle = '#7f9a57'; g.fillRect(0, 0, w, h); g.drawImage(mapa, 0, 0, w, h); const e = w / 238; for (const p of pinos) { g.fillStyle = p.cor; g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc((p.x + 119) * e, (p.z + 91) * e, 15, 0, 7); g.fill(); g.stroke(); } }; mapa.complete ? faz() : mapa.onload = faz; };
 VC.particulas = { festa() {} }; VC.futebol = { treinoDa: p => ({ GOL: 'defesa', ZAG: 'desarme', LAT: 'desarme', VOL: 'desarme', MEI: 'passe', PON: 'conducao', CA: 'finalizacao' }[p]) };
@@ -32,19 +32,20 @@ const alvos = () => {
   const r = [], sala = I.areas[area], L = sala ? sala.pontos : M.locais; for (const n of npcs) if (n.area === area) r.push({ tipo: 'npc', id: n.id, x: n.x, z: n.z, t: 'Falar com ' + D.PESSOAS[n.id].n, r: 2.1 });
   for (const k in L) r.push({ tipo: sala ? 'movel' : 'local', id: k, x: L[k].x, z: L[k].z, n: L[k].n, t: sala ? L[k].t || { cama: 'Dormir', mesaEst: 'Estudar', armario: 'Trocar de roupa', cozinha: 'Comer', tv: 'Sentar no sofá', saida: 'Sair de casa', banho: 'Tomar banho' }[k] : { casa: 'Entrar em casa', ct: 'Treinar no CT', varzea: 'Campo da Vila', praca: 'Ficar na praça' }[k] || 'Entrar: ' + L[k].n, r: sala ? L[k].r || 1.25 : k === 'praca' ? 3 : 2.5 }); return r;
 };
-P.alvos = alvos; const achaPerto = () => { let m = null, d = 99; for (const a of alvos()) { const q = VC.dist(j.x, j.z, a.x, a.z) - (a.tipo === 'npc' ? .5 : 0); if (q < (a.r || 2) && q < d) { d = q; m = a; } } return m; };
+P.alvos = alvos; const achaPerto = lista => { let m = null, d = 99; for (const a of lista || alvos()) { const q = VC.dist(j.x, j.z, a.x, a.z) - (a.tipo === 'npc' ? .5 : 0); if (q < (a.r || 2) && q < d) { d = q; m = a; } } return m; };
 const age = P.age = async a => {
   a = a || perto; if (!a || ocup || VC.ui.bloqueado() || !VC.S) return; ocup = true; ordem('para'); trava();
   try { if (a.tipo === 'npc') { P.foca(a.id); await VC.historia.falar(a.id); } else { const m = a.tipo === 'movel' && area !== 'casa' ? (a.id === 'saida' ? 'saida' : area + '_' + a.id) : a.id; if (naBike && a.tipo === 'local') { naBike = false; ordem('bike', 0); } await VC.locais[m](); } }
   catch (e) { VC.anota(e, 'ação ' + a.id); } finally { P.posa(null); P.foca(null); ocup = false; tNpc = 0; chaveE = ''; trava(); if (VC.S && VC.modo === 'mundo') { guarda(); } }
 };
-B.agir = () => { VC.som.iniciar(); age(); };
+B.agir = () => { VC.som.iniciar(); if (TA().livre()) { const a = VC.ui.bloqueado() ? null : achaPerto(TA().alvos(area)); if (a) TA().age(a); return; } age(); };
+B.muda = () => { chaveM = ''; tNpc = 0; if (VC.S && VC.modo === 'mundo') { npcsJa(); hud(); } trava(); }; B.npcs = () => { if (VC.S) npcsJa(); };
 let focado = null; P.foca = q => { q = q && VC.modo === 'mundo' ? q : null; if (q === focado) return; focado = q; if (!q) return ordem('foca'); if (naBike) naBike = false; ordem('foca', q, avatar(q), altura(q)); };
 P.falou = (q, t) => { if (q && !q.local) ordem('fala', q, Math.min(6, .6 + t * .045)); };
 P.posa = o => { if (!o) { if (pose) { j.x = pose.vx; j.z = pose.vz; ordem('pose'); if (pose.modo) ordem('poe', area, pose.vx, pose.vz, j.ang, j.olha); } pose = null; return; } const v = pose || { vx: j.x, vz: j.z }; pose = { vx: v.vx, vz: v.vz, ...o }; const p = pose; ordem('pose', p.modo || 'em_pe', p.x ?? j.x, p.z ?? j.z, p.y ?? (p.modo === 'deitado' ? .62 : p.modo === 'supino' ? .5 : 0), p.ang ?? j.ang, p.v || 0, p.giro === undefined ? '' : p.giro + Math.PI); };
 P.encara = () => P.posa({ ang: j.olha + Math.PI });
 const boneco = { acaoFaz() {}, sobe: 0, set leito(v) { if (pose) P.posa({ ...pose, y: v }); } }; P.boneco = () => boneco;
-P.poe = (a, x, z, ang = Math.PI, olha) => { pose = null; area = a; VC.S.pos = { area, x, z }; j.x = x; j.z = z; j.v = 0; j.ang = ang; j.olha = olha ?? ang; naBike = false; perto = null; tNpc = 0; andou = performance.now(); ordem('poe', a, x, z, ang, j.olha); };
+P.poe = (a, x, z, ang = Math.PI, olha) => { pose = null; chaveM = ''; area = a; VC.S.pos = { area, x, z }; j.x = x; j.z = z; j.v = 0; j.ang = ang; j.olha = olha ?? ang; naBike = false; perto = null; tNpc = 0; andou = performance.now(); ordem('poe', a, x, z, ang, j.olha); };
 P.entra = async (k = 'casa') => VC.ui.escurece(async () => { const e = I.areas[k].entra; P.poe(k, e.x, e.z, Math.PI); VC.som.tom(620, .12, .06, 'sine', 300); npcsJa(); });
 P.sai = async ja => { const a = I.areas[area], l = M.locais[a ? a.loc : 'casa'], s = l.s || 1, f = async () => { P.poe('cidade', l.x, l.z + .8 * s, s > 0 ? 0 : Math.PI); npcsJa(); }; if (ja === true) await f(); else await VC.ui.escurece(f); };
 P.vaiAte = k => { const l = M.locais[k]; if (area !== 'cidade') P.sai(true); chega = { tipo: 'local', id: k }; ordem('vai', l.x, l.z); };
@@ -57,7 +58,7 @@ P.titulo = () => { VC.S = null; VC.modo = 'titulo'; pose = null; naBike = false;
 let rosto = false; P.previa = a => { const nova = VC.modo !== 'criador'; VC.modo = 'criador'; if (nova) { ordem('hora', 940); ordem('cena', 2, 0); ordem('elenco'); } looks = ''; VC.aparencia.veste(a, 'basico'); }; P.previaRosto = v => { rosto = v; ordem('cena', 2, v ? 1 : 0); }; P.giraPrevia = v => ordem('gira', v);
 const comeca = async () => { VC.modo = 'mundo'; const S = VC.S; pose = null; const a = I.areas[S.pos.area]; let { x, z } = S.pos; area = S.pos.area; if (area !== 'cidade' && !a) { area = 'casa'; x = 396.9; z = 398.2; } if (a && (x < 300 || Math.abs(x - a.x) > a.w / 2 || Math.abs(z - a.z) > a.d / 2)) { x = area === 'casa' ? 396.9 : a.entra.x; z = area === 'casa' ? 398.2 : a.entra.z; } looks = ''; P.refazBoneco(); ordem('cena', 0); horaAnt = -1; P.poe(area, x, z, Math.PI); ocup = false; npcsJa(); };
 P.nova = async s => { VC.S = s; await VC.ui.escurece(comeca); VC.save.gravar(s); ocup = true; trava(); try { await VC.historia.cenas.abertura(); } finally { P.foca(null); ocup = false; trava(); } VC.save.gravar(s); VC.ui.toast('Arraste na esquerda para andar e na direita para girar a câmera. O celular guarda agenda, mapa e ajustes.'); };
-P.continua = async s => { VC.S = s; await VC.carregaFoto(s.at); await VC.ui.escurece(comeca); if (s.pendente || s.flags.perdeuHora) { ocup = true; try { await VC.historia.retoma(); } finally { P.foca(null); ocup = false; trava(); } } };
+P.continua = async s => { VC.S = s; if (s.fase === 'base' && !s.temporada) VC.temporada.cria(false); await VC.carregaFoto(s.at); await VC.ui.escurece(comeca); if (s.pendente || s.flags.perdeuHora) { ocup = true; try { await VC.historia.retoma(); } finally { P.foca(null); ocup = false; trava(); } } };
 
 // ---------- Treinos e partidas: abrem no campo, e o resultado volta para quem pediu ----------
 // exercício: [tentativas, segundos, orientação, segundos a menos por nível]
@@ -77,20 +78,20 @@ B.resultado = r => { if (espera) espera(r); };
 
 // ---------- Quem está onde ----------
 const npcsJa = () => {
-  npcs = VC.historia.onde(); const k = npcs.map(n => [n.id, avatar(n.id), n.alt || altura(n.id), num(n.x), num(n.z), num(n.ang), n.area, n.modo || '', n.v || 0].join(';')).join('|'); if (k !== chaveE) { chaveE = k; nat.ordem('elenco|' + k); }
-  const mk = npcs.filter(n => n.area === area && VC.historia.novidade(n.id)).map(n => `${num(n.x)};${num(n.z)};1`), al = area === 'cidade' ? P.alvo() : null; if (al) mk.push(`${al.x};${al.z};2`); const m = mk.join('|'); if (m !== chaveM) { chaveM = m; nat.ordem('marcas|' + m); }
+  npcs = VC.historia.onde().filter(n => !TA().escondida(n.id) && !TA().gente().some(g => g.id === n.id)); if (TA().ativa()) npcs = npcs.concat(TA().gente()); const k = npcs.map(n => [n.id, avatar(n.id), n.alt || altura(n.id), num(n.x), num(n.z), num(n.ang), n.area, n.modo || '', n.v || 0].join(';')).join('|'); if (k !== chaveE) { chaveE = k; nat.ordem('elenco|' + k); }
+  const ta = TA().ativa(), mk = ta ? TA().alvos(area).filter(a => a.marca).map(a => `${num(a.x)};${num(a.z)};3`) : npcs.filter(n => n.area === area && VC.historia.novidade(n.id)).map(n => `${num(n.x)};${num(n.z)};1`), al = !ta && area === 'cidade' ? P.alvo() : null; if (al) mk.push(`${al.x};${al.z};2`); const m = mk.join('|'); if (m !== chaveM) { chaveM = m; nat.ordem('marcas|' + m); }
 };
 
 // ---------- Painel desenhado pelo aplicativo ----------
 const hud = forca => {
   const s = VC.S; if (!s || VC.modo !== 'mundo') { if (hudAnt !== '-') { hudAnt = '-'; nat.hud('{"on":0}'); } return; }
   const d = D.data(s.dia), p = VC.vida.proximo(); let ob = 'Dia livre', os = 'nenhum compromisso', tarde = 0; if (p) { const f = (p.dia - s.dia) * 1440 + p.h - s.min; ob = p.n; tarde = f < 0 ? 1 : 0; os = p.dia > s.dia ? 'amanhã às ' + VC.hora(p.h) : f > 0 ? `${VC.hora(p.h)}, faltam ${f >= 60 ? Math.floor(f / 60) + 'h' + String(Math.floor(f % 60)).padStart(2, '0') : Math.ceil(f) + ' min'}` : f > -(p.tol || 60) ? 'agora' : 'você está atrasado'; }
-  const h = JSON.stringify({ on: 1, h: VC.hora(s.min), d: `${d.sem}, ${d.d} ${d.m}`, din: VC.reais(s.din), ob, os, tarde, n: [s.energia, s.fome, 100 - s.fadiga, s.moral].map(Math.round), les: s.lesao ? s.lesao.n : '', acao: ocup || VC.ui.bloqueado() ? '' : P.pertoTxt, dentro: area === 'cidade' ? 0 : 1, novo: $('#bcel').classList.contains('novo') ? 1 : 0, fps: VC.graf.fps ? 1 : 0, inv: VC.graf.inverteY ? 1 : 0, rota: chega ? M.locais[chega.id].n : '' }); if (h !== hudAnt || forca) { hudAnt = h; nat.hud(h); }
+  const h = JSON.stringify({ on: 1, h: VC.hora(s.min), d: `${d.sem}, ${d.d} ${d.m}`, din: VC.reais(s.din), ob, os, tarde, n: [s.energia, s.fome, 100 - s.fadiga, s.moral].map(Math.round), les: s.lesao ? s.lesao.n : '', acao: (ocup && !TA().livre()) || VC.ui.bloqueado() ? '' : P.pertoTxt, tp: -1, ta: TA().ativa() ? 1 : 0, ...(TA().painel() || {}), dentro: area === 'cidade' ? 0 : 1, novo: $('#bcel').classList.contains('novo') ? 1 : 0, fps: VC.graf.fps ? 1 : 0, inv: VC.graf.inverteY ? 1 : 0, rota: chega ? M.locais[chega.id].n : '' }); if (h !== hudAnt || forca) { hudAnt = h; nat.hud(h); }
 };
 // A página só aparece quando há o que mostrar; o resto do tempo a cidade fica livre
-let telaAnt = '', some = 0; const trava = B.trava = () => {
+let telaAnt = '', some = 0, presoAnt = -1; const trava = B.trava = () => {
   const blq = VC.ui.bloqueado() || VC.modo === 'titulo' || VC.modo === 'criador' || VC.modo === 'jogo', preto = $('#preto').classList.contains('on'), ve = blq || preto || $('#ui').children.length || $('#avisos').children.length || $('#chips').children.length; if (ve) some = 0; else if (!some) { some = 1; setTimeout(trava, 480); return; } else if (some === 1) some = 2;
-  const k = (ve ? 1 : 0) + '' + (blq || preto ? 1 : 0); if (k !== telaAnt) { telaAnt = k; nat.tela(!!ve, !!(blq || preto)); ordem('preso', blq || preto || ocup ? 1 : 0); }
+  const k = (ve ? 1 : 0) + '' + (blq || preto ? 1 : 0); if (k !== telaAnt) { telaAnt = k; nat.tela(!!ve, !!(blq || preto)); } const pr = blq || preto || (ocup && !TA().livre()) ? 1 : 0; if (pr !== presoAnt) { presoAnt = pr; ordem('preso', pr); }
 };
 B.observa = () => { const o = new MutationObserver(() => { trava(); }); for (const q of ['#ui', '#avisos', '#chips']) o.observe($(q), { childList: true }); o.observe(document.body, { attributes: true, attributeFilter: ['class'] }); o.observe($('#preto'), { attributes: true, attributeFilter: ['class'] }); };
 
@@ -99,7 +100,7 @@ const RITMO = { lento: .3, normal: .5, rapido: 1.1 }; // minutos do jogo por seg
 B.passo = est => {
   const agora = performance.now(), dt = ultT ? Math.min(.5, (agora - ultT) / 1000) : 0; ultT = agora; const S = VC.S; if (VC.modo !== 'mundo' || !S) return hud();
   const q = est.split('|'); if (q.length > 7 && !pose && agora - andou > 350 && q[5] === area) { j.x = +q[0]; j.z = +q[1]; j.ang = +q[2]; j.v = +q[3]; naBike = q[4] === '1'; j.olha = +q[6]; }
-  const livre = !ocup && !VC.ui.bloqueado(), sala = I.areas[area], mov = j.v > .3;
+  const solto = TA().livre() && !VC.ui.bloqueado(); if (solto) { TA().corre(j.v); TA().passo(dt); } const livre = !ocup && !VC.ui.bloqueado(), sala = I.areas[area], mov = j.v > .3;
   if (chega && livre) { if (q[7] === '2') { const a = alvos().find(o => o.tipo === chega.tipo && o.id === chega.id); chega = null; if (a && VC.dist(j.x, j.z, a.x, a.z) < 4) { hud(); return age(a); } } else if (q[7] === '0' && agora - andou > 1500 && !mov) chega = null; }
   if (livre) {
     VC.vida.passa(dt * RITMO[VC.graf.ritmo] * (sala ? .6 : 1)); if (j.v > 4 && !naBike) S.energia = Math.max(0, S.energia - dt * .06);
@@ -110,10 +111,10 @@ B.passo = est => {
   }
   if (Math.abs(S.min - horaAnt) >= 2 || S.min < horaAnt) { horaAnt = S.min; ordem('hora', Math.round(S.min)); }
   if (mov && !naBike) { passoS += j.v * dt; if (passoS > (j.v > 4 ? 1.5 : .82)) { passoS = 0; !sala && VC.dist(j.x, j.z, -70, 0) < 19 ? VC.som.passo(.5) : VC.som.pisa(sala ? .5 : .8); } }
-  tNpc -= dt; if (tNpc <= 0) { tNpc = .8; npcsJa(); } perto = livre ? achaPerto() : null; P.pertoTxt = perto ? perto.t : ''; tSave += dt; if (tSave > 20 && livre) { tSave = 0; guarda(); } hud();
+  tNpc -= dt; if (tNpc <= 0) { tNpc = .8; npcsJa(); } perto = livre ? achaPerto() : solto ? achaPerto(TA().alvos(area)) : null; if (solto && perto && perto.passa) { const a = perto; perto = null; TA().age(a); } P.pertoTxt = perto ? perto.t : ''; tSave += dt; if (tSave > 20 && livre) { tSave = 0; guarda(); } hud();
 };
-B.bike = () => { if (area !== 'cidade' || ocup || VC.ui.bloqueado() || !VC.S) return; if (VC.S.lesao && VC.S.lesao.grav > 1) return VC.ui.toast('Com essa lesão, melhor não pedalar.'); ordem('bike', 2); };
-B.celular = a => { if (VC.modo === 'mundo' && !ocup) { VC.som.iniciar(); VC.ui.celular(a); } }; B.mapa = () => { if (VC.modo === 'mundo' && !ocup) { VC.som.iniciar(); VC.ui.mapa(); } };
+B.bike = () => { if (area !== 'cidade' || (ocup && !TA().livre()) || VC.ui.bloqueado() || !VC.S) return; if (VC.S.lesao && VC.S.lesao.grav > 1) return VC.ui.toast('Com essa lesão, melhor não pedalar.'); ordem('bike', 2); };
+B.celular = a => { if (TA().livre()) { TA().parar(); return; } if (VC.modo === 'mundo' && !ocup) { VC.som.iniciar(); VC.ui.celular(a); } }; B.mapa = () => { if (TA().livre()) { const d = area === 'cidade' && TA().destino(); if (d) ordem('vai', d.x, d.z); else VC.ui.toast('O destino está marcado aí dentro.'); return; } if (VC.modo === 'mundo' && !ocup) { VC.som.iniciar(); VC.ui.mapa(); } };
 B.voltar = () => { if (VC.ui.fechaCelular()) return; const l = [...document.querySelectorAll('.painel,.dialogo')], n = l[l.length - 1]; if (n) { const x = n.querySelector('.x'); if (x) x.click(); else { const o = [...n.querySelectorAll('.opcoes button')], u = o[o.length - 1]; if (u && u.textContent.replace(/^\d+/, '').trim() === 'Sair') u.click(); } return; } if (VC.modo === 'criador') { const v = $('#cv'); if (v) v.click(); return; } if (VC.modo === 'titulo') return nat.sair(); B.celular('ajustes'); };
 
 // ---------- Controle físico nos menus: o aplicativo repassa os botões ----------

@@ -14,7 +14,7 @@ V.muda = (e, mudo) => {
   if (e.rep) { const v = e.rep * (e.rep > 0 && S.at.pers === 'ambicioso' ? 1.3 : 1); S.rep = c(S.rep + v, 0, 100); S.seguidores = Math.max(0, Math.round(S.seguidores + v * VC.rnd(6, 14) * (v > 0 ? 1 + (D.ROUPAS[S.at.look] || { e: 0 }).e * .15 : 1))); m.push(['Reputação', v, v > 0]); }
   if (e.din) { S.din += e.din; m.push([(e.din > 0 ? '+' : '−') + VC.reais(Math.abs(e.din)), 0, e.din > 0]); }
   if (e.img) S.imagem = c(S.imagem + e.img, -100, 100);
-  if (e.rel) for (const k in e.rel) { const v = V.relacao(k, e.rel[k]); m.push([(k === 'mae' ? 'Mãe' : k === 'pai' ? 'Pai' : D.PESSOAS[k].n.split(' ')[k === 'tonho' ? 1 : 0]) + (v > 0 ? ' confia mais' : ' confia menos'), v, v > 0]); }
+  if (e.rel) for (const k in e.rel) { if (!e.rel[k]) continue; const v = V.relacao(k, e.rel[k]); m.push([(k === 'mae' ? 'Mãe' : k === 'pai' ? 'Pai' : D.PESSOAS[k].n.split(' ')[k === 'tonho' ? 1 : 0]) + (v > 0 ? ' confia mais' : ' confia menos'), v, v > 0]); }
   if (e.atr) for (const k in e.atr) { S.attrs[k] = c(S.attrs[k] + e.atr[k], 5, S.pot[k]); m.push([D.ATR[k][0], e.atr[k], e.atr[k] > 0]); }
   if (e.flag) for (const f of [].concat(e.flag)) S.flags[f] = S.dia;
   if (e.diario) V.diario(e.diario); if (e.post) V.post(...[].concat(e.post)); if (e.passa) V.passa(e.passa);
@@ -35,10 +35,12 @@ V.temTreino = d => (S => (S.fase === 'semana' && d < S.peneira) || S.fase === 'b
 V.viraDia = () => {
   const S = VC.S, h = S.hoje, msg = [];
   if (S.fase !== 'fim') {
-    if (V.temTreino(S.dia) && !h.treinou && !h.dispensa) { V.relacao('marlene', -8); S.attrs.dis = c(S.attrs.dis - .4, 5, 99); msg.push('Você faltou ao treino. Marlene anotou.'); V.diario('Faltou ao treino do Pinhal Alto.'); S.faltasTreino = (S.faltasTreino || 0) + 1; }
-    if (V.util(S.dia) && !h.escola) { S.escola.falta++; V.relacao('mae', -5); V.relacao('pai', -5); msg.push('A escola avisou em casa que você faltou.'); }
+    if (V.temTreino(S.dia) && !h.treinou && !h.dispensa) { V.relacao('marlene', -8); S.attrs.dis = c(S.attrs.dis - .4, 5, 99); msg.push('Você faltou ao treino. Marlene anotou.'); V.diario('Faltou ao treino do Pinhal Alto.'); S.faltasTreino = (S.faltasTreino || 0) + 1; S.faltasSemana = (S.faltasSemana || 0) + 1; }
+    if (h.jogo) S.faltasSemana = 0; if (VC.temporada && !h.jogo) msg.push(...VC.temporada.viraDia());
+    if (V.util(S.dia) && !h.escola && S.at.idade < 18) { S.escola.falta++; V.relacao('mae', -5); V.relacao('pai', -5); msg.push('A escola avisou em casa que você faltou.'); }
     if (S.fase === 'semana' && S.dia === S.peneira && !S.flags['peneira' + S.tentativa]) { S.flags.perdeuHora = 1; }
-    if (S.fase === 'base' && S.contrato && (S.dia - S.contrato.dia) % 30 === 29) { S.din += S.contrato.ajuda; msg.push('Caiu a ajuda de custo: ' + VC.reais(S.contrato.ajuda) + '.'); }
+    if (S.fase === 'base' && S.contrato && S.contrato.pro && (S.dia - 1) % 7 === 0) { const b = S.contrato.ajuda / 4, l = Math.round(b * .85 * (1 - (S.contrato.comissao || 0) / 100)); S.din += l; msg.push(`Salário da semana: ${VC.reais(l)}, já sem imposto${S.contrato.comissao ? ' e comissão' : ''}.`); }
+    if (S.fase === 'base' && S.contrato && !S.contrato.pro && (S.dia - S.contrato.dia) % 30 === 29) { S.din += S.contrato.ajuda; msg.push('Caiu a ajuda de custo: ' + VC.reais(S.contrato.ajuda) + '.'); }
   }
   if (S.lesao) { S.lesao.dias -= h.tratou ? 1 : .7; if (S.lesao.dias <= 0) { msg.push('Você está recuperado da lesão.'); V.diario('Recuperado: ' + S.lesao.n + '.'); S.lesao = null; } }
   S.dia++; S.hoje = {}; S.recados = msg;
@@ -52,11 +54,12 @@ V.dorme = ate => {
 V.agenda = d => {
   const S = VC.S, w = (d - 1) % 7, a = [];
   if (V.temTreino(d)) a.push({ h: w === 5 ? 540 : 480, ate: w === 5 ? 660 : 690, tol: 12, n: w === 5 ? 'Treino leve no CT' : 'Treino no CT', local: 'ct', id: 'treinou' });
-  if (V.util(d)) a.push({ h: 810, ate: 870, n: 'Aula na escola', local: 'escola', id: 'escola' });
-  if (w === 4) a.push({ h: 1050, ate: 1170, n: 'Jogo no Campo da Vila', local: 'varzea', id: 'varzea' });
+  if (V.util(d) && S.at.idade < 18) a.push({ h: 810, ate: 870, n: 'Aula na escola', local: 'escola', id: 'escola' });
+  if (w === 4 && !(S.temporada && S.temporada.pro)) a.push({ h: 1050, ate: 1170, n: 'Jogo no Campo da Vila', local: 'varzea', id: 'varzea' });
   if (S.flags.festaSim && d === 5) a.push({ h: 1260, ate: 1410, n: 'Festa com o Biel', local: 'praca', id: 'festa' });
   if (S.flags.turnoSim && d === S.flags.turnoSim + 1) a.push({ h: 450, ate: 570, n: 'Cobrir o balcão da padaria', local: 'padaria', id: 'turno' });
   if (S.fase === 'semana' && d === S.peneira) a.push({ h: 540, ate: 585, n: S.tentativa > 1 ? 'SEGUNDA CHAMADA' : 'PENEIRA', local: 'estadio', id: 'peneira', forte: 1 });
+  if (VC.temporada) a.push(...VC.temporada.agenda(d));
   return a.sort((x, y) => x.h - y.h);
 };
 V.falta = () => { const p = V.proximo(), S = VC.S; if (!p || p.dia !== S.dia) return 0; const m = p.h - 25 - S.min; return m > 10 ? m : 0; };

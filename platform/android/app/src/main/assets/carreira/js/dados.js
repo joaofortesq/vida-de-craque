@@ -53,6 +53,8 @@ D.ITENS = {
   chuteira: { n: 'Chuteira nova', d: 'Controle e chute mais firmes em treinos e jogos.', p: 140, unico: 1 },
   caneleira: { n: 'Caneleira boa', d: 'Menor risco de se machucar em campo.', p: 45, unico: 1 },
   isotonico: { n: 'Isotônico', d: 'Use no celular: +15 de energia.', p: 8 },
+  flor: { n: 'Flores', d: 'Converse com a sua mãe para entregar.', p: 18 }, relogio: { n: 'Relógio de pulso', d: 'Converse com o seu pai para entregar.', p: 85 }, presente: { n: 'Presente embrulhado', d: 'Para a Lari, na festa da praça.', p: 30 },
+  fone: { n: 'Fone sem fio', d: 'Descansa mais no ônibus dos jogos fora.', p: 120, unico: 1 }, videogame: { n: 'Videogame', d: 'Nova opção no sofá de casa.', p: 1200, unico: 1 }, celular: { n: 'Celular novo', d: 'Fotos melhores: cada postagem rende mais seguidores.', p: 1600, unico: 1 },
   livro: { n: 'Livro de tática', d: 'Estudar em casa também melhora a visão de jogo.', p: 35, unico: 1 }
 };
 // Roupas: "av" é o corpo usado, "e" é o estilo (rende seguidores), "cor" libera a troca de cor da camisa
