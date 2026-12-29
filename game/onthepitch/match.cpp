@@ -898,6 +898,7 @@ signed int Match::GetBestPossessionTeamID() {
 }
 
 void Match::GameOver() {
+  if (!gameOver) Log(e_Notice, "Match", "GameOver", "fim de jogo aos " + int_to_str(matchTime_ms / 60000));
   gameOver = true;
 }
 

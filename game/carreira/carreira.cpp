@@ -200,7 +200,7 @@ void Carreira::Tentativa() {
 
 void Carreira::Passo() {
   if (!match || !atleta) return;
-  static const bool robo = std::getenv("VDC_ROBO") != 0; static float disse = 0; if (robo && Agora() > disse) { disse = Agora() + 2; Log(e_Notice, "Carreira", "Passo", Estado() + " " + Resultado()); }  // so para teste
+  static const bool robo = std::getenv("VDC_ROBO") != 0; static float disse = 0; if (robo && Agora() > disse) { disse = Agora() + 2; Log(e_Notice, "Carreira", "Passo", "min " + int_to_str(match->GetMatchTime_ms() / 1000) + "s fase " + int_to_str((int)match->GetMatchPhase()) + (match->IsInPlay() ? " jogando" : " parado") + (match->IsInSetPiece() ? " cobranca " : " ") + int_to_str(match->GetReferee()->GetBuffer().desiredSetPiece) + " time " + int_to_str(match->GetReferee()->GetBuffer().teamID) + " " + Estado() + " " + Resultado()); }  // so para teste
   if (acabou > 0 || !Exercicio()) return;
   const float agora = Agora(); const float L = pitchHalfW;
   if (!comecou) { comecou = true; espera = agora + 0.05f; }
