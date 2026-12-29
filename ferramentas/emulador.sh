@@ -26,6 +26,7 @@ rodada() { # nome, args
     tarefa) sleep 62; for i in 1 2 3 4 5 6; do foto tarefa_$i; sleep 11; done ;;
     bike) sleep 62; for i in 1 2 3 4 5; do foto bike_$i; sleep 9; done ;;
     exercicio) sleep 75; foto exercicio_1; sleep 15; foto exercicio_2; sleep 60; foto exercicio_3; sleep 40; foto exercicio_4_volta ;;
+    fim) sleep 150; foto fim_1; sleep 30; foto fim_2; toca 500 800 500 800 60; sleep 3; toca 500 720 500 720 60; sleep 12; foto fim_3 ;;
     partida) sleep 85; foto partida_1; toca 820 890 820 890 1200; sleep 10; foto partida_2; toca 160 720 240 720 6000; foto partida_3; pad 108; sleep 4; foto partida_4_pausa; toca 716 801 716 801 60; sleep 3; foto partida_5; toca 640 640 640 640 60; sleep 12; foto partida_6_volta ;;
   esac
   adb logcat -d > "saida/$n.txt"
@@ -44,4 +45,5 @@ rodada tarefa
 rodada bike
 rodada exercicio --es robo 1
 rodada partida
+rodada fim --es robo 1
 exit $falhas

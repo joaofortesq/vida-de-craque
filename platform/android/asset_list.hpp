@@ -1,7 +1,7 @@
 // Gerado por ferramentas/lista_arquivos.py
 #pragma once
 
-static const char* asset_version = "9d4510fb916ec8f6";
+static const char* asset_version = "b184a0a5f1e8b02c";
 
 static const char* asset_dirs[] = {
   "carreira",
