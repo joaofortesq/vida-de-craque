@@ -98,7 +98,7 @@ void Referee::Process() {
          (match->GetMatchPhase() == e_MatchPhase_2ndHalf && match->GetMatchTime_ms() > 5400000) ||
          (match->GetMatchPhase() == e_MatchPhase_1stExtraTime && match->GetMatchTime_ms() > 6300000) ||
          (match->GetMatchPhase() == e_MatchPhase_2ndExtraTime && match->GetMatchTime_ms() > 7200000)) &&
-        ballPos.coords[0] < 10 && ballPos.coords[0] > -10) {
+        ((ballPos.coords[0] < 10 && ballPos.coords[0] > -10) || (Carreira::Get().Ligada() && (match->GetMatchTime_ms() > 5580000 || (match->GetMatchPhase() == e_MatchPhase_1stHalf && match->GetMatchTime_ms() > 2820000))))) {  // na carreira, no maximo 2 ou 3 minutos de acrescimo
 
       foul.advantage = false;
       if (!CheckFoul()) {
