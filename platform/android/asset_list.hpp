@@ -1,7 +1,7 @@
 // Gerado por ferramentas/lista_arquivos.py
 #pragma once
 
-static const char* asset_version = "1d1aca2be046b773";
+static const char* asset_version = "15216381e282a110";
 
 static const char* asset_dirs[] = {
   "carreira",
@@ -111,6 +111,7 @@ static const char* asset_dirs[] = {
   "media/atleta",
   "media/blunted",
   "media/blunted/gui2",
+  "media/campo",
   "media/cidade",
   "media/cidade/mat",
   "media/estadios",
@@ -890,6 +891,9 @@ static const char* asset_files[] = {
   "media/atleta/relevo.jpg",
   "media/atleta/uniformes.txt",
   "media/blunted/gui2/black.png",
+  "media/campo/bola.png",
+  "media/campo/bola_n.png",
+  "media/campo/grama.png",
   "media/cidade/chao.png",
   "media/cidade/cidade.bin",
   "media/cidade/cidade_tex.bin",
@@ -1354,6 +1358,8 @@ static const char* asset_files[] = {
   "media/objects/stadiums/white.png",
   "media/shaders/ambient.frag",
   "media/shaders/ambient.vert",
+  "media/shaders/chao.frag",
+  "media/shaders/chao.vert",
   "media/shaders/cidade.frag",
   "media/shaders/cidade.vert",
   "media/shaders/cidade_antiga.frag",
@@ -1370,6 +1376,10 @@ static const char* asset_files[] = {
   "media/shaders/postprocess.vert",
   "media/shaders/recorte.frag",
   "media/shaders/recorte.vert",
+  "media/shaders/rede.frag",
+  "media/shaders/rede.vert",
+  "media/shaders/relva.frag",
+  "media/shaders/relva.vert",
   "media/shaders/simple.frag",
   "media/shaders/simple.vert",
   "media/shaders/torcida.frag",
