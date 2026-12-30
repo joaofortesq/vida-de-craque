@@ -60,7 +60,18 @@ void main(void) {
 #ifdef VDC_CAMPO
     c *= mix(0.62, 1.0, smoothstep(-0.1, 1.1, frag_mundo.z));
 #else
-    c *= mix(0.72, 1.0, smoothstep(-0.1, 1.0, frag_mundo.z));
+    if (frag_mundo.x > 200.0 || vidro > 0.5) c *= mix(0.72, 1.0, smoothstep(-0.1, 1.0, frag_mundo.z));
+    else { // rua: respingo de chuva e terra no pe da parede, com a altura variando ao longo dela
+      float u = frag_mundo.x + frag_mundo.y;
+      float pe = smoothstep(1.15, 0.0, frag_mundo.z - (texture(map_illumination, vec2(u * 0.09, 0.37)).g - 0.5) * 1.6);
+      c = mix(c, c * vec3(0.58, 0.50, 0.41), pe * (rug < 0.5 ? 0.45 : 0.75));
+#ifndef VDC_LEVE
+      if (cod > 191.5) { // escorrido fino, so em parede
+        float esc = texture(map_illumination, vec2(u * 0.35, frag_mundo.z * 0.022)).b;
+        c *= 1.0 - 0.17 * smoothstep(0.55, 0.85, esc) * smoothstep(0.2, 2.2, frag_mundo.z);
+      }
+#endif
+    }
   } else if (n.z > 0.8 && frag_mundo.z < 0.3 && frag_mundo.x < 200.0) {
     vec2 q = texture(map_illumination, vec2(frag_mundo.x + 120.0, 92.0 - frag_mundo.y) / vec2(240.0, 184.0)).rg;
     c *= (1.0 - 0.5 * q.r) * (0.84 + q.g * 0.32);
