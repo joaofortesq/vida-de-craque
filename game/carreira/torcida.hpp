@@ -6,6 +6,7 @@
 #include "carreira.hpp"
 #include "main.hpp"
 #include "../onthepitch/match.hpp"
+#include "../onthepitch/cenario.hpp"
 #include "../onthepitch/ball.hpp"
 #include "../onthepitch/team.hpp"
 #include "managers/resourcemanagerpool.hpp"
@@ -31,10 +32,11 @@ class Torcida {
     void Passo(Match *m, float animo) {
       if (!cena) return;
       agora += 10; vol = GetContext()->config->GetReal("audio_volume", 0.5f);
+      if (agora % 20 == 0) Cenario::Tempo(agora * 0.001f, animo);
       if (agora % 100 == 10) fundo->SetGain(vol * (onde == CHEIO ? 0.75f + 0.45f * animo : onde == BAIRRO ? 0.9f + 0.3f * animo : 0.8f));
 
       if (m->IsGoalScored() && !foiGol) {
-        bool nosso = m->GetLastGoalTeamID() == m->GetTeam(0)->GetID(); perigo = 0;
+        bool nosso = m->GetLastGoalTeamID() == m->GetTeam(0)->GetID(); perigo = 0; Cenario::Gol(nosso);
         if (onde == CHEIO) { if (nosso) Toca(grito, 1.0f); else { Toca(uuh, 0.9f, 0.86f); Toca(grito, 0.22f, 0.94f); } }
         else if (onde == BAIRRO) { if (nosso) { Toca(grito, 0.34f, 1.08f); Toca(palmas, 0.8f); } else Toca(uuh, 0.3f); }
         else if (nosso) Toca(palmas, 0.35f);
@@ -50,6 +52,7 @@ class Torcida {
       if (perigo && agora - perigo > 260) {
         if (!foiGol && agora - perigo < 900 && agora - ultimoUuh > 5000 && onde != VAZIO) {
           bool ataqueNosso = ladoPerigo == -m->GetTeam(0)->GetSide();
+          Cenario::Quase(ataqueNosso);
           Toca(uuh, (onde == CHEIO ? 0.85f : 0.3f) * (ataqueNosso ? 1.0f : 0.6f), ataqueNosso ? 1.0f : 1.07f); ultimoUuh = agora;
           if (!ataqueNosso && agora - ultimasPalmas > 15000) { Toca(palmas, onde == CHEIO ? 0.5f : 0.35f); ultimasPalmas = agora; }  // o goleiro ou a zaga salvou
         }

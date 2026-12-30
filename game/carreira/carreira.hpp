@@ -28,6 +28,9 @@ class Carreira {
     bool fimAvisado = false;
     std::string Som() const { return Txt("som", Exercicio() ? "treino" : "estadio"); }  // que campo e este, para o ouvido
     float Hora() const { return Num("hora", 960); }      // minutos do dia em que o jogo acontece, para a luz do campo
+    std::string Cena() const { return Txt("cena", Exercicio() ? "ct" : "municipal"); }  // bairro, municipal, grande, ct ou classico
+    float Publico() const { return Num("publico", 60) / 100.0f; }  // parte dos lugares ocupados
+    bool EmCasa() const { return Num("casa", 1) > 0; }   // a maioria da arquibancada e nossa
     float Minutos() const { return Num("minutos", 4); }
 
     void Prepara(TeamData *nosso, TeamData *deles);      // poe o atleta no time e acerta o nivel dos outros
