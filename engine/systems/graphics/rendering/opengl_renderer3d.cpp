@@ -95,6 +95,7 @@ struct GLfunctions {
     if (!preparado) {
       preparado = true; SDL_GL_SetSwapInterval(1);
       SDL_DisplayMode m; if (SDL_GetCurrentDisplayMode(0, &m) == 0 && m.refresh_rate >= 50) tela = 1000.0f / m.refresh_rate;
+      { const char *lv = std::getenv("VDC_LEVE"); const bool alta = !(lv && lv[0] == '1'), leve = !alta && std::getenv("VDC_H") && atoi(std::getenv("VDC_H")) == 540; g_efeitos.base = leve ? 1 : alta ? 3 : 2; g_efeitos.baseBordas = leve ? 0 : 1; g_efeitos.Aplica(); }
       int linhas = std::getenv("VDC_H") ? atoi(std::getenv("VDC_H")) : 0; menor = linhas == 0 ? 0.66f : linhas <= 540 ? 0.80f : 0.75f;
     }
     mapping.glFlush();
@@ -121,7 +122,7 @@ struct GLfunctions {
       if (escala < teto - 0.01f && sobra > alvo * 0.30f) { nova = std::min(teto, escala * 1.07f); bons = 0; }
       else if (alvo > 20 && espera == 0 && sobra > alvo * 0.52f) { alvo = 1000 / 60.0f; bons = 0; }
     }
-    { static bool feito = false; if (!feito) { feito = true; const char *lv = std::getenv("VDC_LEVE"); const int l = std::getenv("VDC_H") ? atoi(std::getenv("VDC_H")) : 0; const bool leve = lv && lv[0] == '1' && l == 540; g_efeitos.base = leve ? 1 : lv && lv[0] == '1' ? 2 : 3; g_efeitos.baseBordas = leve ? 0 : 1; } const int e = alvo > 20 && nova < 0.99f ? 2 : nova < 0.93f ? 2 : nova < 0.99f ? 1 : 0; if (e > g_efeitos.nivel || (e < g_efeitos.nivel && bons >= 3)) g_efeitos.nivel = e; g_efeitos.Aplica(); }
+    { const int e = alvo > 20 && nova < 0.99f ? 2 : nova < 0.93f ? 2 : nova < 0.99f ? 1 : 0; if (e > g_efeitos.nivel || (e < g_efeitos.nivel && bons >= 3)) g_efeitos.nivel = e; g_efeitos.Aplica(); }
 #ifdef __ANDROID__
     if (std::fabs(nova - escala) > 0.005f || (g_cidade.telaW > 0 && std::abs(g_cidade.telaW - (int)(cheioW * escala) / 2 * 2) > 2)) {
       escala = nova; SDL_SysWMinfo i; SDL_VERSION(&i.version);

@@ -29,8 +29,8 @@ rodada() { # nome, args
     preso) sleep 62; for i in 1 2 3 4; do foto preso_$i; sleep 5; done; for i in 1 2 3 4 5 6 7 8; do toca 160 720 160 560 2500; foto preso_anda_$i; sleep 3; done ;;
     roupas) sleep 58; for i in 1 2 3 4 5 6 7 8; do foto roupas_$i; sleep 8; done ;;
     bike) sleep 62; for i in 1 2 3 4 5; do foto bike_$i; sleep 9; done ;;
-    fliper) sleep 58; for i in $(seq 14); do foto fliper_$i; sleep 5; done ;;
-    bola) sleep 58; for i in $(seq 16); do foto bola_$i; sleep 5; done ;;
+    fliper) sleep 30; for i in $(seq 24); do foto fliper_$i; sleep 3; done ;;
+    bola) sleep 34; for i in $(seq 20); do foto bola_$i; sleep 5; done ;;
     corrida) sleep 72; for i in 1 2 3 4 5 6; do foto corrida_$i; sleep 8; done; sleep 40; foto corrida_volta ;;
     exercicio) sleep 75; foto exercicio_1; sleep 15; foto exercicio_2; sleep 60; foto exercicio_3; sleep 40; foto exercicio_4_volta ;;
     cruzar) sleep 72; for i in 1 2 3; do foto cruzar_${i}a; toca 840 673 840 673 250; sleep 1; foto cruzar_${i}b; sleep 3; foto cruzar_${i}c; done; sleep 40; foto cruzar_fim ;;
@@ -58,7 +58,6 @@ rodada roupas
 rodada preso
 rodada exercicio --es robo 1
 rodada fliper
-rodada bola
 rodada corrida --es robo 1
 rodada cruzar
 rodada falta
@@ -69,4 +68,6 @@ rodada chuva
 rodada partida
 rodada fim --es robo 1
 rodada voltas --es robo 1
+rodada bola
+adb get-state > /dev/null 2>&1 || { echo 'o Android virtual caiu:'; sudo dmesg | tail -15; tail -5 saida/emulador.log; free -m; }
 exit $falhas

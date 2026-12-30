@@ -662,6 +662,7 @@ void Cidade::Cumpre(const std::string &ordem) {
   else if (o == "foca") Foca(c.size() > 1 ? c[1] : "", c.size() > 2 ? c[2] : "", Num(c, 3, 172));
   else if (o == "fala") { for (auto &g : gente) if (g.fixo && g.id == c[1]) g.falando = Num(c, 2); }
   else if (o == "hora") Hora(Num(c, 1));
+  else if (o == "bordas") { const float antes = g_efeitos.baseBordas; if (c[1] == "auto") { if (g_efeitos.fixas) { const char *h = std::getenv("VDC_H"); g_efeitos.baseBordas = h && atoi(h) == 540 ? 0 : 1; } g_efeitos.fixas = false; } else { g_efeitos.fixas = true; g_efeitos.baseBordas = c[1] == "sim" ? 1 : 0; } if (antes != g_efeitos.baseBordas || g_efeitos.fixas) g_efeitos.Aplica(); }
   else if (o == "chuva") { g_efeitos.chuva = std::min(1.0f, std::max(0.0f, Num(c, 1))); Hora(minuto); }
   else if (o == "corpo" && c.size() > 3) NovoCorpo(c[1], Num(c, 2, 1), Num(c, 3, 1));
   else if (o == "cena") { cena = (int)Num(c, 1); rosto = Num(c, 2) > 0; if (cena == 2) { eu.modo = DE_PE; eu.v = 0; pose = false; naBike = false; if (sala >= 0 || c.size() > 3) { sala = -1; } } MostraLugar(); if (c.size() > 3) camSolta = false; }
