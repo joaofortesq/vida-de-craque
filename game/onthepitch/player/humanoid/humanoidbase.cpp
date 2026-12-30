@@ -220,6 +220,7 @@ HumanoidBase::HumanoidBase(PlayerBase *player, Match *match, boost::intrusive_pt
     if (va.pacote.empty()) { va.porte = 0.96f + (semente * 7 % 10) * 0.009f; va.rosto = 0.965f + (semente * 13 % 11) * 0.007f; va.queixo = (int)(semente * 17 % 9 - 4) * 0.0012f; }
     boost::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->Disable();
     static int n = 0; atleta.reset(new CorpoAtleta(va, fullbodyNode, scene3D, n++));
+    if (Naturalidade::Ligada()) natural.reset(new Naturalidade(semente));
   }
 #endif
 
@@ -620,6 +621,18 @@ void HumanoidBase::MoveAtleta() {
     if (pe.position.coords[2] < 0.22f && ponta.coords[2] < -0.05f) alvo = clamp(-ponta.coords[2] * 0.9f, 0.0f, 0.7f);  // calcanhar no ar, dedos no chao
     rola = rola * 0.6f + alvo * 0.4f; p.dedos[k] = -rola;
   }
+  if (goleiro < 0) { Player *j = dynamic_cast<Player*>(player); goleiro = j && j->GetFormationEntry().role == e_PlayerRole_GK ? 1 : 0; }
+  if (natural && pernaLivre) for (int k = 0; k < 2; k++) for (int i = 0; i < 3; i++) {
+    const int j = 7 + k * 3 + i, mae = i ? j - 1 : 0; Quaternion q = perna[k * 3 + i]; if (i != 1) { const float f = i ? 0.30f : 0.62f; q.elements[1] *= f; q.elements[2] *= f; q.Normalize(); }
+    p.pos[j] = p.pos[mae] + p.giro[mae] * joints[j].node->GetPosition(); p.giro[j] = p.giro[mae] * q; p.giro[j].Normalize();
+  }
+  Lance l; { // o acabamento mexe so nesta copia da pose, nunca nas juntas do jogo
+    const unsigned long agora = match->GetPreviousPutTime_ms(); l.dt = match->GetPause() || agora <= naturalAntes_ms ? 0 : (agora - naturalAntes_ms) * 0.001f; naturalAntes_ms = agora;
+    l.base = fullbodyOffset; l.movimento = fetchedbuf_animApplyBuffer.anim; l.quadro = fetchedbuf_animApplyBuffer.frameNum; l.funcao = fetchedbuf_animApplyBuffer.funcao; l.ateToque = fetchedbuf_animApplyBuffer.ateToque < 0 ? -1 : fetchedbuf_animApplyBuffer.ateToque * 0.01f;
+    l.bola = match->GetBall()->GetBallGeom()->GetDerivedPosition(); l.goleiro = goleiro > 0; l.longe = atleta->Nivel() == 2; l.emJogo = !match->GetPause(); l.dono = (l.bola - l.base).Get2D().GetLength() < 1.6f;
+  }
+  if (natural) natural->Aplica(p, l);
+  { static const bool mede = std::getenv("VDC_MEDEMOV") != 0; if (mede) Naturalidade::Mede(p, l, player->GetID()); }
   float naTela = 1;
   if (match->GetCamera()) { Vector3 olho = match->GetCamera()->GetDerivedPosition(); float d = std::max(0.5f, (olho - fullbodyOffset - Vector3(0, 0, 1)).GetLength()); naTela = 0.9f / (d * std::tan(match->GetCamera()->GetFOV() * pi / 360.0f)); }
   atleta->Escolhe(naTela);
@@ -1066,6 +1079,8 @@ void HumanoidBase::PreparePutBuffers(unsigned long snapshotTime_ms) {
     boost::mutex::scoped_lock lock(putBufferMutex);
     buf_animApplyBuffer = animApplyBuffer;
     buf_animApplyBuffer.snapshotTime_ms = snapshotTime_ms;
+    buf_animApplyBuffer.funcao = currentAnim->functionType;
+    buf_animApplyBuffer.ateToque = currentAnim->touchFrame >= currentAnim->frameNum ? currentAnim->touchFrame - currentAnim->frameNum : -1;
   }
   /*
   // some temporal buffers fail when switching anims - can't interpolate between these values from previous and new anim
@@ -1143,6 +1158,11 @@ void HumanoidBase::Put() {
 
     buf_TemporalHumanoidNodes.at(i).actualNode->SetPosition(buf_TemporalHumanoidNodes.at(i).position.GetValue(match->GetPreviousPutTime_ms()), false);
     buf_TemporalHumanoidNodes.at(i).actualNode->SetRotation(buf_TemporalHumanoidNodes.at(i).orientation.GetValue(match->GetPreviousPutTime_ms()), false);
+  }
+
+  if (natural && joints.size() >= 13) {  // as pernas como o movimento as fez: o ajuste logo abaixo quase tira o passo de lado
+    for (int i = 0; i < 6; i++) perna[i] = joints[7 + i].node->GetRotation();
+    const Animation *an = fetchedbuf_animApplyBuffer.anim; pernaLivre = an && !(an->GetOutgoingVelocity() < 0.5f && an->GetIncomingVelocity() < 0.5f);
   }
 
   if (kEmbeddedPlayerModel) {

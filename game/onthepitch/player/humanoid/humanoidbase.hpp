@@ -141,6 +141,7 @@ struct AnimApplyBuffer {
     smoothFactor = 0.5f;
     noPos = false;
     orientation = 0;
+    funcao = 0; ateToque = -1;
   }
   AnimApplyBuffer(const AnimApplyBuffer &src) {
     anim = src.anim;
@@ -152,6 +153,7 @@ struct AnimApplyBuffer {
     position = src.position;
     orientation = src.orientation;
     offsets = src.offsets;
+    funcao = src.funcao; ateToque = src.ateToque;
   }
   AnimApplyBuffer& operator=(const AnimApplyBuffer &src) {
     if (this != &src) {
@@ -164,6 +166,7 @@ struct AnimApplyBuffer {
       position = src.position;
       orientation = src.orientation;
       offsets = src.offsets;
+      funcao = src.funcao; ateToque = src.ateToque;
     }
     return *this;
   }
@@ -176,6 +179,7 @@ struct AnimApplyBuffer {
   Vector3 position;
   radian orientation;
   std::map < std::string, BiasedOffset > offsets;
+  int funcao, ateToque;  // so para o acabamento do movimento: o que faz e quantos quadros faltam para tocar na bola (-1: nenhum)
 };
 
 struct TemporalHumanoidNode {
@@ -211,6 +215,7 @@ struct SpatialState {
 };
 
 #include "atleta.hpp"
+#include "naturalidade.hpp"
 
 static const Vector3 emptyVec(0);
 
@@ -337,6 +342,7 @@ class HumanoidBase {
     boost::shared_ptr<Scene3D> scene3D;
 
     boost::intrusive_ptr<Geometry> hairStyle;
+    boost::shared_ptr<Naturalidade> natural; int goleiro = -1; Quaternion perna[6]; bool pernaLivre = false; unsigned long naturalAntes_ms = 0;  // acabamento do movimento, so no desenho
     boost::shared_ptr<CorpoAtleta> atleta;  // corpo novo; vazio = corpo classico
 
     std::string kitDiffuseTextureIdentString;
