@@ -14,6 +14,9 @@ in vec3 frag_extra;
 
 layout(location = 0) out vec4 stdout0;
 layout(location = 1) out vec4 stdout1;
+#ifdef VDC_CAMPO  // cenarios de futebol: mesma pintura, sem a sombra do chao da cidade
+layout(location = 2) out vec4 stdout2;
+#endif
 
 void main(void) {
   // azulejo espelhado: a emenda some sem precisar de textura continua
@@ -32,9 +35,11 @@ void main(void) {
 
   if (a.z < 0.6) {
     c *= mix(0.62, 1.0, smoothstep(-0.1, 1.1, frag_mundo.z));
+#ifndef VDC_CAMPO
   } else if (n.z > 0.8 && frag_mundo.z < 0.3 && frag_mundo.x < 200.0) {
     vec2 q = texture(map_illumination, vec2(frag_mundo.x + 120.0, 92.0 - frag_mundo.y) / vec2(240.0, 184.0)).rg;
     c *= (1.0 - 0.5 * q.r) * (0.84 + q.g * 0.32);
+#endif
   }
   c = max(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.15), vec3(0.0));
 
@@ -51,4 +56,7 @@ void main(void) {
   float liso = 1.0 - rug;
   stdout0 = vec4(c, liso * liso * 0.6 + frag_extra.y * 0.25);
   stdout1 = vec4(n * 0.5 + 0.5, frag_extra.z > 0.25 && frag_extra.z < 0.75 ? 1.0 : 0.06 + liso * liso * 0.6); // 1 = lampada
+#ifdef VDC_CAMPO
+  stdout2 = vec4(0.0, 0.0, 0.0, frag_extra.z > 0.25 && frag_extra.z < 0.75 ? 1.0 : 0.0);
+#endif
 }

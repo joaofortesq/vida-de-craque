@@ -232,11 +232,13 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
 
 #ifndef GPFB_HEADLESS
   boost::intrusive_ptr<Node> tmpStadiumNode;
-  if (!context->superDebug) {
+  boost::intrusive_ptr<Node> cenarioNode(new Node("cenario"));
+  const bool cenarioNovo = !context->superDebug && cenario.Carrega(context->scene3D, cenarioNode, teams[0]->GetKitUrl(), teams[1]->GetKitUrl());
+  if (!context->superDebug && !cenarioNovo) {
     tmpStadiumNode = loader.LoadObject(context->scene3D, "media/objects/stadiums/test/test.object");
     RandomizeAdboards(tmpStadiumNode);
   }
-  if (context->superDebug) tmpStadiumNode = loader.LoadObject(context->scene3D, "media/objects/stadiums/test/pitchonly.object");
+  if (context->superDebug || cenarioNovo) tmpStadiumNode = loader.LoadObject(context->scene3D, "media/objects/stadiums/test/pitchonly.object");
   std::list < boost::intrusive_ptr<Geometry> > stadiumGeoms;
 
   // split stadium geometry into multiple geometry objects, for more efficient culling
@@ -256,6 +258,7 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
   tmpStadiumNode->Exit();
   tmpStadiumNode.reset();
 
+  if (cenarioNovo) { cenarioNode->SetLocalMode(e_LocalMode_Absolute); stadiumNode->AddNode(cenarioNode); }
   stadiumNode->SetLocalMode(e_LocalMode_Absolute);
   context->scene3D->AddNode(stadiumNode);
 #endif
@@ -1784,6 +1787,7 @@ void Match::Put() {
 
   GetDynamicNode()->RecursiveUpdateSpatialData(e_SpatialDataType_Both);
 #ifndef GPFB_HEADLESS
+  cenario.Olha(camera->GetDerivedPosition());
   { Vector3 p = camera->GetDerivedPosition(); Quaternion r = camera->GetDerivedRotation(); float f = camera->GetFOV(); boost::mutex::scoped_lock l(travaTela); telaPos = p; telaRot = r; telaFov = f; }
 #endif
 

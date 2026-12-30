@@ -667,6 +667,7 @@ struct GLfunctions {
     LoadShader("fimcidade", "media/shaders/fimcidade");
     LoadShader("lighting", "media/shaders/lighting");
     PreparaCampo();
+    PreparaCenario();
     LoadShader("ambient", "media/shaders/ambient");
     LoadShader("zphase", "media/shaders/zphase");
     LoadShader("postprocess", "media/shaders/postprocess");
@@ -2242,6 +2243,37 @@ struct GLfunctions {
     SetUniformInt("fimcampo", "map_shadow", 7);
     SetTextureUnit(0);
     UseShader("");
+  }
+
+  // Programas dos cenarios de futebol e da torcida. Se algum nao abrir, o jogo usa o estadio classico
+  void OpenGLRenderer3D::PreparaCenario() {
+    g_campo.cenarios = false;
+    const char *cid = std::getenv("VDC_CIDADE"); if (cid && cid[0] == '1') return;
+    static const char *nome[3] = { "estadio", "alambrado", "torcida" }, *arq[3] = { "cidade", "recorte", "torcida" }, *at[7] = { "position", "normal", "texcoord", "tangent", "bitangent", "boneIndices", "boneWeights" };
+    for (int k = 0; k < 3; k++) {
+      GLint certo = GL_FALSE;
+      Shader shader; shader.name = std::string("media/shaders/") + arq[k];
+      shader.vertexShaderID = mapping.glCreateShader(GL_VERTEX_SHADER);
+      LoadGLShader(shader.vertexShaderID, shader.name + ".vert", "VDC_CAMPO");
+      shader.fragmentShaderID = mapping.glCreateShader(GL_FRAGMENT_SHADER);
+      LoadGLShader(shader.fragmentShaderID, shader.name + ".frag", "VDC_CAMPO");
+      shader.programID = mapping.glCreateProgram();
+      mapping.glAttachShader(shader.programID, shader.vertexShaderID);
+      mapping.glAttachShader(shader.programID, shader.fragmentShaderID);
+      for (int i = 0; i < 7; i++) mapping.glBindAttribLocation(shader.programID, i, at[i]);
+      mapping.glLinkProgram(shader.programID);
+      mapping.glGetProgramiv(shader.programID, GL_LINK_STATUS, &certo);
+      if (certo != GL_TRUE || std::getenv("VDC_CENARIO_FALHA")) { // VDC_CENARIO_FALHA: so para testar a volta
+        Log(e_Warning, "OpenGLRenderer3D", "PreparaCenario", std::string("o programa ") + nome[k] + " nao abriu neste aparelho; segue o estadio classico");
+        while (mapping.glGetError() != GL_NO_ERROR) {}
+        return;
+      }
+      shaders.insert(std::pair<std::string, Shader>(nome[k], shader));
+      mapping.glUseProgram(shader.programID);
+      SetUniformInt(nome[k], "map_albedo", 0); SetUniformInt(nome[k], "map_normal", 1); SetUniformInt(nome[k], "map_specular", 2); SetUniformInt(nome[k], "map_illumination", 3);
+    }
+    SetTextureUnit(0); UseShader("");
+    g_campo.cenarios = true;
   }
 
   void OpenGLRenderer3D::LoadShader(const std::string &name, const std::string &filename) {

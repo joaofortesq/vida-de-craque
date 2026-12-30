@@ -1,7 +1,7 @@
 // Gerado por ferramentas/lista_arquivos.py
 #pragma once
 
-static const char* asset_version = "7a018191612f53bf";
+static const char* asset_version = "998a44e7b3d822f6";
 
 static const char* asset_dirs[] = {
   "carreira",
@@ -1019,6 +1019,13 @@ static const char* asset_files[] = {
   "media/cidade/salas.jpg",
   "media/cidade/xt37.png",
   "media/cidade/xt38.png",
+  "media/estadios/bairro.bin",
+  "media/estadios/cadeiras.png",
+  "media/estadios/ct.bin",
+  "media/estadios/grade.png",
+  "media/estadios/grande.bin",
+  "media/estadios/municipal.bin",
+  "media/estadios/placas.png",
   "media/estadios/publico.bin",
   "media/estadios/publico.png",
   "media/estadios/publico3d.png",
@@ -1162,6 +1169,8 @@ static const char* asset_files[] = {
   "media/shaders/recorte.vert",
   "media/shaders/simple.frag",
   "media/shaders/simple.vert",
+  "media/shaders/torcida.frag",
+  "media/shaders/torcida.vert",
   "media/shaders/zphase.frag",
   "media/shaders/zphase.vert",
   "media/sounds/ballsound.wav",

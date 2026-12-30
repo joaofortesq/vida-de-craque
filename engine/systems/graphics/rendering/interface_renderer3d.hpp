@@ -58,6 +58,11 @@ namespace blunted {
     float luzCeu = 0.30f;
     float refletor = 0;               // 1 = a luz principal ja e a dos refletores, com sombra
     float apoio = 0;                  // 0 a 1, refletores acesos enquanto o sol ainda manda
+    // Cenarios e torcida (game/onthepitch/cenario): so valem se os tres programas abrirem neste aparelho
+    bool cenarios = false;            // os programas abriram
+    bool cenario = false;             // ha um cenario novo montado
+    float sobra = 0.80f;              // a noite, quanto da luz dos refletores nao chega na arquibancada
+    float torcida[9] = { 0, 0, 0, 999, 0, 0, 999, 0, 0 };  // tempo e agito; segundos desde o gol e lado; segundos desde o quase e lado
     bool Unica() const { return unica && Nova(); }
     bool Nova() const { return nova && !g_cidade.ligada; }
   };

@@ -5,6 +5,7 @@
 #ifndef _HPP_MATCH
 #define _HPP_MATCH
 
+#include "cenario.hpp"
 #include "framework/scheduler.hpp"
 #include "base/gamecontext.hpp"
 
@@ -419,6 +420,7 @@ class Match {
     boost::intrusive_ptr<Sound> crowd01;
     boost::intrusive_ptr<Sound> crowd02;
     boost::shared_ptr<class Torcida> torcida;
+    Cenario cenario;
 #else
     unsigned int lastBodyBallCollisionTime_ms;
     Referee *referee;

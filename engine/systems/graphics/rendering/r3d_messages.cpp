@@ -20,6 +20,7 @@ namespace blunted {
   void EstadoCampo::Prepara() {
     const char *luz = std::getenv("VDC_LUZ"), *leve = std::getenv("VDC_LEVE");
     nova = !(luz && std::string(luz) == "classica");
+    cenario = false; sobra = 0.80f; torcida[3] = torcida[6] = 999;
     telaW = telaH = 0; desenhou = false;  // outra partida no mesmo processo comeca do zero
     unica = nova && leve && std::string(leve) == "1";
     mapaSombra = nova && !(leve && std::string(leve) == "1") ? 2048 : 1024;  // so na Alta: sao 8 MB em vez de 2
@@ -202,6 +203,28 @@ namespace blunted {
         renderer->RenderVertexBuffer(tipo[k], e_RenderMode_Full);
       }
       renderer->SetCullingMode(e_CullingMode_Back);
+    } else if (g_campo.cenario) { // campo: 0 gramado e gente em campo, 1 construcao, 2 alambrado e folha, 3 torcida
+      std::deque<VertexBufferQueueEntry> tipo[4];
+      for (const VertexBufferQueueEntry &e : buffer.visibleGeometry) {
+        int k = e.vertexBufferIndices.empty() ? 0 : (int)(e.vertexBufferIndices.front().material.self_illumination.coords[2] + 0.5f);
+        tipo[k < 0 || k > 3 ? 0 : k].push_back(e);
+      }
+      renderer->RenderVertexBuffer(tipo[0], e_RenderMode_Full);
+      const char *nomes[4] = { "", "estadio", "alambrado", "torcida" };
+      Matrix4 olho = viewMatrix.GetInverse();
+      Vector3 daqui = olho.GetTranslation();
+      for (int k : { 1, 3, 2 }) {
+        if (tipo[k].empty()) continue;
+        std::sort(tipo[k].begin(), tipo[k].end(), [&](const VertexBufferQueueEntry &x, const VertexBufferQueueEntry &y) { return LongeDoOlho(x.aabb, daqui) < LongeDoOlho(y.aabb, daqui); });
+        renderer->SetCullingMode(k == 1 ? e_CullingMode_Back : e_CullingMode_Off);
+        renderer->UseShader(nomes[k]);
+        renderer->SetMatrix("projectionMatrix", projectionMatrix);
+        renderer->SetMatrix("viewMatrix", viewMatrix);
+        renderer->SetUniformFloat3(nomes[k], "olho", daqui.coords[0], daqui.coords[1], daqui.coords[2]);
+        if (k == 3) { const float *t = g_campo.torcida; renderer->SetUniformFloat3("torcida", "agora", t[0], t[1], t[2]); renderer->SetUniformFloat3("torcida", "gol", t[3], t[4], t[5]); renderer->SetUniformFloat3("torcida", "susto", t[6], t[7], t[8]); }
+        renderer->RenderVertexBuffer(tipo[k], e_RenderMode_Full);
+      }
+      renderer->SetCullingMode(e_CullingMode_Back);
     } else {
       renderer->RenderVertexBuffer(buffer.visibleGeometry, e_RenderMode_Full);
     }
@@ -302,6 +325,7 @@ namespace blunted {
       renderer->SetUniformFloat(f, "luzCeu", g_campo.luzCeu);
       renderer->SetUniformFloat2(f, "hora", g_campo.noite, g_campo.poente);
       renderer->SetUniformFloat2(f, "refletor", g_campo.refletor, g_campo.apoio);
+      renderer->SetUniformFloat(f, "sobra", g_campo.sobra);
       renderer->SetUniformFloat(f, "pontoSombra", 1.0f / g_campo.mapaSombra);
       bool sombra = false;
       if (!buffer.visibleLights.empty()) {

@@ -138,6 +138,7 @@ Vector3 CorpoAtleta::CorDePele(int tom, unsigned int semente) {
 }
 Vector3 CorpoAtleta::CorDeCabelo(const std::string &n) { return Hex(n == "blonde" ? "#d9c08a" : n == "darkblonde" ? "#8f6a3a" : n == "brown" ? "#3a2316" : n == "red" ? "#a33a24" : "#1f1814"); }
 
+std::vector<std::string> CorpoAtleta::Cores(const std::string &uniforme) { if (Tudo().cores.empty()) return std::vector<std::string>(7, "#8a8f98"); return ::Cores(uniforme); }
 Vector3 CorpoAtleta::Cor(const std::string &hex) { return Hex(hex); }
 
 // Os rostos rodam pelo elenco, para o time nao ter gemeos; dreads e black so com pele que combine

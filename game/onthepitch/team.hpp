@@ -87,6 +87,7 @@ class Team {
     Player *GetGoalie();
 
     void SetKitNumber(int num);
+    std::string GetKitUrl();  // o uniforme em uso, para as cores da torcida
 
   protected:
     int id;

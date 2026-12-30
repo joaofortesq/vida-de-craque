@@ -684,6 +684,12 @@ Player *Team::GetGoalie() {
   return 0;
 }
 
+#ifndef GPFB_HEADLESS
+std::string Team::GetKitUrl() { return ResolveKitUrl(GetID(), GetContext()->menuTask->GetTeamKitNum(GetID()), GetTeamData()->GetKitUrl()); }
+#else
+std::string Team::GetKitUrl() { return "almost_white"; }
+#endif
+
 void Team::SetKitNumber(int num) {
   std::string kitFilename = ResolveKitUrl(GetID(), num, GetTeamData()->GetKitUrl());
 
