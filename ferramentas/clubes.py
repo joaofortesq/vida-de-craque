@@ -1,22 +1,18 @@
 #!/usr/bin/env python3
 """Cria os clubes ficticios do Vida de Craque: nomes, elencos, escudos e uniformes. Tudo desenhado aqui, sem marca real."""
-import math, pathlib, random, sqlite3
+import json, math, pathlib, random, sqlite3, subprocess
 from PIL import Image, ImageDraw
 raiz = pathlib.Path(__file__).resolve().parent.parent
 base = raiz / 'platform/android/app/src/main/assets/databases/default'
 (base / 'clubes').mkdir(exist_ok=True)
 AM, AZ, VM, VD, PR, BR, LJ, GR, CE, VI = '#ffc928', '#1746b5', '#d0402f', '#1f8a4c', '#15161c', '#f4f1e6', '#e8742c', '#7a1f2b', '#6fb7e8', '#5b2f8f'
-# id: nome, sigla, camisa, detalhe, calcao, meia, padrao, reserva (camisa, calcao), forma do escudo, ordem de forca
-C = {
- 1: ('Pinhal Alto EC', 'PIN', AM, AZ, AZ, AM, 'faixa', (BR, AZ), 'escudo'),
- 2: ('Litoral Atlético', 'LIT', AZ, BR, BR, AZ, 'listras', (BR, AZ), 'redondo'),
- 3: ('Vila Operária FC', 'VIL', VM, BR, BR, VM, 'liso', (BR, VM), 'losango'),
- 4: ('Bairro Alto', 'BAL', VD, BR, PR, VD, 'diagonal', (BR, VD), 'escudo'),
- 5: ('União da Serra', 'UNS', GR, CE, GR, CE, 'metade', (CE, GR), 'redondo'),
- 6: ('Ferroviária do Vale', 'FEV', PR, LJ, PR, PR, 'aros', (LJ, PR), 'losango'),
- 7: ('Ribeirão Claro', 'RIB', CE, BR, AZ, BR, 'listras', (AZ, BR), 'escudo'),
- 8: ('Real Capital', 'CAP', BR, VI, BR, BR, 'liso', (VI, VI), 'redondo'),
-}
+# Nome, sigla e cores saem do universo (carreira/js/universo.js). So os oito clubes que ja entram em campo passam por aqui.
+# id: nome, sigla, camisa, detalhe, calcao, meia, padrao, reserva (camisa, calcao), forma do escudo
+FORMA = {1: 'escudo', 2: 'redondo', 3: 'losango', 4: 'escudo', 5: 'redondo', 6: 'losango', 7: 'escudo', 8: 'redondo'}
+C = {}
+for c in sorted((c for c in json.loads(subprocess.check_output(['node', str(raiz / 'ferramentas/universo.mjs'), '--json']))['clubes'] if 'antigo' in c), key=lambda c: c['antigo']['num']):
+    casa, fora, n = c['uniformes']['casa'].split(), c['uniformes']['fora'].split(), c['antigo']['num']
+    C[n] = (c['antigo'].get('banco', c['completo']), c['sigla'], *casa[:5], (fora[0], fora[2]), FORMA[n])
 N = 1024
 FR, TR, LARG = (105, 402), (617, 914), 297        # corpo da camisa: frente e costas
 ALT, CAL, MEI = 420, (418, 578), (586, 768)       # barra da camisa, calcao e meias

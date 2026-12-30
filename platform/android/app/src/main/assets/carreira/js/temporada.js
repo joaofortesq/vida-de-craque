@@ -1,14 +1,16 @@
 // Temporada: copa de base, subida ao profissional, salário, patrocínio, seleção e um ano depois do outro.
 (() => {
 const VC = window.VC, D = VC.dados, V = VC.vida, C = VC.temporada = {}, S = () => VC.S, U = () => VC.ui, X = VC.esc, f = (q, t) => U().fala(q, t), e = (q, t, o) => U().escolha(q, t, o);
-C.CLUBES = { 1: ['Pinhal Alto', 'PINHAL', 45], 2: ['Litoral Atlético', 'LITORAL', 54], 3: ['Vila Operária', 'VILA OPERÁRIA', 41], 4: ['Bairro Alto', 'BAIRRO ALTO', 43], 5: ['União da Serra', 'UNIÃO DA SERRA', 46], 6: ['Ferroviária do Vale', 'FERROVIÁRIA', 47], 7: ['Ribeirão Claro', 'RIBEIRÃO CLARO', 43], 8: ['Real Capital', 'REAL CAPITAL', 51] };
+// Os oito do campeonato de hoje, pelo número antigo (é o que a tabela salva e o motor usam). Nome, placar e força vêm do universo
+const UN = VC.universo, COPA = UN.campeonato('br_copa_do_vale_sub17'), INTERIOR = UN.campeonato('br_campeonato_do_interior');
+C.CLUBES = Object.fromEntries(UN.porCampeonato(COPA.id).map(c => [c.antigo.num, [c.nome, c.placar, c.base]]));
 const nm = i => C.CLUBES[i][0], forca = i => C.CLUBES[i][2] + (S().temporada.pro ? 9 + Math.min(9, S().temporada.n * 1.5) : Math.min(4, S().temporada.n)), dow = d => (d - 1) % 7, virg = v => v.toFixed(1).replace('.', ',');
 const gols = (a, b) => { const l = Math.max(.25, 1.25 + (a - b) * .055); let k = 0, p = Math.exp(-l), q = p, u = VC.rnd(); while (u > q && k < 7) { k++; p *= l / k; q += p; } return k; };
 C.escola = () => S().at.idade < 18;
 const proxData = d => { do d++; while (dow(d) !== 6 && dow(d) !== 2); return d; }, horaDe = d => dow(d) === 6 ? 900 : 1140;
 // Turno único: cada rodada, quatro jogos
 const rodadas = () => { const l = VC.embaralha([2, 3, 4, 5, 6, 7, 8]), r = []; for (let i = 0; i < 7; i++) { const a = [1, ...l.slice(i), ...l.slice(0, i)]; r.push([0, 1, 2, 3].map(k => (i + k) % 2 ? [a[7 - k], a[k]] : [a[k], a[7 - k]])); } return r; };
-C.cria = pro => { const s = S(), n = (s.temporada ? s.temporada.n : 0) + 1; let d = s.dia + 2; const cal = rodadas().map(jogos => { d = proxData(d); return { dia: d, h: horaDe(d), jogos }; }); s.temporada = { n, pro: pro ? 1 : 0, nome: pro ? 'Campeonato do Interior' : 'Copa do Vale Sub-17', rodada: 0, cal, tab: Object.fromEntries(Object.keys(C.CLUBES).map(k => [k, [0, 0, 0, 0, 0, 0, 0]])), jogos: 0, gols: 0, assist: 0, notas: [], fase: 'grupo' }; };
+C.cria = pro => { const s = S(), n = (s.temporada ? s.temporada.n : 0) + 1; let d = s.dia + 2; const cal = rodadas().map(jogos => { d = proxData(d); return { dia: d, h: horaDe(d), jogos }; }); s.temporada = { n, pro: pro ? 1 : 0, nome: (pro ? INTERIOR : COPA).nome, rodada: 0, cal, tab: Object.fromEntries(Object.keys(C.CLUBES).map(k => [k, [0, 0, 0, 0, 0, 0, 0]])), jogos: 0, gols: 0, assist: 0, notas: [], fase: 'grupo' }; };
 C.jogo = (d = S().dia) => { const t = S().temporada; if (!t || t.fase === 'fim') return null; const r = t.cal[t.rodada]; if (!r || r.dia !== d) return null; const j = r.jogos.find(q => q.includes(1)); return j ? { r, casa: j[0] === 1, adv: j[0] === 1 ? j[1] : j[0], h: r.h, mata: r.mata } : null; };
 const futuro = d => { const t = S().temporada; if (!t || t.fase === 'fim') return null; for (let i = t.rodada; i < t.cal.length; i++) if (t.cal[i].dia === d) { const j = t.cal[i].jogos.find(q => q.includes(1)); return j && { casa: j[0] === 1, adv: j[0] === 1 ? j[1] : j[0], h: t.cal[i].h, mata: t.cal[i].mata }; } return null; };
 C.agenda = d => { const j = futuro(d); return j ? [j.casa ? { h: j.h - 60, ate: j.h + 20, n: `${j.mata || 'Jogo em casa'}: ${nm(j.adv)}`, local: 'estadio', id: 'jogo', forte: 1 } : { h: j.h - 120, ate: j.h - 60, n: `${j.mata ? j.mata + ', ônibus' : 'Ônibus para o jogo'}: ${nm(j.adv)}`, local: 'rodoviaria', id: 'jogo', forte: 1 }] : []; };
@@ -17,7 +19,7 @@ const soma = (a, b, x, y) => { const t = S().temporada.tab, p = (k, g, c) => { c
 // ---------- Escalação: treino, confiança e fase recente ----------
 C.escala = () => { const s = S(), t = s.temporada, ul = s.stats.notas.slice(-3), md = ul.length ? ul.reduce((a, b) => a + b.nota, 0) / ul.length : 6.2, v = D.geral(s) + (s.rel.marlene - 50) * .22 + (md - 6.2) * 4 - (s.faltasSemana || 0) * 4 - Math.max(0, s.fadiga - 60) * .15 - (s.lesao ? s.lesao.grav * 6 : 0), corte = (t.pro ? 53 : 43.5) + Math.min(6, t.n); return v >= corte ? 'titular' : v >= corte - 9 ? 'reserva' : 'fora'; };
 // ---------- Estádio e público: em casa é sempre o Municipal; fora, depende do tamanho do adversário ----------
-C.palco = j => { const s = S(), pro = s.temporada.pro, cena = j.casa ? 'municipal' : [2, 8].includes(j.adv) || j.mata === 'Final' ? 'grande' : !pro && [3, 4].includes(j.adv) ? 'bairro' : 'municipal', base = pro ? 58 : 34; return { cena, fora: !j.casa, publico: Math.round(Math.min(100, (j.mata === 'Final' ? 97 : j.mata ? base + 26 : base + s.temporada.rodada * 2 + Math.min(14, (s.rep || 0) * .15)) + (cena === 'grande' ? 8 : 0))) }; };
+C.palco = j => { const s = S(), pro = s.temporada.pro, cena = !j.casa && j.mata === 'Final' ? 'grande' : UN.estadioDe(j.casa ? 1 : j.adv, !pro).cenario, base = pro ? 58 : 34; return { cena, fora: !j.casa, publico: Math.round(Math.min(100, (j.mata === 'Final' ? 97 : j.mata ? base + 26 : base + s.temporada.rodada * 2 + Math.min(14, (s.rep || 0) * .15)) + (cena === 'grande' ? 8 : 0))) }; };
 // ---------- Dia de jogo ----------
 C.entra = async () => {
   const s = S(), t = s.temporada, j = C.jogo(); if (!j || s.hoje.jogo) return U().toast('Hoje não tem jogo.'); const pin = C.CLUBES[1], adv = C.CLUBES[j.adv]; let esc = C.escala();

@@ -45,10 +45,8 @@ D.PESSOAS = {
   helena: { n: 'Helena Prado', papel: 'Empresária que cuida de jovens', cor: '#e9d9f2', pele: '#f3cfb0', cab: 'longo', cc: '#6b4224', cal: '#4b3a63', alt: 169, f: 1 },
   nestor: { n: 'Nestor Paiva', papel: 'Olheiro do Litoral Atlético', cor: '#6c7a53', pele: '#c98d62', cab: 'raspado', cc: '#17110d', cal: '#4a4334', alt: 174 }
 };
-D.CLUBES = {
-  pinhal: { n: 'Pinhal Alto EC', cidade: 'Nova Araçá', d: 'Clube pequeno da sua cidade. Você joga logo, perto de casa.' },
-  litoral: { n: 'Litoral Atlético Clube', cidade: 'Porto Marlim', d: 'Um dos maiores do estado. Alojamento longe da família e disputa pesada.' }
-};
+// Clube como a carreira mostra (contrato, histórico, vaga salva). Vem do universo, pelo identificador novo ou pelo apelido antigo
+D.CLUBES = {}; for (const c of VC.universo.clubes()) { const q = { n: c.completo, cidade: VC.universo.cidade(c.cidade).nome, d: c.cartaDeVisita || c.torcida }; D.CLUBES[c.id] = q; if (c.antigo && c.antigo.apelido) D.CLUBES[c.antigo.apelido] = q; }
 D.ITENS = {
   chuteira: { n: 'Chuteira nova', d: 'Controle e chute mais firmes em treinos e jogos.', p: 140, unico: 1 },
   caneleira: { n: 'Caneleira boa', d: 'Menor risco de se machucar em campo.', p: 45, unico: 1 },
