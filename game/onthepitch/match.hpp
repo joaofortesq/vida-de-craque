@@ -5,6 +5,7 @@
 #ifndef _HPP_MATCH
 #define _HPP_MATCH
 
+#include <atomic>
 #include "acabamento.hpp"
 #include "treinocampo.hpp"
 #include "cenario.hpp"
@@ -388,6 +389,12 @@ class Match {
     Vector3 camera2DForward;
     volatile bool miraAtiva = false;
     unsigned long camCobrancaAte_ms = 0;
+    // camera nos lances de perigo, no gol e no replay automatico (nada daqui mexe na bola, nos jogadores ou no relogio)
+    bool cinema = false, replaySozinho = false; float perto = 0, tremida = 0, golGiro = 0; Vector3 golAlvo; bool golCamera = false;
+    boost::circular_buffer<Vector3> bolaVista;    // por onde a bola passou, um ponto a cada 10 ms
+    std::atomic<long> replayEm_ms{0};             // instante gravado que esta na tela; 0 = ao vivo
+    unsigned long golNo_ms = 0; bool pulouReplay = false; int quadrosNoReplay = 0;
+    Vector3 camFica; void Treme(); bool CameraDoGol(); void Aproxima(bool atras); void Aponta(const Vector3 &de, const Vector3 &para, float fov); void AplicaReplay(unsigned long quando_ms);
     float cameraFOV;
     float cameraNearCap;
     float cameraFarCap;

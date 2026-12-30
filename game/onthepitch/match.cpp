@@ -306,6 +306,9 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
   // human gamers
 
   Log(e_Notice, "Match", "Match", "Human gamer controller init");
+#ifndef GPFB_HEADLESS
+  if (Carreira::Get().Ligada() && !Carreira::Get().Exercicio()) { cinema = Carreira::Get().Cinema(); replaySozinho = cinema && Carreira::Get().Replay() && !std::getenv("VDC_RAPIDO"); if (replaySozinho) bolaVista.set_capacity(700); }
+#endif
   CriaMarcas();
 #ifndef GPFB_HEADLESS
   treinoCampo.Comeca(context->scene3D, GetDynamicNode());
@@ -1019,7 +1022,62 @@ bool Match::PontoDaTela(float x, float y, Vector3 &ponto, bool &noGol) {
   return true;
 }
 
+// Um solavanco curto, que some em meio segundo
+void Match::Treme() {
+  if (tremida <= 0) return; const float t = goalScoredTimer * 0.001f, f = 0.016f * tremida * tremida; tremida = IsGoalScored() ? tremida - 0.018f : 0; Quaternion a, b; a.SetAngleAxis(f * std::sin(t * 61), Vector3(1, 0, 0)); b.SetAngleAxis(f * 0.8f * std::sin(t * 47 + 1), Vector3(0, 0, 1));
+  cameraOrientation = cameraOrientation * a; cameraNodeOrientation = cameraNodeOrientation * b;
+}
+
+void Match::Aponta(const Vector3 &de, const Vector3 &para, float fov) {
+  const Vector3 d = para - de; const float l = std::max(0.01f, d.GetLength());
+  cameraNodePosition = de; cameraNodeOrientation.SetAngleAxis(d.GetAngle2D() + 1.5f * pi, Vector3(0, 0, 1)); cameraOrientation.SetAngleAxis(0.5f * pi + std::asin(d.coords[2] / l), Vector3(1, 0, 0)); cameraFOV = fov; cameraNearCap = 0.5f; cameraFarCap = 300.0f;
+}
+
+// Depois do gol: um instante olhando a rede, com uma tremida curta; o autor comemorando; e o lance de novo. Cabe tudo nos seis
+// segundos que o juiz ja esperava, e o jogo continua andando por baixo. Se algo faltar, fica a camera de sempre
+bool Match::CameraDoGol() {
+  if (!cinema || !IsGoalScored() || trainingManager) { if (golCamera) { camNova = true; replayEm_ms = 0; } golCamera = false; return false; }
+  const long t = goalScoredTimer, DE = 2700, ATE = 6100;
+  if (!golCamera) { golCamera = true; golNo_ms = actualTime_ms; pulouReplay = false; tremida = 1; golAlvo = cameraNodePosition; golGiro = 0; }
+  if (t >= ATE) { replayEm_ms = 0; camNova = true; return false; }
+
+  if (replaySozinho && t >= DE && !pulouReplay && bolaVista.size() > 300) { // ---------- replay ----------
+    if (t > DE + 400) { const UserEventManager &u = UserEventManager::GetInstance(); for (int b = 0; b < 6; b++) if (u.GetJoyButtonState(0, b)) { pulouReplay = true; camNova = true; replayEm_ms = 0; return false; } }
+    const float k = (t - DE) / (float)(ATE - DE); const float q = k < 0.62f ? -2300 + k / 0.62f * 2000 : -300 + (k - 0.62f) / 0.38f * 650;   // no fim, camera lenta
+    const long agora = actualTime_ms; const long quando = (long)golNo_ms + (long)q; const int atras = (int)((agora - quando) / 10); if (atras < 0 || atras >= (int)bolaVista.size()) return false;
+    if (t == DE) SpamMessage("REPLAY", 3000);
+    replayEm_ms = std::max(10L, quando);
+    const Vector3 b = bolaVista[bolaVista.size() - 1 - atras]; const int i0 = std::max(0, (int)bolaVista.size() - 1 - (int)((agora - (long)golNo_ms + 2300) / 10)); const Vector3 saiu = bolaVista[i0], entrou = bolaVista[std::max(0, (int)bolaVista.size() - 1 - (int)((agora - (long)golNo_ms) / 10))];
+    const float lado = signSide(entrou.coords[0]), canto = saiu.coords[1] > entrou.coords[1] ? -1.0f : 1.0f; const Vector3 de(lado * (pitchHalfW - 7.5f + 2.5f * k), canto * (15.5f - 3.5f * k), 2.5f);   // na lateral da pequena area, do lado contrario ao chute
+    if (t == DE) golAlvo = b; golAlvo = golAlvo * 0.90f + b * 0.10f;
+    const float longe = (golAlvo - de).GetLength(); Aponta(de, golAlvo + Vector3(0, 0, 0.35f), clamp(62.0f - longe * 0.75f, 34.0f, 56.0f)); return true;
+  }
+  replayEm_ms = 0;
+
+  // ---------- comemoracao ----------
+  Player *autor = lastGoalScorer; const bool contra = autor && autor->GetTeamID() != lastGoalTeamID; if (!autor || contra || t < 650) return false;   // a camera do jogo mostra a bola entrando
+  if (t == 650) { golAlvo = cameraNodePosition; if ((golAlvo - autor->GetPosition()).GetLength() > 18) golAlvo = autor->GetPosition() + (golAlvo - autor->GetPosition()).Get2D().GetNormalized(Vector3(0, -1, 0)) * 11.0f + Vector3(0, 0, 3.2f);   // de longe, corta em vez de atravessar o campo
+    const Vector3 d = cameraNodePosition - autor->GetPosition(); golGiro = d.GetAngle2D(); }
+  golGiro += 0.0022f; const Vector3 p = autor->GetPosition() + Vector3(0, 0, 1.0f); const float s = clamp((t - 650) / 900.0f, 0.0f, 1.0f), k = s * s * (3 - 2 * s), dist = 6.2f; Vector3 quer = p + Vector3(std::cos(golGiro), std::sin(golGiro), 0) * dist + Vector3(0, 0, 0.75f);
+  golAlvo = golAlvo * (1 - 0.055f * k) + quer * (0.055f * k); const Vector3 frente = camera2DForward.GetNormalized(Vector3(1, 0, 0)) * 12.0f; Aponta(golAlvo, (golAlvo + frente - Vector3(0, 0, 2.2f)) * (1 - k) + p * k, 48.0f - 10.0f * k);
+  return true;
+}
+
+// Chega mais perto quando o lance pede: bola dominada perto do gol, chute a caminho, bola na area. Devagar na ida e na volta
+void Match::Aproxima(bool atras) {
+  if (!cinema) return; const float lado = teams[1]->GetSide(); const Vector3 b = ball->Predict(0), gol(lado * pitchHalfW, 0, 0), nossoGol(-lado * pitchHalfW, 0, 0); float quer = 0;
+  if (IsInPlay() && !IsInSetPiece()) {
+    const float d = (gol - b).Get2D().GetLength(), dn = (nossoGol - b).Get2D().GetLength(); const bool nossa = GetBestPossessionTeamID() == 0; Player *eu = Carreira::Get().Atleta(); const bool tenho = eu && (eu->GetPosition() - b.Get2D()).GetLength() < 3.0f;
+    if (nossa) quer = clamp((27.0f - d) / 9.0f, 0.0f, 1.0f) * (tenho || !atras ? 1.0f : 0.55f); else quer = 0.45f * clamp((20.0f - dn) / 8.0f, 0.0f, 1.0f);
+    const Vector3 v = ball->GetMovement(); if (v.Get2D().GetLength() > 14 && v.GetNormalized(0).GetDotProduct((gol - b).GetNormalized(0)) > 0.93f && d < 34) quer = 1;
+  } else if (miraAtiva) quer = 1;
+  perto += clamp(quer - perto, -0.0055f, 0.0075f);   // por passo de 10 ms: vai em um segundo e meio, volta em dois
+  const float k = perto * perto * (3 - 2 * perto);
+  if (atras) { const Vector3 olha = camera2DForward; cameraNodePosition += olha * (1.55f * k) - Vector3(0, 0, 0.55f * k); cameraFOV -= 2.6f * k; } else cameraFOV *= 1.0f - 0.09f * k;
+}
+
 void Match::UpdateIngameCamera() {
+  if (CameraDoGol()) { if (tremida > 0) tremida = 0; return; }
   // cobranca nossa perto do gol: camera atras da bola e alvo na tela
   const RefereeBuffer &apito = referee->GetBuffer();
   miraAtiva = apito.active && inSetPiece && apito.teamID == 0 &&
@@ -1102,12 +1160,14 @@ void Match::UpdateIngameCamera() {
         Vector3 olha(cos(camGiro), sin(camGiro), 0), fica = p - olha * 10.4f + Vector3(0, 0, 4.7f);
         fica.coords[0] = clamp(fica.coords[0], -pitchHalfW - 6.5f, pitchHalfW + 6.5f);
         fica.coords[1] = clamp(fica.coords[1], -pitchHalfH - 6.0f, pitchHalfH + 6.0f);
-        cameraNodePosition = camNova || (p - camVelho).GetLength() > 6.0f ? fica : cameraNodePosition * 0.88f + fica * 0.12f;
+        if (camNova || (p - camVelho).GetLength() > 6.0f) camFica = fica; else camFica = camFica * 0.88f + fica * 0.12f;
+        cameraNodePosition = camFica;
         camNova = false; camVelho = p;
         cameraOrientation.SetAngleAxis(0.425f * pi, Vector3(1, 0, 0));
         cameraNodeOrientation.SetAngleAxis(camGiro + 1.5f * pi, Vector3(0, 0, 1));
         cameraFOV = 48.0f; cameraNearCap = 0.5f; cameraFarCap = 300.0f;
         camera2DForward = olha;
+        Aproxima(true); Treme();
         return;
       }
 
@@ -1233,6 +1293,7 @@ void Match::UpdateIngameCamera() {
       cameraFOV = (fov * 28.0f) - (cameraNodePosition.coords[1] / 30.0f);
       cameraNearCap = 1.0f;
       cameraFarCap = 200;
+      Aproxima(false); Treme();
 
     } else if (camMethod == 2) {
 
@@ -1271,7 +1332,7 @@ void Match::UpdateIngameCamera() {
     cameraNearCap = 1;
     cameraFarCap = 220;
 
-    if (goalScoredTimer == 6000 && !std::getenv("VDC_RAPIDO")) {
+    if (goalScoredTimer == 6000 && !Carreira::Get().Ligada() && !std::getenv("VDC_RAPIDO")) {
       pause = true;
       sig_OnExtendedReplayMoment(this);
     }
@@ -1329,6 +1390,9 @@ void Match::Process() {
 
     previousBallPos = ball->Predict(0);
     ball->Process();
+#ifndef GPFB_HEADLESS
+    if (replaySozinho) bolaVista.push_back(ball->Predict(0));
+#endif
 
 
     // create mental images for the AI to use
@@ -1708,6 +1772,7 @@ void Match::CriaMarcas() {
 void Match::PoeMarcas() {
 #ifndef GPFB_HEADLESS
   if (!anelEu || !setaEu) return;
+  if (replayEm_ms > 0) { anelEu->SetPosition(Vector3(0, 0, -50), false); setaEu->SetPosition(Vector3(0, 0, -50), false); return; }
   Player *eu = Carreira::Get().Atleta(); bool sim = Carreira::Get().Preso() && eu;
   Vector3 p = sim ? eu->GetGeomPosition().Get2D() : Vector3(0, 0, -50);
   anelEu->SetPosition(p + Vector3(0, 0, 0.03f), false);
@@ -1801,8 +1866,7 @@ void Match::Put() {
 
   if (!pause) {
 
-    teams[0]->Put2D();
-    teams[1]->Put2D();
+    if (replayEm_ms > 0) { teams[0]->Hide2D(); teams[1]->Hide2D(); } else { teams[0]->Put2D(); teams[1]->Put2D(); }
 
     //if (buf_actualTime_ms % 100 == 0) { // a better way would be to count iterations (this modulo is irregular since not all process runs are put)
       // clock
@@ -1854,13 +1918,11 @@ void Match::Put() {
 #endif
 
 
-#ifndef GPFB_HEADLESS
-    UpdateGoalNetting(GetBall()->BallTouchesNet());
-#endif
-
     // replay
 #ifndef GPFB_HEADLESS
     CaptureReplayFrame(fetchedbuf_actualTime_ms + fetchedbuf_timeDelta);
+    { const long quando = replayEm_ms; if (quando > 0) AplicaReplay(quando); }   // so por cima do que foi desenhado: o proximo quadro parte outra vez das posicoes do jogo
+    UpdateGoalNetting(GetBall()->BallTouchesNet());
 
     if (context->debugMode == e_DebugMode_AI) GetDebugOverlay()->OnChange();
 #endif
@@ -1877,6 +1939,17 @@ boost::intrusive_ptr<Node> Match::GetDynamicNode() {
 }
 
 #ifndef GPFB_HEADLESS
+// O mesmo que ApplyReplayFrame, com uma busca so para todas as pecas: no replay automatico isso roda a cada quadro
+void Match::AplicaReplay(unsigned long quando) {
+  if (replay.empty() || replay.front()->frames.size() < 2) return; const boost::circular_buffer<ReplaySpatialFrame> &f = replay.front()->frames;
+  size_t a = 0, b = f.size() - 1; if (f[a].frameTime_ms > quando) return; while (b - a > 1) { const size_t m = (a + b) / 2; if (f[m].frameTime_ms <= quando) a = m; else b = m; }
+  const float dt = std::max(1.0f, (float)f[b].frameTime_ms - (float)f[a].frameTime_ms), k = clamp(((float)quando - (float)f[a].frameTime_ms) / dt, 0.0f, 1.0f);
+  for (ReplaySpatial *r : replay) { if (r->frames.size() != f.size()) continue; const ReplaySpatialFrame &x = r->frames[a], &y = r->frames[b]; r->spatial->SetPosition(x.position * (1 - k) + y.position * k, false); r->spatial->SetRotation(x.orientation.GetSlerped(k, y.orientation).GetNormalized(), false); }
+  GetDynamicNode()->RecursiveUpdateSpatialData(e_SpatialDataType_Both);
+  std::vector<Player*> l; GetActiveTeamPlayers(0, l); GetActiveTeamPlayers(1, l); for (Player *p : l) p->UpdateFullbodyNodes();
+  std::vector<PlayerBase*> o; GetOfficialPlayers(o); for (PlayerBase *p : o) p->UpdateFullbodyNodes();
+}
+
 void Match::ApplyReplayFrame(unsigned long replayTime_ms) {
 
   for (unsigned int i = 0; i < replay.size(); i++) {

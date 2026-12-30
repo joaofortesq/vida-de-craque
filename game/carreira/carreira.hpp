@@ -71,6 +71,10 @@ class Carreira {
     Player *AlvoCruzamento(const Vector3 &direcao, float forca) const;
     struct Plano { int vez = 0; std::vector<Vector3> alvos; size_t alvo = 0; Vector3 inicio, marcado; bool temMarcado = false, valendo = false; float lado = 1; int nv = 1; };
     Plano OPlano() { boost::mutex::scoped_lock l(travaPlano); return plano; }   // o exercicio como esta agora, para o material no gramado (TreinoCampo). So leitura
+    float Chuva() const { return clamp(Num("chuva", 0), 0.0f, 1.0f); }
+    std::string Bordas() const { return Txt("bordas", "auto"); }
+    bool Cinema() const { return Txt("cinema", "novo") != "classico"; }
+    bool Replay() const { return Txt("replay", "auto") != "nao"; }
     bool Material() const { return Txt("material", "novo") != "classico"; }
     std::string Estado();                                // para a tela: titulo|feitas|total|nota|segundos|fim
     std::string Resultado();                             // JSON que volta para a carreira
