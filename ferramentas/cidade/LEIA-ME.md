@@ -16,3 +16,4 @@ Outros arquivos desta pasta:
 - `carreira.mjs` e `mapa.mjs`: lugares, salas e gente que a carreira usa (`assets/carreira/js/mapa.js`) e o desenho do mapa.
 - `robo-da-carreira.mjs <semente> <dias>`: joga a carreira inteira sozinho e avisa se algo travar.
 - `robo-do-universo.mjs`: abre a carreira e confere clubes, divisões, códigos antigos, elencos, estádios e os salvamentos de `salvamentos-teste18.json`. Fora do navegador, `node ferramentas/universo.mjs` confere os dados e compara com o que o motor lê (`--grava` reescreve, `--json` exporta).
+- `robo-do-nacional.mjs`: Séries A e B dentro da carreira: dias, férias, salvar, abrir, migrar e telas. As regras e centenas de temporadas são conferidas por `node ferramentas/nacional.mjs [carreiras] [anos]`.

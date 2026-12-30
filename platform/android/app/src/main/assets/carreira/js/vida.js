@@ -43,7 +43,7 @@ V.viraDia = () => {
     if (S.fase === 'base' && S.contrato && !S.contrato.pro && (S.dia - S.contrato.dia) % 30 === 29) { S.din += S.contrato.ajuda; msg.push('Caiu a ajuda de custo: ' + VC.reais(S.contrato.ajuda) + '.'); }
   }
   if (S.lesao) { S.lesao.dias -= h.tratou ? 1 : .7; if (S.lesao.dias <= 0) { msg.push('Você está recuperado da lesão.'); V.diario('Recuperado: ' + S.lesao.n + '.'); S.lesao = null; } }
-  S.dia++; S.hoje = {}; S.recados = msg;
+  S.dia++; S.hoje = {}; S.recados = msg; VC.nacional.atualiza(S);
 };
 // Dormir: horas dormidas viram energia; comer mal atrapalha a recuperação.
 V.dorme = ate => {

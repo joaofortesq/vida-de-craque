@@ -31,7 +31,7 @@ U.paisDe = cidade => { const c = T.cidades[cidade], e = c && T.estados[c.estado]
 U.porPais = pais => lista('clubes').filter(c => c.pais === pais); U.porCidade = cidade => lista('clubes').filter(c => c.cidade === cidade);
 // "divs" é opcional: { divisao: [clubes] } da temporada em curso. Sem ele, vale a divisão de partida
 U.porDivisao = (div, divs) => divs && divs[div] ? divs[div].map(U.clube) : lista('clubes').filter(c => c.divisao === div);
-U.porCampeonato = (id, divs) => { const c = T.campeonatos[id]; return !c ? [] : c.participantes ? c.participantes.map(U.clube) : c.divisao ? U.porDivisao(c.divisao, divs) : []; };
+U.porCampeonato = (id, divs) => { const c = T.campeonatos[id]; return !c ? [] : c.participantes ? c.participantes.map(U.clube) : c.divisao ? U.porDivisao(c.divisao, divs).filter(q => !(c.fora || []).includes(q.id)) : []; };
 U.divisoesIniciais = pais => Object.fromEntries(U.divisoes(pais).map(d => [d.id, U.porDivisao(d.id).map(c => c.id)]));
 U.forca = q => { const c = U.clube(q); return c ? c.forca : null; }; U.cores = q => { const c = U.clube(q); return c ? c.cores : []; };
 // O estádio do clube: "base" é onde jogam os garotos, quando é outro
@@ -43,6 +43,7 @@ U.informal = (a, b) => { const l = informais[a + b]; return l ? l.map(U.num) : n
 // Mudar SEMENTE troca todos os jogadores do jogo: só com um plano para as carreiras salvas.
 const SEMENTE = 1, ANO = 2027, MOLDE = 'GOL GOL GOL ZAG ZAG ZAG ZAG LAT LAT LAT LAT VOL VOL VOL MEI MEI MEI MEI PON PON PON CA CA CA'.split(' '), TITULARES = { GOL: 1, ZAG: 2, LAT: 2, VOL: 1, MEI: 2, PON: 2, CA: 1 };
 const dado = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); let a = h >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; };
+U.dado = dado; // sorteio com semente, para o que precisa sair sempre igual
 const tira = (r, l) => l[Math.floor(r() * l.length)], lim = (v, a, b) => Math.max(a, Math.min(b, v)), fontes = {};
 // Nomes do país, com os da região entrando em parte dos casos
 const fonte = (pais, regiao) => fontes[pais + regiao] ||= (n => { const q = t => (t || '').split(' ').filter(Boolean).map(x => x.replace(/_/g, ' ')), g = (n.regioes || {})[regiao] || {}; return { nome: q(n.nomes), sobrenome: q(n.sobrenomes), nomeR: q(g.nomes), sobrenomeR: q(g.sobrenomes), apelido: q(n.apelidos).concat(q(g.apelidos)) }; })(nomes[pais]);
@@ -172,15 +173,17 @@ estadios: [
   est('br_est_igapo', 'Arena das Águas', 'br_barra_das_aguas', 'grande', 44000, 'grande')
 ],
 divisoes: [
-  { id: 'br_a', nome: 'Série A', pais: 'br', nivel: 1, vagas: 20, sobem: 0, descem: 4, ativa: true }, { id: 'br_b', nome: 'Série B', pais: 'br', nivel: 2, vagas: 20, sobem: 4, descem: 2, ativa: true },
-  { id: 'br_interior', nome: 'Interior', pais: 'br', nivel: 3, vagas: 7, sobem: 2, descem: 0, ativa: true },
+  { id: 'br_a', nome: 'Série A', pais: 'br', nivel: 1, vagas: 20, sobem: 0, descem: 4, ativa: true }, { id: 'br_b', nome: 'Série B', pais: 'br', nivel: 2, vagas: 20, sobem: 4, descem: 4, ativa: true },
+  { id: 'br_interior', nome: 'Interior', pais: 'br', nivel: 3, vagas: 7, sobem: 4, descem: 0, ativa: true },
   { id: 'es_1', nome: 'Primeira divisão espanhola', pais: 'es', nivel: 1, vagas: 20, ativa: false }, { id: 'en_1', nome: 'Primeira divisão inglesa', pais: 'en', nivel: 1, vagas: 20, ativa: false } // sem clubes ainda
 ],
 // equipe: qual time do clube disputa. Hoje existem 'principal' e 'sub17'; um time de aspirantes entraria aqui, e não como clube novo
 campeonatos: [
   { id: 'br_copa_do_vale_sub17', nome: 'Copa do Vale Sub-17', pais: 'br', equipe: 'sub17', formato: 'turno_unico_e_mata_mata', jogavel: true, participantes: INTERIOR },
-  { id: 'br_campeonato_do_interior', nome: 'Campeonato do Interior', pais: 'br', equipe: 'principal', formato: 'turno_unico_e_mata_mata', jogavel: true, participantes: INTERIOR }, // o Litoral segue aqui até a Série B ter rodadas
-  { id: 'br_serie_a', nome: 'Série A', pais: 'br', equipe: 'principal', formato: 'turno_e_returno', rodadas: 38, jogavel: false, divisao: 'br_a' }, { id: 'br_serie_b', nome: 'Série B', pais: 'br', equipe: 'principal', formato: 'turno_e_returno', rodadas: 38, jogavel: false, divisao: 'br_b' }
+  { id: 'br_campeonato_do_interior', nome: 'Campeonato do Interior', pais: 'br', equipe: 'principal', formato: 'turno_unico_e_mata_mata', jogavel: true, participantes: INTERIOR }, // torneio regional: não é divisão, por isso o Litoral joga aqui e na Série B
+  // Em segundo plano (nacional.js). calendario: semana de início contada do primeiro domingo a partir de 5 de fevereiro, dia (0 = segunda) e pausa no meio do ano
+  { id: 'br_serie_a', nome: 'Série A', pais: 'br', equipe: 'principal', formato: 'turno_e_returno', rodadas: 38, jogavel: false, divisao: 'br_a', calendario: { semana: 0, dia: 6, pausaApos: 19, pausa: 4 } }, { id: 'br_serie_b', nome: 'Série B', pais: 'br', equipe: 'principal', formato: 'turno_e_returno', rodadas: 38, jogavel: false, divisao: 'br_b', calendario: { semana: 0, dia: 5, pausaApos: 19, pausa: 4 } },
+  { id: 'br_acesso', nome: 'Torneio de Acesso', curto: 'Acesso', pais: 'br', equipe: 'principal', formato: 'turno_e_returno', rodadas: 10, jogavel: false, divisao: 'br_interior', fora: ['br_pinhal_alto'], calendario: { semana: 31, dia: 2 } } // fora: o clube do jogador só sobe quando puder jogar a Série B
 ],
 clubes: [
   // Interior e formação. "base": força nos campeonatos de hoje; "forca": na escala dos profissionais
