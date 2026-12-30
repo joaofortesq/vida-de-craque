@@ -32,6 +32,7 @@ namespace blunted {
   // Cidade (game/cidade): o que o desenho precisa saber quando nao ha estadio
   struct EstadoCidade {
     bool ligada = false;
+    bool antiga = false;   // a cidade de antes dos materiais (escolha nos ajustes, ou reserva se algo falhar)
     Vector3 foco;          // centro da sombra do sol
     Vector3 sol;           // direcao do sol
     float raioSombra = 36.0f;
@@ -297,6 +298,7 @@ namespace blunted {
       virtual int CreateTexture(e_InternalPixelFormat internalPixelFormat, e_PixelFormat pixelFormat, int width, int height, bool alpha = false, bool repeat = true, bool mipmaps = true, bool filter = true, bool multisample = false, bool compareDepth = false) = 0;
       virtual void ResizeTexture(int textureID, SDL_Surface *source, e_InternalPixelFormat internalPixelFormat, e_PixelFormat pixelFormat, bool alpha = false, bool mipmaps = true) = 0;
       virtual void UpdateTexture(int textureID, SDL_Surface *source, bool alpha = false, bool mipmaps = true) = 0;
+      virtual int CreateCompressedTexture(const std::vector<char> &arquivo) = 0; // pacote VDT1 (ETC2); -1 se o aparelho recusar
       virtual void DeleteTexture(int textureID) = 0;
       virtual void CopyFrameBufferToTexture(int textureID, int width, int height) = 0;
       virtual void BindTexture(int textureID) = 0;

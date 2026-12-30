@@ -67,6 +67,27 @@ namespace blunted {
   GraphicsGeometry_GeometryInterpreter::GraphicsGeometry_GeometryInterpreter(GraphicsGeometry *caller) : caller(caller), usesIndices(false) {
   }
 
+  // Materiais comprimidos (nome.etc). Se o arquivo faltar, estiver estragado ou o aparelho recusar, vale o JPG de reserva ao lado; sem ele, uma cor lisa
+  static void TexturaComprimida(Renderer3D *renderer3D, boost::intrusive_ptr < Resource<Texture> > t, const std::string &arq, bool relevo) {
+    const std::string nome = "media/cidade/mat/" + arq; // o gerente de recursos guarda so o nome do arquivo
+    t->GetResource()->SetRenderer3D(renderer3D);
+    std::vector<char> d;
+    if (SDL_RWops *f = SDL_RWFromFile(nome.c_str(), "rb")) {
+      Sint64 n = SDL_RWsize(f); if (n > 0) { d.resize((size_t)n); size_t k = 0; while (k < d.size()) { size_t q = SDL_RWread(f, &d[k], 1, d.size() - k); if (!q) break; k += q; } d.resize(k); }
+      SDL_RWclose(f);
+    }
+    if (!d.empty() && t->GetResource()->CreateCompressed(d)) return;
+    std::string base = nome.substr(0, nome.size() - 4) + ".jpg"; SDL_Surface *s = IMG_Load(base.c_str());
+    if (!s) { size_t b = base.rfind("/mat/"); if (b != std::string::npos) s = IMG_Load((base.substr(0, b) + base.substr(b + 4)).c_str()); } // as que ja existiam moram uma pasta acima
+    Log(e_Notice, "Textura", "Comprimida", nome + (s ? ": usando a reserva" : ": sem reserva, cor lisa"));
+    SDL_Surface *c = s ? SDL_ConvertSurfaceFormat(s, SDL_PIXELFORMAT_RGBA32, 0) : SDL_CreateRGBSurfaceWithFormat(0, 4, 4, 32, SDL_PIXELFORMAT_RGBA32);
+    if (s) SDL_FreeSurface(s); else SDL_FillRect(c, 0, relevo ? SDL_MapRGBA(c->format, 128, 128, 255, 255) : SDL_MapRGBA(c->format, 215, 215, 215, 255));
+    t->GetResource()->CreateTexture(e_InternalPixelFormat_RGBA8, e_PixelFormat_RGBA, c->w, c->h, true, true, true, true);
+    t->GetResource()->UpdateTexture(c, true, true);
+    SDL_FreeSurface(c);
+  }
+  static bool Comprimida(const std::string &n) { return n.size() > 4 && n.compare(n.size() - 4, 4, ".etc") == 0; }
+
   void LoadMaterials(Renderer3D *renderer3D, const Material *material, Renderer3DMaterial &r3dMaterial, boost::intrusive_ptr < Resource<Texture> > diffuseTexture, boost::intrusive_ptr < Resource<Texture> > normalTexture, boost::intrusive_ptr < Resource<Texture> > specularTexture, boost::intrusive_ptr < Resource<Texture> > illuminationTexture) {
 
     if (material->diffuseTexture) {
@@ -81,7 +102,8 @@ namespace blunted {
         //printf("%s\n", surface->GetIdentString().c_str());
         surface->resourceMutex.lock();
         SDL_Surface *image = surface->GetResource()->GetData();
-        if (image) {
+        if (Comprimida(surface->GetIdentString())) TexturaComprimida(renderer3D, diffuseTexture, surface->GetIdentString(), false);
+        else if (image) {
           diffuseTexture->GetResource()->SetRenderer3D(renderer3D);
           bool repeat = true;
           bool mipmaps = true;
@@ -106,7 +128,8 @@ namespace blunted {
       if (!texAlreadyThere) {
         surface->resourceMutex.lock();
         SDL_Surface *image = surface->GetResource()->GetData();
-        if (image) {
+        if (Comprimida(surface->GetIdentString())) TexturaComprimida(renderer3D, normalTexture, surface->GetIdentString(), true);
+        else if (image) {
           normalTexture->GetResource()->SetRenderer3D(renderer3D);
           normalTexture->GetResource()->CreateTexture(e_InternalPixelFormat_RGBA8, e_PixelFormat_RGBA, image->w, image->h, false, true, true, true);
           normalTexture->GetResource()->UpdateTexture(image, false, true);

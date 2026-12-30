@@ -26,6 +26,7 @@ namespace blunted {
       void DeleteTexture();
       int CreateTexture(e_InternalPixelFormat internalPixelFormat, e_PixelFormat pixelFormat, int width, int height, bool alpha, bool repeat, bool mipmaps, bool filter, bool compareDepth = false);
       void ResizeTexture(SDL_Surface *image, e_InternalPixelFormat internalPixelFormat, e_PixelFormat pixelFormat, bool alpha, bool mipmaps);
+      bool CreateCompressed(const std::vector<char> &arquivo);
       void UpdateTexture(SDL_Surface *image, bool alpha, bool mipmaps);
 
       void SetID(int value);

@@ -66,6 +66,16 @@ namespace blunted {
     return textureID;
   }
 
+  bool Texture::CreateCompressed(const std::vector<char> &arquivo) {
+    assert(renderer3D);
+    boost::intrusive_ptr<Renderer3DMessage_CreateCompressedTexture> m(new Renderer3DMessage_CreateCompressedTexture(arquivo));
+    renderer3D->messageQueue.PushMessage(m);
+    m->Wait();
+    if (m->textureID < 0) return false;
+    textureID = m->textureID;
+    return true;
+  }
+
   void Texture::ResizeTexture(SDL_Surface *image, e_InternalPixelFormat internalPixelFormat, e_PixelFormat pixelFormat, bool alpha, bool mipmaps) {
     assert(renderer3D);
     assert(textureID != -1);

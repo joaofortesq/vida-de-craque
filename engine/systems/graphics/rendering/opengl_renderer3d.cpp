@@ -662,7 +662,8 @@ struct GLfunctions {
 
     g_campo.Prepara();
     LoadShader("simple", "media/shaders/simple");
-    LoadShader("cidade", "media/shaders/cidade");
+    { const char *v = std::getenv("VDC_CIDADE_VISUAL"); g_cidade.antiga = v && std::string(v) == "antiga"; }
+    LoadShader("cidade", g_cidade.antiga ? "media/shaders/cidade_antiga" : "media/shaders/cidade");
     LoadShader("recorte", "media/shaders/recorte");
     LoadShader("fimcidade", "media/shaders/fimcidade");
     LoadShader("lighting", "media/shaders/lighting");
@@ -1893,6 +1894,35 @@ struct GLfunctions {
     BindTexture(0);
   }
 
+  // Textura ja comprimida (ETC2, obrigatorio no OpenGL ES 3): um oitavo da memoria e sem montar os tamanhos menores na hora.
+  // Pacote: "VDT1", largura, altura, niveis e, para cada nivel, tamanho e dados.
+  int OpenGLRenderer3D::CreateCompressedTexture(const std::vector<char> &arquivo) {
+    if (!mapping.glCompressedTexImage2D || std::getenv("VDC_ETC_FALHA")) return -1; // VDC_ETC_FALHA: so para testar a reserva
+    int c[4]; if (arquivo.size() < 16 || memcmp(&arquivo[0], "VDT1", 4) != 0) return -1;
+    memcpy(c, &arquivo[0], 16); int w = c[1], h = c[2], n = c[3]; if (w < 1 || h < 1 || w > 4096 || h > 4096 || n < 1 || n > 13) return -1;
+    const char *leve = std::getenv("VDC_LEVE"), *linhas = std::getenv("VDC_H");
+    int pula = leve && leve[0] == '1' && linhas && atoi(linhas) == 540 && w >= 512 ? 1 : 0; // na Leve, o maior tamanho fica de fora
+    while (mapping.glGetError() != GL_NO_ERROR) {}
+    GLuint id; mapping.glGenTextures(1, &id); BindTexture(id);
+    size_t p = 16; int nivel = 0;
+    for (int i = 0; i < n; i++) {
+      int t; if (p + 4 > arquivo.size()) break;
+      memcpy(&t, &arquivo[p], 4); p += 4;
+      if (t != ((w + 3) / 4) * ((h + 3) / 4) * 8 || p + t > arquivo.size()) break;
+      if (i >= pula) mapping.glCompressedTexImage2D(GL_TEXTURE_2D, nivel++, 0x9274 /* GL_COMPRESSED_RGB8_ETC2 */, w, h, 0, t, &arquivo[p]);
+      p += t; w = std::max(1, w / 2); h = std::max(1, h / 2);
+    }
+    if (nivel != n - pula || mapping.glGetError() != GL_NO_ERROR) { BindTexture(0); mapping.glDeleteTextures(1, &id); while (mapping.glGetError() != GL_NO_ERROR) {} return -1; }
+    mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, nivel - 1);
+    SetMaxAnisotropy();
+    BindTexture(0);
+    return id;
+  }
+
   void OpenGLRenderer3D::DeleteTexture(int textureID) {
     GLuint texID = textureID;
     //printf("deleting tex id: %i\n", textureID);
@@ -2292,6 +2322,11 @@ struct GLfunctions {
     shader.fragmentShaderID = mapping.glCreateShader(GL_FRAGMENT_SHADER);
     LoadGLShader(shader.fragmentShaderID, filename + ".frag");
     mapping.glGetShaderiv(shader.fragmentShaderID, GL_COMPILE_STATUS, &info);
+    if (name == "cidade" && !g_cidade.antiga && (info != GL_TRUE || std::getenv("VDC_MATERIAL_FALHA"))) { // VDC_MATERIAL_FALHA: so para testar a volta
+      Log(e_Warning, "OpenGLRenderer3D", "LoadShader", "a cidade com textura nao abriu neste aparelho; segue a antiga");
+      mapping.glDeleteShader(shader.vertexShaderID); mapping.glDeleteShader(shader.fragmentShaderID); g_cidade.antiga = true;
+      LoadShader(name, "media/shaders/cidade_antiga"); return;
+    }
     if (info != GL_TRUE || mapping.glIsShader(shader.fragmentShaderID) != GL_TRUE) {
       Log(e_FatalError, "OpenGLRenderer3D", "LoadShader", "Could not compile fragment program: " + name);
     }

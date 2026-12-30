@@ -82,6 +82,7 @@ namespace blunted {
       virtual int CreateTexture(e_InternalPixelFormat internalPixelFormat, e_PixelFormat pixelFormat, int width, int height, bool alpha = false, bool repeat = true, bool mipmaps = true, bool filter = true, bool multisample = false, bool compareDepth = false);
       virtual void ResizeTexture(int textureID, SDL_Surface *source, e_InternalPixelFormat internalPixelFormat, e_PixelFormat pixelFormat, bool alpha = false, bool mipmaps = true);
       virtual void UpdateTexture(int textureID, SDL_Surface *source, bool alpha = false, bool mipmaps = true);
+      virtual int CreateCompressedTexture(const std::vector<char> &arquivo);
       virtual void DeleteTexture(int textureID);
       virtual void CopyFrameBufferToTexture(int textureID, int width, int height);
       virtual void BindTexture(int textureID);

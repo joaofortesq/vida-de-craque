@@ -137,6 +137,18 @@ namespace blunted {
 
   };
 
+  class Renderer3DMessage_CreateCompressedTexture : public Command {
+
+    public:
+      explicit Renderer3DMessage_CreateCompressedTexture(const std::vector<char> &arquivo) : Command("r3dmsg_CreateCompressedTexture"), textureID(-1), arquivo(arquivo) {}
+      int textureID;
+
+    protected:
+      virtual bool Execute(void *caller = NULL) { textureID = static_cast<Renderer3D*>(caller)->CreateCompressedTexture(arquivo); return true; }
+      const std::vector<char> &arquivo; // quem chama espera acabar
+
+  };
+
   class Renderer3DMessage_UpdateTexture : public Command {
 
     public:
