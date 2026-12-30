@@ -35,6 +35,8 @@ rodada() { # nome, args
     exercicio) sleep 75; foto exercicio_1; sleep 15; foto exercicio_2; sleep 60; foto exercicio_3; sleep 40; foto exercicio_4_volta ;;
     cruzar) sleep 72; for i in 1 2 3; do foto cruzar_${i}a; toca 840 673 840 673 250; sleep 1; foto cruzar_${i}b; sleep 3; foto cruzar_${i}c; done; sleep 40; foto cruzar_fim ;;
     voltas) sleep 60; for i in $(seq 45); do sleep 8; toca 500 885 500 885 60; if adb logcat -d | grep -q 'ANR in br.com' && [ ! -f saida/anr_jogo.txt ]; then foto voltas_travou; for q in jogo campo; do adb shell "su 0 debuggerd -b \$(pidof $P:$q)" > saida/anr_$q.txt 2>&1; done; toca 500 630 500 630 60; fi; adb logcat -d | grep -q 'fim das voltas' && break; done; foto voltas_fim; adb shell input keyevent 3; sleep 6; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1; sleep 12; foto voltas_minimizou ;;
+    universo) sleep 38; foto universo_1; sleep 9; foto universo_2; sleep 70; foto universo_3; sleep 40; foto universo_4; sleep 90; foto universo_5; sleep 30; foto universo_6 ;;
+    peneira) for i in $(seq 40); do sleep 15; [ $((i % 4)) = 0 ] && foto peneira_$i; adb logcat -d | grep -q 'ROTEIRO peneira fase' && break; done; sleep 6; foto peneira_fim ;;
     fim) sleep 170; foto fim_1; sleep 90; foto fim_2; sleep 70; foto fim_3; toca 500 885 500 885 60; sleep 20; foto fim_4 ;;
     bairro|municipal|grande|chuva) sleep 95; for i in 1 2 3; do foto ${n}_$i; toca 160 720 160 560 3500; done; foto ${n}_4 ;;
     falta) sleep 80; for i in 1 2 3 4 5 6; do foto falta_${i}_mira; toca 915 605 915 605 900; sleep 5; foto falta_${i}_bola; sleep 9; done ;;
@@ -67,6 +69,8 @@ rodada grande
 rodada chuva
 rodada partida
 rodada fim --es robo 1
+rodada universo --es robo 1
+rodada peneira --es robo 1
 rodada voltas --es robo 1
 rodada bola
 adb get-state > /dev/null 2>&1 || { echo 'o Android virtual caiu:'; sudo dmesg | tail -15; tail -5 saida/emulador.log; free -m; }
