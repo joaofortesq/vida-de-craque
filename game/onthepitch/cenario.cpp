@@ -146,7 +146,7 @@ bool Cenario::Carrega(boost::shared_ptr<Scene3D> cena, boost::intrusive_ptr<Node
           for (int j = 0; j < k.n; j++) {
             const int a = a0 + j; auto gira = [&](int e, int bloco, bool soma) { const float *w = &v[(size_t)(e * k.n + j) * 3]; float *z = o + ((size_t)bloco * nv + a) * 3; z[0] = c * w[0] - q * w[1] + (soma ? p.x : 0); z[1] = q * w[0] + c * w[1] + (soma ? p.y : 0); z[2] = w[2] * p.esc + (soma ? p.z : 0); };
             gira(0, 0, true); gira(1, 1, false); gira(2, 3, false); gira(3, 4, false);
-            float *u = o + ((size_t)2 * nv + a) * 3; u[0] = k.uv[j * 2]; u[1] = k.uv[j * 2 + 1]; u[2] = k.camisa[j] > 0.5f ? -2.0f : -1.0f;
+            float *u = o + ((size_t)2 * nv + a) * 3; u[0] = k.uv[j * 2]; u[1] = k.uv[j * 2 + 1]; u[2] = (k.camisa[j] > 0.5f ? -2.0f : -1.0f) - 0.39f * clamp(v[(size_t)j * 3 + 2] / 1.8f, 0.0f, 1.0f);
             const float x[6] = { p.cor.coords[0], p.cor.coords[1], p.cor.coords[2], p.semente, p.lado, p.luz }; memcpy(o + ((size_t)5 * nv + a) * 3, x, 12); memcpy(o + ((size_t)6 * nv + a) * 3, x + 3, 12);
           }
           for (unsigned int t : k.id) id.push_back(a0 + t); a0 += k.n;
