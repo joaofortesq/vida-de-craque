@@ -200,6 +200,9 @@ extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_cidadeLugar
 // "entra|nome", "sai|Sair", "fala|nome" ou vazio
 void GestoTela(float x, float y, float forca, float curva, bool chute); // humancontroller.cpp
 
+namespace blunted { std::string MedidaDoCampo(); } // opengl_renderer3d.cpp
+extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_medida(JNIEnv* env, jclass cls) { return env->NewStringUTF(blunted::MedidaDoCampo().c_str()); }
+
 extern "C" JNIEXPORT jstring JNICALL Java_org_libsdl_app_SDLActivity_carreiraEstado(JNIEnv* env, jclass cls) {
     boost::shared_ptr<GameTask> t = GetGameTask();
     return env->NewStringUTF(t && t->GetMatch() ? Carreira::Get().Estado().c_str() : "");

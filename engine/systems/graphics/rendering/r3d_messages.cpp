@@ -10,11 +10,24 @@
 #include "base/profiler.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 
 namespace blunted {
 
   EstadoCidade g_cidade;
+  EstadoEfeitos g_efeitos;
+
+  // Escolhe a variante do acabamento (bordas, chuva, noite) e manda so o que ela usa
+  static std::string Acabamento(Renderer3D *r, const std::string &base, bool fora, bool halo, bool &chove) {
+    chove = fora && g_efeitos.chuva > 0.01f; const int outras = (chove ? 2 : 0) | (halo ? 4 : 0), partes = outras | (g_efeitos.bordas > 0.5f ? 1 : 0);
+    static std::string ult; static int ultP = -1; if (base != ult || partes != ultP) { ult = base; ultP = partes; r->Variante(base, outras); }   // a versao mais leve ja fica pronta, para trocar sem engasgo
+    const std::string f = r->Variante(base, partes); chove = chove && f != base; r->UseShader(f); return f;
+  }
+  static void MandaChuva(Renderer3D *r, const std::string &f, float noite) {
+    static const std::chrono::steady_clock::time_point zero = std::chrono::steady_clock::now(); const float t = std::fmod(std::chrono::duration<float>(std::chrono::steady_clock::now() - zero).count(), 600.0f);
+    r->SetUniformFloat3(f, "chuva", g_efeitos.chuva, t, g_efeitos.camadas); r->SetUniformFloat(f, "chuvaClara", 1.0f - noite * 0.45f);
+  }
   EstadoCampo g_campo;
 
   void EstadoCampo::Prepara() {
@@ -242,7 +255,7 @@ namespace blunted {
 
 
     if (g_cidade.ligada) {
-      const std::string f = "fimcidade";
+      bool chove; const std::string f = Acabamento(renderer, "fimcidade", g_cidade.sala[2] <= 0, false, chove);
       renderer->BindFrameBuffer(0);
       targets.push_back(e_TargetAttachment_Back);
       renderer->SetRenderTargets(targets);
@@ -273,6 +286,7 @@ namespace blunted {
       renderer->SetUniformFloat3Array(f, "pes", 6, g_cidade.pes);
       renderer->SetUniformFloat2(f, "hora", g_cidade.noite, g_cidade.poente);
       renderer->SetUniformFloat3Array(f, "postes", 5, g_cidade.postes);
+      if (chove) MandaChuva(renderer, f, g_cidade.noite);
       bool sombra = false;
       if (!buffer.visibleLights.empty()) {
         const LightQueueEntry &luz = buffer.visibleLights.front();
@@ -306,7 +320,7 @@ namespace blunted {
     }
 
     if (g_campo.Unica()) { // Leve e Media: uma passada no lugar de tres
-      const std::string f = "fimcampo";
+      const bool halo = g_efeitos.haTorres && g_campo.noite > 0.4f; bool chove; const std::string f = Acabamento(renderer, "fimcampo", true, halo, chove);
       renderer->BindFrameBuffer(0);
       targets.push_back(e_TargetAttachment_Back);
       renderer->SetRenderTargets(targets);
@@ -335,7 +349,11 @@ namespace blunted {
       renderer->SetUniformFloat2(f, "hora", g_campo.noite, g_campo.poente);
       renderer->SetUniformFloat2(f, "refletor", g_campo.refletor, g_campo.apoio);
       renderer->SetUniformFloat(f, "sobra", g_campo.sobra);
-      renderer->SetUniformFloat(f, "pontoSombra", 1.0f / g_campo.mapaSombra);
+      if (chove) MandaChuva(renderer, f, g_campo.noite);
+      if (halo && f != "fimcampo") { float h[12] = { 0 }; const Matrix4 pv = projectionMatrix * viewMatrix; const float zoom = 48.0f / std::max(20.0f, buffer.cameraFOV); // onde cada refletor cai na tela
+        for (int i = 0; i < 4; i++) { const float *p = g_efeitos.torres + i * 3; float q[4]; for (int k = 0; k < 4; k++) q[k] = pv.elements[k * 4] * p[0] + pv.elements[k * 4 + 1] * p[1] + pv.elements[k * 4 + 2] * p[2] + pv.elements[k * 4 + 3];
+          if (q[3] < 1 || std::fabs(q[0]) > q[3] * 1.6f || std::fabs(q[1]) > q[3] * 2.2f) continue; h[i * 3] = q[0] / q[3] * 0.5f + 0.5f; h[i * 3 + 1] = q[1] / q[3] * 0.5f + 0.5f; h[i * 3 + 2] = (0.26f + 0.16f * g_efeitos.chuva) * zoom * std::min(1.6f, std::max(0.7f, 75.0f / q[3])); }
+        renderer->SetUniformFloat3Array(f, "halo", 4, h); }
       bool sombra = false;
       if (!buffer.visibleLights.empty()) {
         const LightQueueEntry &luz = buffer.visibleLights.front();
@@ -460,18 +478,20 @@ namespace blunted {
     renderer->SetRenderTargets(targets);
     targets.clear();
 
-    renderer->UseShader("postprocess");
+    bool chove; const std::string fim = Acabamento(renderer, "postprocess", true, false, chove); g_campo.desenhou = true;
 
-    //renderer->SetUniformFloat("postprocess", "brightness", (float)renderer->HDRGetOverallBrightness());
+    //renderer->SetUniformFloat(fim, "brightness", (float)renderer->HDRGetOverallBrightness());
 
-    renderer->SetUniformFloat("postprocess", "contextWidth", (float)view.width);
-    renderer->SetUniformFloat("postprocess", "contextHeight", (float)view.height);
-    renderer->SetUniformFloat("postprocess", "contextX", (float)view.x);
-    renderer->SetUniformFloat("postprocess", "contextY", (float)(height - (view.y + view.height)));
-    renderer->SetUniformFloat2("postprocess", "cameraClip", depthParamNear, depthParamFar);
-    renderer->SetUniformFloat2("postprocess", "hora", g_campo.Nova() ? g_campo.noite : -1.0f, g_campo.poente);
-    renderer->SetUniformFloat("postprocess", "comprime", g_campo.Nova() ? 0.42f : 1.0f);
-    renderer->SetUniformFloat("postprocess", "fogScale", 0.8f - NormalizedClamp(buffer.cameraFOV, 20, 100) * 0.6f);
+    renderer->SetUniformFloat(fim, "contextWidth", (float)view.width);
+    renderer->SetUniformFloat(fim, "contextHeight", (float)view.height);
+    renderer->SetUniformFloat(fim, "contextX", (float)view.x);
+    renderer->SetUniformFloat(fim, "contextY", (float)(height - (view.y + view.height)));
+    renderer->SetUniformFloat2(fim, "cameraClip", depthParamNear, depthParamFar);
+    renderer->SetUniformFloat2(fim, "hora", g_campo.Nova() ? g_campo.noite : -1.0f, g_campo.poente);
+    if (chove) { const Matrix4 m = viewMatrix.GetInverse(); const float ty = tan(buffer.cameraFOV * 0.5f * 3.14159265f / 180.0f), tx = ty * view.width / (view.height * 1.0f); MandaChuva(renderer, fim, g_campo.noite);
+      renderer->SetUniformFloat3(fim, "olhaLado", m.elements[0] * tx, m.elements[4] * tx, m.elements[8] * tx); renderer->SetUniformFloat3(fim, "olhaCima", m.elements[1] * ty, m.elements[5] * ty, m.elements[9] * ty); renderer->SetUniformFloat3(fim, "olhaFrente", -m.elements[2], -m.elements[6], -m.elements[10]); }
+    renderer->SetUniformFloat(fim, "comprime", g_campo.Nova() ? 0.42f : 1.0f);
+    renderer->SetUniformFloat(fim, "fogScale", 0.8f - NormalizedClamp(buffer.cameraFOV, 20, 100) * 0.6f);
 
     renderer->SetViewport(view.x, height - (view.y + view.height), view.width, view.height);
 

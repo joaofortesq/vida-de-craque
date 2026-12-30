@@ -121,6 +121,7 @@ struct GLfunctions {
       if (escala < teto - 0.01f && sobra > alvo * 0.30f) { nova = std::min(teto, escala * 1.07f); bons = 0; }
       else if (alvo > 20 && espera == 0 && sobra > alvo * 0.52f) { alvo = 1000 / 60.0f; bons = 0; }
     }
+    { static bool feito = false; if (!feito) { feito = true; const char *lv = std::getenv("VDC_LEVE"); const int l = std::getenv("VDC_H") ? atoi(std::getenv("VDC_H")) : 0; const bool leve = lv && lv[0] == '1' && l == 540; g_efeitos.base = leve ? 1 : lv && lv[0] == '1' ? 2 : 3; g_efeitos.baseBordas = leve ? 0 : 1; } const int e = alvo > 20 && nova < 0.99f ? 2 : nova < 0.93f ? 2 : nova < 0.99f ? 1 : 0; if (e > g_efeitos.nivel || (e < g_efeitos.nivel && bons >= 3)) g_efeitos.nivel = e; g_efeitos.Aplica(); }
 #ifdef __ANDROID__
     if (std::fabs(nova - escala) > 0.005f || (g_cidade.telaW > 0 && std::abs(g_cidade.telaW - (int)(cheioW * escala) / 2 * 2) > 2)) {
       escala = nova; SDL_SysWMinfo i; SDL_VERSION(&i.version);
@@ -132,41 +133,55 @@ struct GLfunctions {
 #endif
   }
 
-  // Campo: so o tamanho da imagem acompanha o aparelho. Diferente da cidade, aqui nunca se espera pelo ritmo: o motor aguarda
+  // O que esta partida mostrou neste aparelho, para a carreira guardar e para a qualidade automatica (Qualidade.java)
+  static struct { boost::mutex trava; float faixa[400] = { 0 }; long quadros = 0, quedas = 0; double soma = 0; float escala = 1; int w = 0, h = 0, abriu = 0; std::string placa; std::chrono::steady_clock::time_point ini; } medida;
+  std::string MedidaDoCampo() {
+    boost::mutex::scoped_lock l(medida.trava); if (medida.quadros < 1) return "";
+    long falta = std::max(1L, medida.quadros / 100), k = falta; double s = 0; for (int i = 399; i >= 0 && k > 0; i--) { const long n = std::min(k, (long)medida.faixa[i]); s += n * (i * 0.5 + 0.25); k -= n; }  // media do 1% mais lento
+    char t[300]; snprintf(t, sizeof(t), "%.1f|%.1f|%ld|%d|%d|%ld|%d|%d|%d|%s", 1000.0 * medida.quadros / medida.soma, 1000.0 * (falta - k) / std::max(0.1, s), medida.quedas, (int)(medida.escala * 100 + 0.5f), g_efeitos.nivel, medida.quadros, medida.w, medida.h, medida.abriu, medida.placa.c_str()); return t;
+  }
+
+  // Campo: a imagem e os efeitos acompanham o aparelho. Diferente da cidade, aqui nunca se espera pelo ritmo: o motor aguarda
   // o desenho, e uma pausa nesta linha atrasaria a fisica. O Android amplia a imagem menor para a tela, sem passada extra.
+  // Ordem para aliviar: 1 metade da chuva e dos pedacos de grama; 2 bordas e sombras das torres; depois a imagem, ate o limite; 3 chuva minima.
+  // Para devolver, o caminho inverso. So mexe depois de duas medidas seguidas (90 quadros) e espera uma antes de julgar o resultado; quando
+  // devolver nao da certo, a paciencia dobra. Assim ele para num ponto em vez de ficar indo e voltando.
   static void ResolucaoDoCampo(SDL_Window *window, int cheioW, int cheioH) {
     typedef std::chrono::steady_clock R;
-    static float menor = 0, lento, rapido, escala = 1, teto = 1, soma = 0; static int n = 0, bons = 0, paciencia = 8; static R::time_point ultimo = R::now();
+    static float menor = 0, lento, rapido, escala = 1, soma = 0; static int n = 0, bons = 0, ruins = 0, paciencia = 8, assenta = 0; static bool subiu = false; static R::time_point ultimo = R::now();
     R::time_point agora = R::now(); float quadro = std::chrono::duration<float, std::milli>(agora - ultimo).count(); ultimo = agora;
-    if (!g_campo.Unica() || !g_campo.desenhou) return;
-    if (menor == 0) { // Leve busca 60 quadros por segundo; Media, nunca menos de 30
+    if (!g_campo.Nova() || !g_campo.desenhou) return;
+    const bool unica = g_campo.Unica();
+    if (menor == 0) { // Leve busca 60 quadros por segundo; Media, nunca menos de 30; Alta mantem a imagem inteira e so alivia efeitos
       bool leve = std::getenv("VDC_H") && atoi(std::getenv("VDC_H")) > 0 && atoi(std::getenv("VDC_H")) <= 540;
-      menor = leve ? 0.80f : 0.75f; lento = leve ? 19.0f : 31.0f; rapido = leve ? 17.4f : 24.0f;
+      menor = !unica ? 1.0f : leve ? 0.80f : 0.75f; lento = !unica ? 34.0f : leve ? 19.0f : 31.0f; rapido = !unica ? 26.0f : leve ? 17.4f : 24.0f;
+      boost::mutex::scoped_lock l(medida.trava); medida.w = cheioW; medida.h = cheioH; const char *p = (const char*)mapping.glGetString(GL_RENDERER); medida.placa = p ? p : "?"; for (char &c : medida.placa) if (c == '|') c = ' ';
+      medida.abriu = (int)std::chrono::duration<float, std::milli>(agora - medida.ini).count();
     }
 #ifdef __ANDROID__
     EGLDisplay d = eglGetCurrentDisplay(); EGLSurface s = eglGetCurrentSurface(EGL_DRAW); EGLint w = 0, h = 0;
-    if (eglQuerySurface(d, s, EGL_WIDTH, &w) && eglQuerySurface(d, s, EGL_HEIGHT, &h) && w > 0 && h > 0) { g_campo.telaW = std::min<int>(w, cheioW); g_campo.telaH = std::min<int>(h, cheioH); }
+    if (unica && eglQuerySurface(d, s, EGL_WIDTH, &w) && eglQuerySurface(d, s, EGL_HEIGHT, &h) && w > 0 && h > 0) { g_campo.telaW = std::min<int>(w, cheioW); g_campo.telaH = std::min<int>(h, cheioH); }
 #else
     if (const char *e = std::getenv("VDC_ESCALA")) { g_campo.telaW = (int)(cheioW * atof(e)) / 2 * 2; g_campo.telaH = (int)(cheioH * atof(e)) / 2 * 2; } // teste: usa so um canto da janela
 #endif
+    if (const char *e = std::getenv("VDC_FREIO")) quadro *= atof(e); // teste: finge um aparelho mais lento ou mais rapido
     if (quadro > 200) return; // carregando ou voltando de segundo plano
+    { boost::mutex::scoped_lock l(medida.trava); medida.quadros++; medida.soma += quadro; medida.faixa[std::min(399, (int)(quadro * 2))]++; if (medida.quadros > 60 && quadro > 40 && quadro > 1.9 * medida.soma / medida.quadros) medida.quedas++; medida.escala = escala; }
     soma += quadro; if (++n < 45) return;
-    float media = soma / n, nova = escala; n = 0; soma = 0;
+    const float media = soma / n; float nova = escala; int nivel = g_efeitos.nivel; n = 0; soma = 0;
+    if (assenta > 0) { assenta--; return; }
     if (media > lento) {
-      if (escala > menor + 0.01f) {
-        if (bons < 0) paciencia = std::min(paciencia * 2, 64); // acabou de aumentar e nao aguentou: demora mais para tentar de novo
-        nova = std::max(menor, escala * (media > lento * 1.3f ? 0.85f : 0.93f));
-      }
-      bons = 0;
-    } else if (media < rapido && ++bons >= paciencia && escala < teto - 0.01f) { nova = std::min(teto, escala * 1.07f); bons = -4; }
+      bons = 0; if (++ruins < 2 && media < lento * 1.35f) return;
+      ruins = 0; if (subiu) paciencia = std::min(paciencia * 2, 128); subiu = false; // acabou de devolver e nao aguentou: demora mais para tentar de novo
+      if (nivel < 2) nivel++; else if (escala > menor + 0.01f) nova = std::max(menor, escala * (media > lento * 1.3f ? 0.85f : 0.93f)); else if (nivel < 3) nivel++;   // primeiro os enfeites, depois a imagem
+    } else { ruins = 0; if (media < rapido && ++bons >= paciencia) { bons = 0; if (nivel > 2) nivel--; else if (escala < 0.99f) nova = std::min(1.0f, escala * 1.07f); else if (nivel > 0) nivel--; else return; subiu = true; } else { if (media >= rapido) bons = 0; if (bons >= 4) subiu = false; } }
+    const bool mudou = nivel != g_efeitos.nivel || std::fabs(nova - escala) > 0.005f; if (mudou) { assenta = 1; g_efeitos.nivel = nivel; g_efeitos.Aplica(); Log(e_Notice, "Campo", "Ajuste", "imagem " + int_to_str((int)(nova * 100)) + "%, economia " + int_to_str(nivel) + ", media " + int_to_str((int)(media * 10)) + " decimos de ms"); }
 #ifdef __ANDROID__
-    if (std::fabs(nova - escala) > 0.005f || (g_campo.telaW > 0 && std::abs(g_campo.telaW - (int)(cheioW * escala) / 2 * 2) > 2)) {
+    if (unica && (std::fabs(nova - escala) > 0.005f || (g_campo.telaW > 0 && std::abs(g_campo.telaW - (int)(cheioW * escala) / 2 * 2) > 2))) {
       escala = nova; SDL_SysWMinfo i; SDL_VERSION(&i.version);
       if (SDL_GetWindowWMInfo(window, &i) && i.info.android.window) ANativeWindow_setBuffersGeometry(i.info.android.window, (int)(cheioW * escala) / 2 * 2, (int)(cheioH * escala) / 2 * 2, ANativeWindow_getFormat(i.info.android.window));
-      Log(e_Notice, "Campo", "Resolucao", "imagem " + int_to_str((int)(escala * 100)) + "%, media " + int_to_str((int)(media * 10)) + " decimos de ms");
     }
 #else
-    if (nova != escala) Log(e_Notice, "Campo", "Resolucao", "imagem " + int_to_str((int)(nova * 100)) + "%, media " + int_to_str((int)(media * 10)) + " decimos de ms");
     escala = nova;
 #endif
   }
@@ -661,6 +676,7 @@ struct GLfunctions {
     // shaders
 
     g_campo.Prepara();
+    { boost::mutex::scoped_lock l(medida.trava); medida.ini = std::chrono::steady_clock::now(); medida.quadros = medida.quedas = 0; medida.soma = 0; std::fill(medida.faixa, medida.faixa + 400, 0.0f); }
     LoadShader("simple", "media/shaders/simple");
     { const char *v = std::getenv("VDC_CIDADE_VISUAL"); g_cidade.antiga = v && std::string(v) == "antiga"; }
     LoadShader("cidade", g_cidade.antiga ? "media/shaders/cidade_antiga" : "media/shaders/cidade");
@@ -750,7 +766,7 @@ struct GLfunctions {
 
 #ifdef __ANDROID__
     // Mobile optimization: Use RGBA8 to cut memory bandwidth in half at native 1080p
-    view.gBuffer_AlbedoTexID = CreateTexture(e_InternalPixelFormat_RGBA8, e_PixelFormat_RGBA, gBufWidth, gBufHeight, false, false, false, false, false);
+    view.gBuffer_AlbedoTexID = CreateTexture(e_InternalPixelFormat_RGBA8, e_PixelFormat_RGBA, gBufWidth, gBufHeight, false, false, false, true, false);  // filtrada, para as bordas lisas; no meio do ponto o valor e o mesmo
     SetFrameBufferTexture2D(e_TargetAttachment_Color0, view.gBuffer_AlbedoTexID);
 
     view.gBuffer_NormalTexID = CreateTexture(e_InternalPixelFormat_RGBA8, e_PixelFormat_RGBA, gBufWidth, gBufHeight, false, false, false, false, false);
@@ -760,7 +776,7 @@ struct GLfunctions {
     SetFrameBufferTexture2D(e_TargetAttachment_Color2, view.gBuffer_AuxTexID);
 #else
     //view.gBuffer_AlbedoTexID = CreateTexture(e_InternalPixelFormat_RGBA8, e_PixelFormat_RGBA, gBufWidth, gBufHeight, false, false, false, false, false);
-    view.gBuffer_AlbedoTexID = CreateTexture(e_InternalPixelFormat_RGBA16F, e_PixelFormat_RGBA, gBufWidth, gBufHeight, false, false, false, false, false);
+    view.gBuffer_AlbedoTexID = CreateTexture(e_InternalPixelFormat_RGBA16F, e_PixelFormat_RGBA, gBufWidth, gBufHeight, false, false, false, true, false);
     //view.gBuffer_AlbedoTexID = CreateTexture(e_InternalPixelFormat_RGBA32F, e_PixelFormat_RGBA, gBufWidth, gBufHeight, false, false, false, false, false);
     SetFrameBufferTexture2D(e_TargetAttachment_Color0, view.gBuffer_AlbedoTexID);
 
@@ -809,7 +825,7 @@ struct GLfunctions {
     //SetFrameBufferTexture2D(e_TargetAttachment_Depth, view.accumBuffer_DepthTexID);
 
     //view.accumBuffer_AccumTexID = CreateTexture(e_InternalPixelFormat_RGB8, e_PixelFormat_RGB, accumBufWidth, accumBufHeight, false, false, false, false, false);
-    view.accumBuffer_AccumTexID = CreateTexture(e_InternalPixelFormat_RGBA16F, e_PixelFormat_RGBA, accumBufWidth, accumBufHeight, false, false, false, false, false);
+    view.accumBuffer_AccumTexID = CreateTexture(e_InternalPixelFormat_RGBA16F, e_PixelFormat_RGBA, accumBufWidth, accumBufHeight, false, false, false, true, false);
     //view.accumBuffer_AccumTexID = CreateTexture(e_InternalPixelFormat_RGBA32F, e_PixelFormat_RGBA, accumBufWidth, accumBufHeight, false, false, false, false, false);
     SetFrameBufferTexture2D(e_TargetAttachment_Color0, view.accumBuffer_AccumTexID);
 
@@ -2362,6 +2378,22 @@ struct GLfunctions {
   void OpenGLRenderer3D::MisturaRede(bool liga) {
     if (liga) { mapping.glEnable(GL_BLEND); mapping.glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); mapping.glDepthMask(GL_FALSE); }
     else { mapping.glDisable(GL_BLEND); mapping.glDepthMask(GL_TRUE); }
+  }
+
+  // O mesmo acabamento com ou sem cada efeito: um programa para cada combinacao usada, aberto na primeira vez. Se nao abrir, segue o basico
+  std::string OpenGLRenderer3D::Variante(const std::string &base, int partes) {
+    if (!partes || !shaders.count(base)) return base;
+    const std::string nome = base + "+" + int_to_str(partes); if (shaders.count(nome)) return nome;
+    static std::map<std::string, bool> falhou; if (falhou.count(nome)) return base;
+    std::string d = base == "fimcampo" ? "VDC_CAMPO" : "VDC_VARIANTE"; if (partes & 1) d += "\n#define VDC_BORDAS"; if (partes & 2) d += "\n#define VDC_CHUVA"; if (partes & 4) d += "\n#define VDC_NOITE";
+    GLint certo = GL_FALSE; Shader s; s.name = base == "postprocess" ? "media/shaders/postprocess" : "media/shaders/fimcidade";
+    s.vertexShaderID = mapping.glCreateShader(GL_VERTEX_SHADER); LoadGLShader(s.vertexShaderID, s.name + ".vert"); s.fragmentShaderID = mapping.glCreateShader(GL_FRAGMENT_SHADER); LoadGLShader(s.fragmentShaderID, s.name + ".frag", d);
+    s.programID = mapping.glCreateProgram(); mapping.glAttachShader(s.programID, s.vertexShaderID); mapping.glAttachShader(s.programID, s.fragmentShaderID); mapping.glBindAttribLocation(s.programID, 0, "position"); mapping.glLinkProgram(s.programID); mapping.glGetProgramiv(s.programID, GL_LINK_STATUS, &certo);
+    if (certo != GL_TRUE || std::getenv("VDC_EFEITO_FALHA")) { falhou[nome] = true; Log(e_Warning, "OpenGLRenderer3D", "Variante", nome + " nao abriu neste aparelho; segue o acabamento basico"); while (mapping.glGetError() != GL_NO_ERROR) {} return base; } // VDC_EFEITO_FALHA: so para testar a volta
+    shaders.insert(std::pair<std::string, Shader>(nome, s)); UseShader(nome);
+    if (base == "postprocess") { SetUniformInt(nome, "map_accumulation", 0); SetUniformInt(nome, "map_modifier", 1); SetUniformInt(nome, "map_depth", 2); }
+    else { SetUniformInt(nome, "map_albedo", 0); SetUniformInt(nome, "map_normal", 1); SetUniformInt(nome, "map_depth", 2); SetUniformInt(nome, "map_shadow", 7); }
+    Log(e_Notice, "OpenGLRenderer3D", "Variante", nome); return nome;
   }
 
   void OpenGLRenderer3D::LoadShader(const std::string &name, const std::string &filename) {

@@ -129,6 +129,7 @@ namespace blunted {
       virtual void SetUniformFloat(const std::string &shaderName, const std::string &varName, float value);
       virtual void SetUniformFloat2(const std::string &shaderName, const std::string &varName, float value1, float value2);
       virtual void SetUniformFloat3(const std::string &shaderName, const std::string &varName, float value1, float value2, float value3);
+      virtual std::string Variante(const std::string &base, int partes);
       virtual void SetUniformFloat3Array(const std::string &shaderName, const std::string &varName, int count, float *values);
       virtual void SetUniformMatrix4(const std::string &shaderName, const std::string &varName, const Matrix4 &mat);
       virtual void SetUniformMatrix4Array(const std::string &shaderName, const std::string &varName, int count, const Matrix4 *mats);

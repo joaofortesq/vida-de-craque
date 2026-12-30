@@ -29,6 +29,19 @@ namespace blunted {
     int size[2];
   };
 
+  // Efeitos que podem subir e descer conforme o aparelho aguenta (Governo, em opengl_renderer3d.cpp). So imagem: nada aqui chega ao jogo
+  struct EstadoEfeitos {
+    float chuva = 0;        // 0 a 1, quanto chove
+    float camadas = 0;      // camadas de gotas em uso, 0 a 3
+    float bordas = 0;       // bordas lisas ligadas
+    bool fixas = false;     // o jogador escolheu as bordas nos ajustes: o governo nao mexe
+    float base = 0, baseBordas = 0;   // o que a qualidade escolhida pede com o aparelho folgado
+    void Aplica() { camadas = std::max(1.0f, base - (nivel >= 3 ? 2.0f : nivel >= 1 ? 1.0f : 0.0f)); bordas = fixas ? baseBordas : nivel >= 2 ? 0.0f : baseBordas; }
+    int nivel = 0;          // 0 tudo ligado; cada degrau tira o que mais pesa e menos se nota
+    float torres[12] = { 0 }; bool haTorres = false;  // refletores do estadio, para o brilho e as sombras da noite
+  };
+  extern EstadoEfeitos g_efeitos;
+
   // Cidade (game/cidade): o que o desenho precisa saber quando nao ha estadio
   struct EstadoCidade {
     bool ligada = false;
@@ -346,6 +359,7 @@ namespace blunted {
       virtual void SetUniformFloat(const std::string &shaderName, const std::string &varName, float value) = 0;
       virtual void SetUniformFloat2(const std::string &shaderName, const std::string &varName, float value1, float value2) = 0;
       virtual void SetUniformFloat3(const std::string &shaderName, const std::string &varName, float value1, float value2, float value3) = 0;
+      virtual std::string Variante(const std::string &base, int partes) = 0;   // 1 bordas lisas, 2 chuva, 4 refletores
       virtual void SetUniformFloat3Array(const std::string &shaderName, const std::string &varName, int count, float *values) = 0;
       virtual void SetUniformMatrix4(const std::string &shaderName, const std::string &varName, const Matrix4 &mat) = 0;
       virtual void SetUniformMatrix4Array(const std::string &shaderName, const std::string &varName, int count, const Matrix4 *mats) = 0;

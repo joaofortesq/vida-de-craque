@@ -662,6 +662,7 @@ void Cidade::Cumpre(const std::string &ordem) {
   else if (o == "foca") Foca(c.size() > 1 ? c[1] : "", c.size() > 2 ? c[2] : "", Num(c, 3, 172));
   else if (o == "fala") { for (auto &g : gente) if (g.fixo && g.id == c[1]) g.falando = Num(c, 2); }
   else if (o == "hora") Hora(Num(c, 1));
+  else if (o == "chuva") { g_efeitos.chuva = std::min(1.0f, std::max(0.0f, Num(c, 1))); Hora(minuto); }
   else if (o == "corpo" && c.size() > 3) NovoCorpo(c[1], Num(c, 2, 1), Num(c, 3, 1));
   else if (o == "cena") { cena = (int)Num(c, 1); rosto = Num(c, 2) > 0; if (cena == 2) { eu.modo = DE_PE; eu.v = 0; pose = false; naBike = false; if (sala >= 0 || c.size() > 3) { sala = -1; } } MostraLugar(); if (c.size() > 3) camSolta = false; }
   else if (o == "gira") eu.rumo = Angulo(eu.rumo + Num(c, 1));
@@ -731,8 +732,9 @@ void Cidade::Hora(float m) {
   if (m > 350 && m < 1115) { float q = std::floor(t * 90) / 90; s = Vector3(std::cos(q * PI_) * 0.85f, -0.55f, std::sin(q * PI_) * 0.95f + 0.13f); cor = Vector3(1.30f, 1.14f - baixo * 0.40f, 0.96f - baixo * 0.62f) * 0.95f * (0.12f + dia * 0.88f); }
   else { s = Vector3(-0.42f, -0.50f, 0.85f); cor = Vector3(0.10f, 0.13f, 0.22f); }
   s.Normalize();
+  const float ch = g_efeitos.chuva; if (ch > 0 && m > 350 && m < 1115) cor = cor * (0.75f - 0.35f * ch) + Vector3(0.20f, 0.21f, 0.23f) * dia;
   sol->SetColor(cor); if ((s - g_cidade.sol).GetLength() > 0.002f) sol->SetPosition(s * 10000.0f);
-  g_cidade.sol = s; g_cidade.noite = 1 - dia; g_cidade.poente = baixo * dia; g_cidade.luzCeu = 0.055f + 0.245f * dia;
+  g_cidade.sol = s; g_cidade.noite = 1 - dia; g_cidade.poente = baixo * dia; g_cidade.luzCeu = 0.055f + (0.245f + 0.06f * ch) * dia; if (ch > 0) g_cidade.poente *= 0.3f;
 }
 
 // Caminho a pe ate um ponto do mapa: A* em quadrados de um metro

@@ -720,10 +720,16 @@ void Match::LuzDaHora(float m) {
   Vector3 s, cor;
   if (!noite) { s = Vector3(std::cos(t * pi) * 0.85f, -0.55f, std::sin(t * pi) * 0.95f + 0.13f); cor = Vector3(1.30f, 1.14f - baixo * 0.40f, 0.96f - baixo * 0.62f) * 0.95f * (0.12f + dia * 0.88f); }
   else { s = Vector3(-0.14f, -0.27f, 1.0f); cor = Vector3(1.00f, 1.04f, 1.10f) * 1.02f * acesos; }  // do alto, para a cobertura nao fazer sombra no gramado
+  const float q = Carreira::Get().Ligada() ? Carreira::Get().Chuva() : 0;   // ceu fechado: menos sol, luz mais espalhada. So a imagem: a bola corre igual
+  if (q > 0 && !noite) cor = (cor * 0.45f + Vector3(0.62f, 0.66f, 0.72f) * (0.45f * (0.12f + dia * 0.88f))) * (1 - 0.45f * q);
   s.Normalize();
   sunNode->GetObject("sun")->SetPosition(s * 10000.0f);
   static_pointer_cast<Light>(sunNode->GetObject("sun"))->SetColor(cor);
   g_campo.noite = 1 - dia; g_campo.poente = baixo * dia; g_campo.luzCeu = 0.055f + 0.245f * dia + 0.075f * acesos;
+  if (q > 0) { g_campo.poente *= 1 - 0.8f * std::min(1.0f, q * 1.5f); g_campo.luzCeu += 0.10f * q * dia; if (!noite) acesos = std::max(acesos, 0.30f * q); }
+  { const char *lv = std::getenv("VDC_LEVE"), *lh = std::getenv("VDC_H"); const bool alta = !(lv && lv[0] == '1'), leve = !alta && lh && atoi(lh) == 540; const std::string b = Carreira::Get().Ligada() ? Carreira::Get().Bordas() : "auto";
+    g_efeitos = EstadoEfeitos(); g_efeitos.chuva = q; g_efeitos.base = leve ? 1 : alta ? 3 : 2; g_efeitos.baseBordas = b == "sim" || (b == "auto" && !leve) ? 1 : 0; g_efeitos.fixas = b != "auto"; g_efeitos.Aplica();
+    if (g_campo.cenario) { const std::string c = Cenario::Escolha(); const float X = c == "bairro" ? 40 : c == "grande" ? 47 : 66, Y = c == "bairro" ? 37.6f : c == "grande" ? 40 : c == "ct" ? 52 : 50, Z = c == "bairro" ? 9.5f : c == "grande" ? 27 : c == "ct" ? 14 : 25; for (int i = 0; i < 4; i++) { g_efeitos.torres[i * 3] = i & 1 ? X : -X; g_efeitos.torres[i * 3 + 1] = i & 2 ? Y : -Y; g_efeitos.torres[i * 3 + 2] = Z; } g_efeitos.haTorres = c != "grande"; } }
   g_campo.refletor = noite ? 1.0f : 0.0f; g_campo.apoio = noite ? 0.0f : std::max(acesos, 0.11f * g_campo.poente);  // claridade minima quando a arquibancada tapa o sol baixo
 }
 

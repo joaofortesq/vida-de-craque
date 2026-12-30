@@ -124,7 +124,7 @@ void Acabamento::Marca(std::vector<float> &o, const Vector3 &c, const Vector3 &u
 void Acabamento::Solta(const Vector3 &onde, const Vector3 &rumo, int quantos, float forca) {
   if (fabs(onde.coords[0]) > pitchFullHalfW - 0.5f || fabs(onde.coords[1]) > pitchFullHalfH - 0.5f) return;
   const float barro = TerraNoCampo(onde.coords[0], onde.coords[1]);
-  for (int i = 0; i < quantos && (int)pedacos.size() < teto; i++) {
+  for (int i = 0; i < quantos && (int)pedacos.size() < (g_efeitos.nivel >= 1 ? teto / 2 : teto); i++) {
     Pedaco p; const float a = Sorte() * 2 * pi, r = Sorte(); p.p = onde.Get2D() + Vector3(std::cos(a), std::sin(a), 0) * (0.10f * r) + Vector3(0, 0, 0.02f);
     p.v = rumo.Get2D() * (0.12f + 0.38f * Sorte()) + Vector3(std::cos(a), std::sin(a), 0) * (0.35f + 0.9f * Sorte()) * forca + Vector3(0, 0, (0.9f + 1.9f * Sorte()) * forca);
     p.giro = a; p.roda = (Sorte() - 0.5f) * 22; p.tam = 0.6f + 0.8f * Sorte(); p.vida = 0.75f + 0.55f * Sorte(); p.terra = Sorte() < barro; pedacos.push_back(p);
@@ -195,6 +195,9 @@ void Acabamento::Quadro(const Vector3 &bola, const Vector3 &sol, const Vector3 &
   const float so = std::max(0.30f, sol.coords[2]);
   for (auto &c : gente) { const Gente &g = c.second;
     for (int k = 0; k < 2; k++) { const float h = std::max(0.0f, std::min(g.pe[k].coords[2] - 0.075f, g.ponta[k].coords[2] - 0.02f)), f = 0.80f * (1 - Suave(0.0f, 0.20f, h)); if (f < 0.02f) continue; Vector3 e = (g.ponta[k] - g.pe[k]).Get2D(); const float n = e.GetLength(); e = n > 0.02f ? e * (1 / n) : Vector3(1, 0, 0); Marca(marcas, g.pe[k].Get2D() * 0.5f + g.ponta[k].Get2D() * 0.5f, e * (0.19f + h * 0.4f), e.GetRotated2D(0.5f * pi) * (0.105f + h * 0.4f), 0.15f, f, sombra); }
+    if (g_campo.refletor > 0.5f && g_efeitos.haTorres && g_efeitos.nivel < 2) for (int i = 0; i < 4; i++) { // jogo noturno: uma sombra fraca para cada torre, alem da principal
+      const Vector3 torre(g_efeitos.torres[i * 3], g_efeitos.torres[i * 3 + 1], 0), chao = ((g.pe[0] + g.pe[1]) * 0.35f + g.quadril * 0.3f).Get2D(); Vector3 d = chao - torre; const float longe = d.GetLength(); if (longe < 1) continue; d = d * (1 / longe); const float comp = clamp(longe * 1.55f / std::max(6.0f, g_efeitos.torres[i * 3 + 2]), 0.5f, 3.4f), perto = 1 - Suave(45, 125, longe);
+      Marca(marcas, chao + d * (comp * 0.52f), d * (comp * 0.62f), d.GetRotated2D(0.5f * pi) * 0.24f, 0.0f, 0.10f + 0.26f * perto, sombra); }
     const float q = g.quadril.coords[2], baixo = 1 - Suave(0.25f, 0.85f, q), meio = 0.24f + 0.36f * baixo; Marca(marcas, (g.quadril * 0.6f + (g.pe[0] + g.pe[1]) * 0.2f).Get2D(), Vector3(0.42f + 0.18f * baixo, 0, 0), Vector3(0, 0.42f + 0.18f * baixo, 0), 0.0f, meio, sombra);
   }
   for (int l = 0; l < 2; l++) for (int k = 0; k < 2; k++) Marca(marcas, Vector3(l ? pitchHalfW : -pitchHalfW, k ? goalHalfWidth : -goalHalfWidth, 0), Vector3(0.17f, 0, 0), Vector3(0, 0.17f, 0), 0.2f, 0.5f, sombra);
