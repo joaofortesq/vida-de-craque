@@ -172,6 +172,7 @@ void main(void) {
         soma += vec3(1.0, 0.74, 0.42) * (max(dot(n, l), 0.0) * 0.85 + 0.15) * smoothstep(300.0, 0.0, d2) * 2.6 / (1.0 + d2 * 0.022);
       }
       c += a.rgb * soma * hora.x;
+      if (b.w > 0.985) c += a.rgb * vec3(2.5, 1.85, 1.1) * hora.x; // janela com gente em casa, vitrine e lampada
     }
     c = mix(c, mix(mix(vec3(0.60, 0.70, 0.80), vec3(0.80, 0.55, 0.40), hora.y * 0.7), vec3(0.03, 0.04, 0.075), hora.x), clamp((dist - 25.0) / 260.0, 0.0, 0.55));
   }
