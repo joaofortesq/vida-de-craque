@@ -59,6 +59,16 @@ boost::intrusive_ptr < Resource<Surface> > Textura(const std::string &n) {
   return ResourceManagerPool::GetInstance().GetManager<Surface>(e_ResourceType_Surface)->Fetch(n[0] == '/' ? n : "media/cidade/" + n, true, true);
 }
 
+// Materiais comprimidos moram em media/cidade/mat; o proprio motor cai para a reserva se um deles faltar (graphics_geometry.cpp)
+boost::intrusive_ptr < Resource<Surface> > Material3(const std::string &n) {
+  if (g_cidade.antiga) return boost::intrusive_ptr < Resource<Surface> >();
+  return ResourceManagerPool::GetInstance().GetManager<Surface>(e_ResourceType_Surface)->Fetch("media/cidade/mat/" + n + ".etc", false, true);
+}
+bool Inteiro(const char *arq) {  // o pacote novo termina com "FIMC": cortado ou ausente, segue o antigo
+  SDL_RWops *f = SDL_RWFromFile(arq, "rb"); if (!f) return false;
+  char c[4] = { 0 }; bool ok = SDL_RWseek(f, -4, RW_SEEK_END) >= 0 && SDL_RWread(f, c, 1, 4) == 4 && memcmp(c, "FIMC", 4) == 0; SDL_RWclose(f); return ok;
+}
+
 void Etapa(const char *s) { Log(e_Notice, "Match", "Match", s); }  // a tela de carregamento acompanha por aqui
 
 }
@@ -133,22 +143,30 @@ boost::intrusive_ptr<Geometry> Cidade::Cria(const std::string &nome, Dados dados
 }
 
 void Cidade::CarregaMapa() {
-  Leitor f("media/cidade/cidade.bin");
+  const char *novo = "media/cidade/cidade_tex.bin";
+  if (!g_cidade.antiga && !Inteiro(novo)) { Log(e_Warning, "Cidade", "CarregaMapa", "sem o pacote de materiais; segue a cidade antiga"); g_cidade.antiga = true; }
+  const bool rica = !g_cidade.antiga;
+  Leitor f(rica ? novo : "media/cidade/cidade.bin");
   if (memcmp(f.Pega(4), "VDC5", 4) != 0) Log(e_FatalError, "Cidade", "CarregaMapa", "pacote de outra versao");
   int nm = f.I();
   std::vector<Material> mats(nm);
-  boost::intrusive_ptr < Resource<Surface> > chaoTex = Textura("chao.png");
+  boost::intrusive_ptr < Resource<Surface> > chaoTex = Textura(rica ? "mat/chao.png" : "chao.png");
   for (int i = 0; i < nm; i++) {
     std::string n(f.Pega(16));
     Material &m = mats[i];
     m.shininess = 0.1f; m.specular_amount = 0.05f;
-    if (n == "liso" || n[0] == 's') {
+    if (rica && n != "s24" && (n[0] == 'm' || n[0] == 's' || n == "detalhe")) {
+      m.diffuseTexture = Material3(n);
+      m.normalTexture = Material3(n[0] == 's' ? "n" + n.substr(1) : n + "_n");
+      m.illuminationTexture = chaoTex;
+      m.self_illumination = Vector3(0, 1, 0);
+    } else if (n == "liso" || n[0] == 's') {
       m.diffuseTexture = Textura(n == "liso" ? "liso.png" : n + ".jpg");
       m.normalTexture = Textura(n == "liso" ? "lison.png" : "n" + n.substr(1) + ".jpg");
       m.illuminationTexture = chaoTex;
       m.self_illumination = Vector3(0, 1, 0);
     } else {
-      m.diffuseTexture = Textura(n[0] == 'r' ? n.substr(1) + ".jpg" : n + ".png");
+      m.diffuseTexture = rica && n[0] == 'r' ? Material3(n.substr(1)) : Textura(n[0] == 'r' ? n.substr(1) + ".jpg" : n + ".png");
       m.self_illumination = Vector3(0, 2, 0);
     }
   }
@@ -253,7 +271,7 @@ void Cidade::LeCorpo(Leitor &f, Corpo &c, const std::string &nome) {
     Material mt;
     if (tex.compare(0, 10, "@uniforme:") == 0) {  // "@uniforme:clube:#pele": a mesma folha que o campo usa
       size_t p = tex.find(':', 10); mt.diffuseTexture = CorpoAtleta::Uniforme(tex.substr(10, p == std::string::npos ? p : p - 10)); mt.tinta[0] = CorpoAtleta::Cor(p == std::string::npos ? "#c98d62" : tex.substr(p + 1)) * 1.28f;
-    } else mt.diffuseTexture = Textura(tex); mt.shininess = 0.12f; mt.specular_amount = 0.03f; mt.self_illumination = Vector3(tex[0] == '@' ? -3 : -1, 0, 0);
+    } else { size_t t = tex.size(); mt.diffuseTexture = !g_cidade.antiga && t > 4 && tex.compare(0, 2, "g_") == 0 && tex.compare(0, 4, "g_eu") != 0 && tex.compare(t - 4, 4, ".jpg") == 0 ? Material3(tex.substr(0, t - 4)) : Textura(tex); } mt.shininess = 0.12f; mt.specular_amount = 0.03f; mt.self_illumination = Vector3(tex[0] == '@' ? -3 : -1, 0, 0);
     c.dados->GetResource()->AddTriangleMesh(mt, o, nv * 3 * E, id);
   }
 }
