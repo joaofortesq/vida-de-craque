@@ -583,6 +583,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         nativeSetenv("VDC_W", String.valueOf(reduz ? Math.round(maior * (float) linhas / menor) / 2 * 2 : 0));
         nativeSetenv("VDC_H", String.valueOf(reduz ? linhas : 0));
         nativeSetenv("VDC_LEVE", org.libsdl.app.ui.Qualidade.leve(this) ? "1" : "0");
+        nativeSetenv("VDC_CIDADE_VISUAL", org.libsdl.app.ui.Qualidade.cidadeAntiga(this) ? "antiga" : "nova"); // materiais da cidade, escolhidos nos ajustes
         String conf = intent != null ? intent.getStringExtra("carreira") : null;
         nativeSetenv("VDC_CARREIRA", conf != null ? conf : "");
         nativeSetenv("VDC_CORPO", conf != null && (";" + conf + ";").contains(";corpo=classico;") ? "classico" : "novo"); // corpo dos jogadores, escolhido nos ajustes

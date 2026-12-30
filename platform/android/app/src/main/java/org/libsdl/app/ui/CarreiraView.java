@@ -206,6 +206,8 @@ public class CarreiraView extends WebView {
         @JavascriptInterface public void apaga(String k) { new File(saves, k + ".json").delete(); }
         @JavascriptInterface public int qualidade() { return Qualidade.nivel(tela); }
         @JavascriptInterface public void poeQualidade(int n) { Qualidade.poe(tela, n); post(() -> { tela.startActivity(new Intent(tela, SplashActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)); }); }
+        @JavascriptInterface public boolean cidadeAntiga() { return Qualidade.cidadeAntiga(tela); }
+        @JavascriptInterface public void poeCidadeAntiga(boolean v) { Qualidade.poeCidadeAntiga(tela, v); poeQualidade(Qualidade.nivel(tela)); }
         @JavascriptInterface public void sair() { post(() -> { tela.finishAffinity(); }); }
         @JavascriptInterface public void creditos() { post(() -> tela.startActivity(new Intent(tela, CreditsActivity.class))); }
         @JavascriptInterface public void anota(String t) { android.util.Log.e("CARREIRA", t); }

@@ -3,7 +3,7 @@
 (() => {
 const VC = window.VC, M = window.VC_MAPA, $ = VC.$, P = VC.principal = {}, B = VC.ponte = {}, D = VC.dados, c = VC.clamp;
 // Fora do Android (testes no computador) os pedidos só ficam anotados
-const nat = B.nat = window.Nativo || { log: [], ordem(o) { this.log.push(o); if (this.log.length > 400) this.log.shift(); }, hud(j) { this.ultHud = JSON.parse(j); }, tela(v, b) { this.vis = v; this.bloq = b; }, joga(j) { this.jogo = JSON.parse(j); }, pasta: () => '/tmp/eu/', arquivo(n, d) { (this.arq ||= {})[n] = d; }, limpa() {}, anota() {}, qualidade: () => 1, poeQualidade() {}, sair() {}, creditos() {}, le: k => localStorage.getItem(k), grava(k, t) { localStorage.setItem(k, t); return true; }, apaga: k => localStorage.removeItem(k), vibra() {} };
+const nat = B.nat = window.Nativo || { log: [], ordem(o) { this.log.push(o); if (this.log.length > 400) this.log.shift(); }, hud(j) { this.ultHud = JSON.parse(j); }, tela(v, b) { this.vis = v; this.bloq = b; }, joga(j) { this.jogo = JSON.parse(j); }, pasta: () => '/tmp/eu/', arquivo(n, d) { (this.arq ||= {})[n] = d; }, limpa() {}, anota() {}, qualidade: () => 1, poeQualidade() {}, cidadeAntiga: () => false, poeCidadeAntiga() {}, sair() {}, creditos() {}, le: k => localStorage.getItem(k), grava(k, t) { localStorage.setItem(k, t); return true; }, apaga: k => localStorage.removeItem(k), vibra() {} };
 const num = v => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v ?? '';
 const ordem = B.ordem = (...a) => nat.ordem(a.map(num).join('|'));
 const j = { x: -84, z: -30, ang: 0, v: 0, olha: Math.PI }; let area = 'cidade', ocup = false, naBike = false, perto = null, npcs = [], chaveE = '', chaveM = '', tNpc = 0, tSave = 0, tAcaso = 8, passoS = 0, chega = null, ultT = 0, espera = null, pose = null, hudAnt = '', horaAnt = -1, lentoAnt = 1, looks = '', andou = 0;
@@ -12,8 +12,8 @@ VC.modo = 'titulo'; P.pertoTxt = ''; P.jogador = () => j;
 // ---------- Opções ----------
 const GP = 'vidadecraque.opcoes';
 VC.graf = { tempoJogo: 4, dificuldade: 'normal', comando: 'atleta', camera: 'atras', ajuda: 'sempre', corpo: 'novo', ritmo: 'normal', vibra: true, inverteY: false, fps: true, qualidade: 1, luz: 'nova', cena: 'auto' };
-try { Object.assign(VC.graf, JSON.parse(nat.le(GP) || '{}')); } catch (e) {} VC.graf.qualidade = nat.qualidade(); if (!VC.graf.v8) { VC.graf.v8 = 1; VC.graf.camera = 'atras'; }  // a camera atras do atleta passou a ser a padrao
-P.setGraf = (k, v) => { VC.graf[k] = v; if (k === 'qualidade') { guarda(); nat.poeQualidade(v); return; } try { nat.grava(GP, JSON.stringify(VC.graf)); } catch (e) {} hud(true); };
+try { Object.assign(VC.graf, JSON.parse(nat.le(GP) || '{}')); } catch (e) {} VC.graf.qualidade = nat.qualidade(); VC.graf.visual = nat.cidadeAntiga() ? 'antiga' : 'nova'; if (!VC.graf.v8) { VC.graf.v8 = 1; VC.graf.camera = 'atras'; }  // a camera atras do atleta passou a ser a padrao
+P.setGraf = (k, v) => { VC.graf[k] = v; if (k === 'qualidade') { guarda(); nat.poeQualidade(v); return; } if (k === 'visual') { guarda(); nat.poeCidadeAntiga(v === 'antiga'); return; } try { nat.grava(GP, JSON.stringify(VC.graf)); } catch (e) {} hud(true); };
 
 // ---------- Salas e cidade ----------
 const I = VC.interiores = { areas: M.areas, fig: {}, barra: null };

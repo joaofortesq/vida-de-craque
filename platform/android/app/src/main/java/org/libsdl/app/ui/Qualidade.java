@@ -14,6 +14,8 @@ public final class Qualidade {
         return Math.max(0, Math.min(NOMES.length - 1, n));
     }
     static void poe(Context c, int n) { c.getSharedPreferences("blurz_settings", Context.MODE_PRIVATE).edit().putInt("qualidade", n).commit(); }
+    public static boolean cidadeAntiga(Context c) { return c.getSharedPreferences("blurz_settings", Context.MODE_PRIVATE).getBoolean("cidade_antiga", false); }
+    static void poeCidadeAntiga(Context c, boolean v) { c.getSharedPreferences("blurz_settings", Context.MODE_PRIVATE).edit().putBoolean("cidade_antiga", v).commit(); }
     static String nome(Context c) { return NOMES[nivel(c)]; }
     public static int linhas(Context c) { return LINHAS[nivel(c)]; }
     public static boolean leve(Context c) { return nivel(c) < 2; }
