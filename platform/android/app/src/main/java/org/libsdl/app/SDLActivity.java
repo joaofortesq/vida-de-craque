@@ -305,6 +305,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
     public static native void cidadeOrdem(String ordem);
     public static native float[] cidadeMarcas();
     public static native String carreiraEstado();
+    public static native String medida(); // o que o motor mediu nesta partida ou treino, ver ui/Qualidade.mede
     public static native String carreiraResultado();
     public static native float[] carreiraMarca();
     public static native boolean carreiraTrocaCamera();
@@ -314,11 +315,21 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
     protected boolean noCampo() { return false; }
 
     /** Devolve o resultado a carreira e fecha o campo. */
+    /** Memoria do processo, em MB. */
+    private static int memoria() {
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader("/proc/self/status"))) {
+            for (String l; (l = r.readLine()) != null; ) if (l.startsWith("VmRSS")) return Integer.parseInt(l.replaceAll("[^0-9]", "")) / 1024;
+        } catch (Exception ignored) {}
+        return 0;
+    }
+
     public void voltarParaCarreira() {
         if (isFinishing()) return;
         String r = "";
         try { r = carreiraResultado(); } catch (Throwable ignored) {}
-        setResult(RESULT_OK, new Intent().putExtra("resultado", r));
+        String m = "";
+        try { m = medida(); if (!m.isEmpty()) m += "|" + memoria(); } catch (Throwable ignored) {}
+        setResult(RESULT_OK, new Intent().putExtra("resultado", r).putExtra("medida", m));
         finish();
     }
 
@@ -575,6 +586,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         intent = getIntent();
         // Qualidade escolhida no menu: o motor desenha em menos pontos (SDL_egl.c e opengl_renderer3d.cpp
         // leem VDC_W e VDC_H) e o Android amplia para a tela inteira
+        org.libsdl.app.ui.Qualidade.recebido = intent != null ? intent.getIntExtra("nivel", -1) : -1;
         int linhas = org.libsdl.app.ui.Qualidade.linhas(this);
         DisplayMetrics tela = new DisplayMetrics();
         getWindowManager().getDefaultDisplay().getRealMetrics(tela);

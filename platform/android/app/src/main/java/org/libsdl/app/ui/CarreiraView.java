@@ -153,9 +153,12 @@ public class CarreiraView extends WebView {
         } else if (pedido == CAMPO) {
             jogando = false;
             String r = dados != null ? dados.getStringExtra("resultado") : null;
+            if (dados != null) Qualidade.mede(tela, dados.getStringExtra("medida"), campoModo);
             js("VC.ponte.resultado(" + (r == null || r.isEmpty() ? "{falhou:true}" : r) + ")");
         }
     }
+
+    private String campoModo = "";
 
     /** O que a pagina pode pedir ao aplicativo. */
     private class Nativo {
@@ -176,7 +179,9 @@ public class CarreiraView extends WebView {
                 try {
                     JSONObject o = new JSONObject(j);
                     Intent i = new Intent(tela, CampoActivity.class);
-                    boolean partida = "partida".equals(o.getString("modo"));
+                    campoModo = o.getString("modo");
+                    i.putExtra("nivel", Qualidade.nivel(tela));
+                    boolean partida = "partida".equals(campoModo);
                     i.putExtra("startQuickMatch", true).putExtra("isTrainingMode", !partida).putExtra("trainingType", "1")
                         .putExtra("homeTeamId", o.getString("time1")).putExtra("awayTeamId", o.getString("time2"))
                         .putExtra("matchDifficulty", o.getString("dificuldade")).putExtra("carreira", o.getString("conf"))
@@ -205,9 +210,16 @@ public class CarreiraView extends WebView {
         }
         @JavascriptInterface public void apaga(String k) { new File(saves, k + ".json").delete(); }
         @JavascriptInterface public int qualidade() { return Qualidade.nivel(tela); }
-        @JavascriptInterface public void poeQualidade(int n) { Qualidade.poe(tela, n); post(() -> { tela.startActivity(new Intent(tela, SplashActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)); }); }
+        @JavascriptInterface public boolean qualidadeAuto() { return Qualidade.automatica(tela); }
+        @JavascriptInterface public String medidas() {
+            String m = Qualidade.medidas(tela);
+            post(() -> ((android.content.ClipboardManager) tela.getSystemService(android.content.Context.CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("Vida de Craque", m)));
+            return m;
+        }
+        @JavascriptInterface public void poeQualidade(int n) { Qualidade.poe(tela, n); reabre(); }
+        private void reabre() { post(() -> { tela.startActivity(new Intent(tela, SplashActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)); }); }
         @JavascriptInterface public boolean cidadeAntiga() { return Qualidade.cidadeAntiga(tela); }
-        @JavascriptInterface public void poeCidadeAntiga(boolean v) { Qualidade.poeCidadeAntiga(tela, v); poeQualidade(Qualidade.nivel(tela)); }
+        @JavascriptInterface public void poeCidadeAntiga(boolean v) { Qualidade.poeCidadeAntiga(tela, v); reabre(); }
         @JavascriptInterface public void sair() { post(() -> { tela.finishAffinity(); }); }
         @JavascriptInterface public void creditos() { post(() -> tela.startActivity(new Intent(tela, CreditsActivity.class))); }
         @JavascriptInterface public void anota(String t) { android.util.Log.e("CARREIRA", t); }
