@@ -159,15 +159,25 @@ def qual(p,k):
     if sat<.2 and .3<mx<.78: return 'plastico'
     if sat>.45: return 'pintado'
     return 'plastico' if g<1.5 else 'pintado'
+from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+TAMD={'folha':.9,'concreto':1.6,'pintado':1.6,'dentro':2.2,'ferro':1.1,'madeira':1.1}
 for p in PE:
     if p.tipo==0: continue
-    for k in range(p.nq):
-        if p.mat[k]!='liso' or p.e[k][2]!=0: continue
-        t=qual(p,k)
-        if not t: conta['liso de verdade']+=len(p.tris[k]); continue
-        c=TILE[t]; conta['peca '+t]+=len(p.tris[k]); e=p.ef[k]
-        if t in('embalagem','livro'): vs,L=p.local(k); p.veste(k,'detalhe',e,uv=.02+L*.96,cod=c); continue
-        p.veste(k,'detalhe',e*(1.15 if t=='folha' else 1),tam={'folha':.9,'concreto':1.6,'pintado':1.6,'dentro':2.2,'ferro':1.1,'madeira':1.1}.get(t,.7),cod=c)
+    ks=[k for k in range(p.nq) if p.mat[k]=='liso' and p.e[k][2]==0]
+    if not ks: continue
+    # pecas que dividem vertices (carros, bancos) recebem um material so: o ponto comum nao pode ter dois
+    t=np.array([(a,b) for k in ks for q in p.tris[k] for a,b in ((p.i[q][0],p.i[q][1]),(p.i[q][1],p.i[q][2]))]); _,cc=connected_components(coo_matrix((np.ones(len(t)),(t[:,0],t[:,1])),(len(p.v),)*2),False); G=collections.defaultdict(list); [G[cc[p.i[p.tris[k][0]][0]]].append(k) for k in ks]
+    for g in G.values():
+        v=collections.Counter()
+        for k in g: v[qual(p,k)]+=len(p.tris[k])
+        t=v.most_common(1)[0][0]; n=sum(v.values())
+        if not t: conta['liso de verdade']+=n; continue
+        c=TILE[t]; conta['peca '+t]+=n; vs=np.unique(p.i[[q for k in g for q in p.tris[k]]]); w=p.novo; w['c'][vs]=np.clip(p.v['c'][vs]/.62*(1.15 if t=='folha' else 1),0,65535).astype('<u2'); w['e'][vs,2]=c   # cada ponto guarda a propria cor
+        for k in g:
+            p.m[p.tris[k]]=ID['detalhe']; vk=np.unique(p.i[p.tris[k]])
+            if t=='embalagem' and len(g)==1: w['uv'][vk]=.02+p.local(k)[1]*.96; continue
+            P=p.v['p'][vk].astype(float); a=np.abs(p.v['uv'][vk]*6-P[:,[0,1]]*[1,-1]).max(); d=np.abs(p.v['uv'][vk]*6-np.stack([-P[:,1],P[:,2]],1)).max()   # o eixo que o ponto ja usava: x e y no chao, y e z ou x e z na parede
+            U=np.stack([P[:,0],-P[:,1]],1) if a<.01 else np.stack([P[:,1],P[:,2]],1) if d<.01 else np.stack([P[:,0],P[:,2]],1); w['uv'][vk]=U/TAMD.get(t,.7)
 # ---------- Grava ----------
 o=[b'VDC5'+struct.pack('<i',len(N2))]+[n.encode().ljust(16,b'\0') for n in N2]+[sol,struct.pack('<i',len(PE))]; nf=0; nf0=0
 for p in PE:

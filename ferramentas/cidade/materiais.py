@@ -84,7 +84,7 @@ def tudo():
 # 1 metal pintado, 2 ferro gasto, 3 plastico, 4 madeira, 5 tecido, 6 parede de dentro, 7 folha, 8 concreto, 9 embalagem, 10 couro, 11 inox, 12 papelao, 13 linho, 14 azulejo, 15 terra, 16 livro
 def detalhe():
     C=np.ones((1024,1024,3))*.6; N=np.dstack([np.full((1024,1024),.5)]*2+[np.full((1024,1024),.9)]); pq=lambda a: red(a,256) if a.ndim==3 else red(a,256)[...,0]
-    def poe(i,c,g,r): i-=1; y,x=(3-i//4)*256,(i%4)*256; c=pq(c); C[y:y+256,x:x+256]=np.clip(c/c.mean((0,1))*.62,0,1); N[y:y+256,x:x+256]=np.dstack([pq(g)[...,:2],pq(r)])
+    def poe(i,c,g,r): i-=1; y,x=(3-i//4)*256,(i%4)*256; c=pq(c); C[y:y+256,x:x+256]=np.clip(c/c.mean((0,1))*.62,0,1); N[y:y+256,x:x+256]=np.dstack([pq(g)[...,:2],np.clip(pq(r)/pq(r).mean()*.94,0,1)])   # a aspereza da peca vem do vertice; aqui so a variacao
     um=np.full((1024,1024),1.)
     for i,f,forca,cr,rr in ((1,'blue_metal_plate',.28,.1,None),(2,'green_metal_rust',.8,.6,None),(3,'painted_plaster_wall',.5,.2,None),(4,'wood_shutter',.9,.5,None),(5,'cotton_jersey',2.2,.3,None),(6,'painted_plaster_wall',.35,.1,None),(8,'brushed_concrete',1.1,.3,None),(13,'rough_linen',2.2,.3,None),(14,'long_white_tiles',1.,.4,None),(15,'clay_plaster',1.6,.4,None)):
         c,g,r=mapa(f); poe(i,tinta(c,forca,cr),g,r)
