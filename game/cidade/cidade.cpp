@@ -73,7 +73,7 @@ void Etapa(const char *s) { Log(e_Notice, "Match", "Match", s); }  // a tela de 
 
 }
 
-Cidade::Cidade() : ultEstado("0|0|0|0|0|casa|0|0|0"), aspecto(0), sala(-1), meuCorpo(0), foco(-1), cena(0), carga(-1), cargaLado(0), naGarupa(false), bolaT(0), bolaDura(0.7f), bolaAlta(0.5f), bolaZ(0), bolaV(0), embaixa(false), preso(false), naBike(false), rosto(false), pose(false), comBike(true), poseZ(0), poseGiro(0), lento(1), minuto(600), chegou(0), passoRota(0), camSolta(false), vel(0), camGiro(-PI_ / 2), camSobe(0.16f), camDist(4.6f), semMao(9), tempo(0), dtMedio(1 / 60.0f), ultimo(0) {
+Cidade::Cidade() : ultEstado("0|0|0|0|0|casa|0|0|0"), aspecto(0), sala(-1), meuCorpo(0), foco(-1), cena(0), carga(-1), cargaLado(0), naGarupa(false), bolaT(0), bolaDura(0.7f), bolaAlta(0.5f), bolaZ(0), bolaV(0), embaixa(false), pertoOk(false), volta(0), preso(false), naBike(false), rosto(false), pose(false), comBike(true), poseZ(0), poseGiro(0), lento(1), minuto(600), chegou(0), passoRota(0), camSolta(false), vel(0), camGiro(-PI_ / 2), camSobe(0.16f), camDist(4.6f), semMao(9), tempo(0), dtMedio(1 / 60.0f), ultimo(0) {
   scene3D = GetContext()->scene3D;
   raiz = boost::intrusive_ptr<Node>(new Node("cidade"));
   scene3D->AddNode(raiz);
@@ -287,7 +287,7 @@ Cidade::Gente Cidade::NovaPessoa(const std::string &avatar, float altura) {
   n++;
   g.escala = altura > 0 ? altura / 100 : 1; g.larg = 1;
   g.rumo = g.rumoCasa = g.vel = g.v = g.falando = 0; g.fase = random(0, 1); g.relogio = random(0, 30);
-  g.modo = DE_PE; g.anda = 0; g.leva = false; g.perna = 0; g.fixo = g.ativo = true; g.novo = false; g.sentido = 1; for (int i = 0; i < 4; i++) g.rota[i] = 0;
+  g.modo = DE_PE; g.anda = 0; g.leva = false; g.perna = 0; g.malabar = 0; g.fixo = g.ativo = true; g.novo = false; g.sentido = 1; for (int i = 0; i < 4; i++) g.rota[i] = 0;
   return g;
 }
 
@@ -376,6 +376,8 @@ void Cidade::Anima(Gente &g, float dt, float v, bool pedala) {
     for (int i = (int)cad.size() - 1; i >= 0; i--) { const float *x = v + cad[i] * 4; Quaternion l(x[0], x[1], x[2], x[3]); l.Normalize(); braco[k] = i == (int)cad.size() - 1 ? l : braco[k] * l; }
     for (int i = j + 1; i < j + 4; i++) for (int n = 0; n < 4; n++) pose[i * 4 + n] = v[i * 4 + n];
   }
+  const Malabar *mb = g.malabar && !pedala && g.modo == DE_PE ? g.malabar : 0; float baixa = 0;
+  if (mb) { const float z = mb->bola.coords[2]; baixa = 0.50f - 0.42f * Suave(0.35f, 1.25f, z); }  // olhos na bola
   float bate = g.modo == DANCA ? std::sin(g.relogio * 6.6f) : 0;
   for (int i = 0; i < NO; i++) {
     Quaternion l(pose[i * 4], pose[i * 4 + 1], pose[i * 4 + 2], pose[i * 4 + 3]); l.Normalize();
@@ -386,6 +388,12 @@ void Cidade::Anima(Gente &g, float dt, float v, bool pedala) {
     auto gira = [&](float ang, float x, float y, float z) { Quaternion r; r.SetAngleAxis(ang, Vector3(x, y, z)); q[i] = r * q[i]; };
     if (g.perna > 0.01f && i == 20) gira(-0.75f * g.perna, 1, 0, 0);
     if (g.perna > 0.01f && i == 21) gira(0.35f * g.perna, 1, 0, 0);
+    if (mb) { // pernas, tronco, bracos e cabeca acompanham a bola
+      for (int l = 0; l < 2; l++) { const int b0 = l ? 20 : 16; const float e = mb->ergue[l], c = mb->coxa[l]; if (e < 0.01f) continue; if (i == b0) gira(-(0.85f + 0.55f * c) * e, 1, 0, 0); if (i == b0 + 1) gira((0.70f + 0.72f * c) * e, 1, 0, 0); if (i == b0 + 2) gira(-0.18f * e * (1 - c), 1, 0, 0); }
+      const float pende = (mb->ergue[1] - mb->ergue[0]) * 0.07f, mexe = 0.10f * std::sin(mb->relogio * 7.8f);
+      if (i == 2) { gira(pende, 0, 1, 0); gira(0.10f, 1, 0, 0); } if (i == 5) gira(baixa * 0.55f, 1, 0, 0); if (i == 6) gira(baixa * 0.45f, 1, 0, 0);
+      for (int l = 0; l < 2; l++) { const int a0 = l ? 13 : 9; const float s = l ? 1.0f : -1.0f, abre = 0.42f + 0.28f * mb->ergue[1 - l] + (mb->fase == Malabar::ESCAPOU ? 0.5f : 0.0f) + mexe * s; if (i == a0) { gira(s * abre, 0, 1, 0); gira(-0.22f - 0.25f * mb->ergue[1 - l], 1, 0, 0); } if (i == a0 + 1) gira(-0.55f, 1, 0, 0); }
+    }
     if (bate != 0) { if (i == 2) gira(0.13f * bate, 0, 1, 0); if (i == 4) gira(-0.10f * bate, 0, 0, 1); if (i == 9) gira(0.5f + 0.35f * bate, 0, 1, 0); if (i == 13) gira(-0.5f + 0.35f * bate, 0, 1, 0); }
     p[i] = a < 0 ? d : p[a] + q[a] * d;
     Matrix4 k; k.Construct(p[i], Vector3(1, 1, 1), q[i]);
@@ -400,6 +408,10 @@ void Cidade::Anima(Gente &g, float dt, float v, bool pedala) {
   if ((g.modo == DEITA || g.modo == EMPURRA) && !pedala) { Quaternion d; d.SetAngleAxis(-PI_ / 2, Vector3(1, 0, 0)); rot = rot * d; onde.coords[2] = g.v * esc.coords[2]; }  // o apoio e nos pes, com a cabeca para tras
   if (g.modo == DANCA) onde.coords[2] += std::fabs(std::sin(g.relogio * 6.6f)) * 0.025f;
   malha->SetRotation(rot); malha->SetPosition(onde);
+  if (mb) for (int l = 0; l < 2; l++) { // onde a bola encosta em cada perna, no jeito do Malabar: direita, frente, cima
+    const int b0 = l ? 20 : 16; const Vector3 pe = p[b0 + 2] * 0.35f + p[b0 + 3] * 0.65f, co = p[b0] * 0.30f + p[b0 + 1] * 0.70f, x = mb->coxa[l] > 0.5f ? co : pe; const float cima = mb->coxa[l] > 0.5f ? 0.185f : 0.150f;
+    g.toque[l] = Vector3(-x.coords[0] * esc.coords[0], -x.coords[1] * esc.coords[1], x.coords[2] * esc.coords[2] + cima);
+  }
   for (int k = 0; k < 2; k++) { Vector3 h = p[11 + k * 4]; for (int r = 0; r < 3; r++) h.coords[r] *= esc.coords[r]; g.mao[k] = onde + rot * h; }
 }
 
@@ -412,12 +424,18 @@ void Cidade::Leva(const std::string &o) {
 }
 
 void Cidade::MostraCarga(float dt) {
-  int quem = eu.modo == DEITA || eu.modo == EMPURRA ? -1 : carga; if (embaixa) quem = 43;
+  int quem = eu.modo == DEITA || eu.modo == EMPURRA ? -1 : carga; if (embaixa || malabar.ligado) quem = 43;
+  Vector3 daBola;
+  if (malabar.ligado) { // o ponto do toque segue o pe de verdade
+    for (int l = 0; l < 2; l++) if (malabar.ergue[l] > 0.90f) { Vector3 &a = malabar.toque[l][malabar.coxa[l] > 0.5f ? 1 : 0]; a += (eu.toque[l] - a) * std::min(1.0f, dt * 30); }
+    const Vector3 fr(std::cos(eu.rumo), std::sin(eu.rumo), 0), di(std::sin(eu.rumo), -std::cos(eu.rumo), 0), &b = malabar.bola; daBola = eu.pos + di * b.coords[0] + fr * b.coords[1] + Vector3(0, 0, b.coords[2]);
+  }
   for (auto &c : cargas) for (size_t i = 0; i < c.second.size(); i++) {
     auto &g = c.second[i]; if (c.first != quem || ((i & 1) && c.first != 44)) { g->Disable(); continue; }
     g->Enable();
     Quaternion r; r.SetAngleAxis(eu.rumo + PI_ / 2, Vector3(0, 0, 1)); Vector3 f(std::cos(eu.rumo), std::sin(eu.rumo), 0), p;
-    if (embaixa) p = eu.pos + f * 0.34f + Vector3(0, 0, bolaZ);
+    if (malabar.ligado) { Quaternion rola; rola.SetAngleAxis(-malabar.gira, Vector3(1, 0, 0)); r = r * rola; p = daBola; }
+    else if (embaixa) p = eu.pos + f * 0.34f + Vector3(0, 0, bolaZ);
     else if (naBike) p = eu.pos - f * 0.62f + Vector3(0, 0, 0.92f);
     else if (eu.leva) p = (eu.mao[0] + eu.mao[1]) * 0.5f + f * (carga == 41 ? 0.16f : 0.20f) - Vector3(0, 0, 0.02f);
     else p = eu.mao[(i & 1) ? 0 : 1] - Vector3(0, 0, carga == 43 ? 0.10f : 0.06f);
@@ -584,7 +602,7 @@ float DaWeb(float ang) { return ang - 1.5707963f; }   // la o zero olha para +z;
 std::string Cidade::Estado() {
   std::unique_lock<boost::mutex> l(trava, std::try_to_lock); if (!l.owns_lock()) return ultEstado;
   char t[256];
-  snprintf(t, sizeof(t), "%.2f|%.2f|%.3f|%.2f|%d|%s|%.3f|%d|%.1f", eu.pos.coords[0], -eu.pos.coords[1], Angulo(eu.rumo + 1.5707963f), vel, naBike ? 1 : 0, sala >= 0 ? salas[sala].id.c_str() : "cidade", Angulo(camGiro + 1.5707963f), rota.empty() ? (chegou > 0 ? 2 : 0) : 1, tempo);
+  snprintf(t, sizeof(t), "%.2f|%.2f|%.3f|%.2f|%d|%s|%.3f|%d|%.1f|%d|%d", eu.pos.coords[0], -eu.pos.coords[1], Angulo(eu.rumo + 1.5707963f), vel, naBike ? 1 : 0, sala >= 0 ? salas[sala].id.c_str() : "cidade", Angulo(camGiro + 1.5707963f), rota.empty() ? (chegou > 0 ? 2 : 0) : 1, tempo, malabar.ligado ? malabar.feitos : -1, malabar.ligado && malabar.Pronto() ? 1 : 0);
   ultEstado = t;
   return ultEstado;
 }
@@ -632,6 +650,13 @@ void Cidade::Cumpre(const std::string &ordem) {
   } else if (o == "mao") Leva(c.size() > 1 ? c[1] : "");
   else if (o == "embaixa") { embaixa = Num(c, 1) > 0; bolaT = 0; bolaDura = 0.7f; bolaAlta = 0.5f; bolaV = 0; bolaZ = 0.42f; }
   else if (o == "toca") { bolaT = 0; bolaDura = Num(c, 1, 0.6f); bolaAlta = Num(c, 2, 0.5f); bolaV = 0; }
+  else if (o == "malabar") { // malabar|1 comeca, malabar|0 mata a bola, malabar| desliga
+    const int k = (int)Num(c, 1, -1); if (k == 1) { malabar.Liga(); eu.malabar = &malabar; pertoOk = false; } else if (k == 0) malabar.Acaba(); else { malabar.ligado = false; eu.malabar = 0; volta = 0.7f; } }
+  else if (o == "serie") malabar.Serie((int)Num(c, 1), (int)Num(c, 2));   // serie|quantos toques|0 limpo, 1 balancou, 2 caiu
+  else if (o == "fliper") { if (Num(c, 1) > 0) { fliper.Liga(scene3D, raiz, (int)Num(c, 2, 10), (int)Num(c, 3)); pertoOk = false; } else { fliper.Desliga(); volta = 0.7f; } }
+  else if (o == "mira") fliper.Mira(Num(c, 1), Num(c, 2), Num(c, 3), Num(c, 4));
+  else if (o == "chuta") fliper.Chuta(Num(c, 1), Num(c, 2), (int)Num(c, 3));
+  else if (o == "fimfliper") fliper.Acaba((int)Num(c, 1), Num(c, 2) > 0);
   else if (o == "empurra") eu.fase = Num(c, 1);
   else if (o == "elenco") Elenco(c);
   else if (o == "foca") Foca(c.size() > 1 ? c[1] : "", c.size() > 2 ? c[2] : "", Num(c, 3, 172));
@@ -770,6 +795,23 @@ void Cidade::Olha(const Vector3 &de, const Vector3 &para, float dt, float rapide
   camera->SetPosition(camPos); camera->SetRotation(a1 * a2);
 }
 
+// Embaixadinha e fliper: a camera chega perto, fica enquanto a atividade dura e volta sozinha
+bool Cidade::CameraDaAtividade(float dt) {
+  if (!malabar.ligado && !fliper.Ligado()) return false;
+  if (!pertoOk) {
+    pertoOk = true; camPos = camera->GetPosition(); const Vector3 frente = camera->GetRotation() * Vector3(0, 0, -1); camAlvo = camPos + frente * 3.5f; camSolta = (camPos - eu.pos).GetLength() < 9;
+    if (fliper.Ligado()) { perto = Fliperama::Centro() + Vector3(0.80f, 0.0f, 0.06f); pertoAlvo = Fliperama::Centro() + Vector3(0, 0, -0.01f); }
+    else { // de frente e um pouco de lado, no primeiro angulo sem parede no caminho
+      pertoAlvo = eu.pos + Vector3(0, 0, 0.80f);
+      const float A[] = { -0.55f, 0.55f, -0.95f, 0.95f, 0.15f, -1.5f, 1.5f, 3.0f };
+      for (float a : A) { const float q = eu.rumo + a, D = sala >= 0 ? 2.4f : 3.0f; perto = eu.pos + Vector3(std::cos(q) * D, std::sin(q) * D, 1.10f); pertoAlvo = eu.pos + Vector3(-std::sin(q), std::cos(q), 0) * 0.42f + Vector3(0, 0, 0.80f); if (Livre(perto.coords[0], perto.coords[1], 0.25f) && LivraCamera(eu.pos + Vector3(0, 0, 1.1f), perto, 0.2f) > 0.98f) break; }
+    }
+  }
+  Olha(perto, pertoAlvo, dt, 4.2f);
+  if (fliper.Ligado() && (camPos - eu.pos).Get2D().GetLength() < 0.75f) eu.malha->Disable();   // a camera passa por dentro do corpo: vira o olho de quem joga
+  voltaPos = camPos; voltaGiro = camera->GetRotation(); return true;
+}
+
 void Cidade::Put() {
   if (aspecto <= 0) { Vector3 tela = GetContext()->graphicsSystem->GetContextSize(); aspecto = tela.coords[0] / std::max(1.0f, tela.coords[1]); }
   std::vector<std::string> pedidos; { boost::mutex::scoped_lock o(travaOrdens); pedidos.swap(ordens); }
@@ -844,6 +886,7 @@ void Cidade::Put() {
   float chao = pose ? poseZ : Altura(eu.pos.coords[0], eu.pos.coords[1]);
   if (eu.modo == DE_PE || eu.modo == DANCA) eu.pos.coords[2] += (chao - eu.pos.coords[2]) * (1 - std::exp(-dt * 12)); else eu.pos.coords[2] = 0;
   if (eu.modo == EMPURRA) { eu.fase += dt * 0.4f; eu.fase -= std::floor(eu.fase); }
+  malabar.Passo(dt); fliper.Quadro(dt);
   Anima(eu, dt, real < 0.05f ? 0 : std::min(vel, real), naBike);
   if (naBike) for (auto &b : bike) { Quaternion r; r.SetAngleAxis(eu.rumo + PI_ / 2, Vector3(0, 0, 1)); b->SetRotation(r); b->SetPosition(eu.pos); }
   if (trilha.empty() || (eu.pos - trilha.back()).Get2D().GetLength() > 0.35f) { trilha.push_back(eu.pos); if (trilha.size() > 60) trilha.erase(trilha.begin(), trilha.begin() + 20); }
@@ -866,6 +909,7 @@ void Cidade::Put() {
     Olha(de, para, dt, 6);
     return;
   }
+  if (CameraDaAtividade(dt)) return;
   camSolta = false;
 
   float topo = eu.modo == DE_PE || eu.modo == DANCA ? 1 : eu.modo == SENTA ? 0.8f : 0.55f;
@@ -884,7 +928,9 @@ void Cidade::Put() {
   camDist += (livre - camDist) * (1 - std::exp(-dt * (livre < camDist ? 18.0f : 3.0f)));
   Vector3 c = olhar + tras * camDist; c.coords[2] = std::max(c.coords[2], 0.25f);
   Quaternion a1, a2; a1.SetAngleAxis(camGiro - PI_ / 2, Vector3(0, 0, 1)); a2.SetAngleAxis(PI_ / 2 - camSobe, Vector3(1, 0, 0));
-  camera->SetPosition(c); camera->SetRotation(a1 * a2);
+  Quaternion giroFim = a1 * a2;
+  if (volta > 0) { volta -= dt; const float k = Suave(0, 0.7f, volta); c = c * (1 - k) + voltaPos * k; giroFim = giroFim.GetSlerped(k, voltaGiro).GetNormalized(); }  // sai da atividade sem corte
+  camera->SetPosition(c); camera->SetRotation(giroFim);
 
   // Sombra em volta do atleta e um pouco a frente, presa a grade para nao tremer
   float passo = g_cidade.raioSombra * 2 / 1024 * 8;

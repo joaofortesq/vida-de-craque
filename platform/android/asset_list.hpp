@@ -1,7 +1,7 @@
 // Gerado por ferramentas/lista_arquivos.py
 #pragma once
 
-static const char* asset_version = "15216381e282a110";
+static const char* asset_version = "7ddb21abbba0cdc8";
 
 static const char* asset_dirs[] = {
   "carreira",
@@ -894,9 +894,12 @@ static const char* asset_files[] = {
   "media/campo/bola.png",
   "media/campo/bola_n.png",
   "media/campo/grama.png",
+  "media/campo/treino.png",
   "media/cidade/chao.png",
   "media/cidade/cidade.bin",
   "media/cidade/cidade_tex.bin",
+  "media/cidade/fliper.png",
+  "media/cidade/fliper.txt",
   "media/cidade/g_Business_Female_01_0.jpg",
   "media/cidade/g_Business_Female_01_1.jpg",
   "media/cidade/g_Business_Female_01_1_fio.png",

@@ -6,6 +6,8 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "fliperama.hpp"
+#include "malabar.hpp"
 
 #include <boost/thread/mutex.hpp>
 
@@ -47,7 +49,7 @@ class Cidade {
       std::string id, sala;
       const Corpo *corpo; boost::intrusive_ptr<Geometry> malha, simples;
       Vector3 pos, casa; float escala, larg, rumo, rumoCasa, vel, v, fase, relogio, falando; int modo; bool fixo, ativo, novo; int anda;   // anda: 1 vai ate a casa a pe, 2 segue o atleta
-      Vector3 mao[2]; bool leva; float perna;          // onde estao as maos, se leva algo com as duas, e a perna da embaixadinha
+      Vector3 mao[2]; bool leva; float perna; const Malabar *malabar; Vector3 toque[2];          // onde estao as maos, se leva algo com as duas, e a perna da embaixadinha
       float rota[4]; int sentido;                      // so para quem passeia na calcada
     };
     struct Sala { std::string id, nome; float x, y, w, d, ex, ey, sx, sy, lx, ly, lado; };
@@ -96,6 +98,11 @@ class Cidade {
     std::map<int, std::vector< boost::intrusive_ptr<Geometry> > > cargas;   // sacola, caixa, bandeja, bola... (duas pecas de cada, uma por mao)
     int carga, cargaLado; bool naGarupa;
     float bolaT, bolaDura, bolaAlta, bolaZ, bolaV; bool embaixa;
+    Malabar malabar;                  // embaixadinhas: toques de verdade, contados um a um
+    Fliperama fliper;                 // o jogo na tela da maquina do fliper
+    Vector3 perto, pertoAlvo; bool pertoOk; float volta;   // camera de perto numa atividade e a volta suave para a normal
+    Vector3 voltaPos; Quaternion voltaGiro;
+    bool CameraDaAtividade(float dt);
     std::vector<Vector3> trilha;      // por onde o atleta passou, para quem o segue
     std::vector< std::pair<int, boost::intrusive_ptr<Geometry> > > moveis;   // numero da sala e a peca
     std::vector<Sala> salas;

@@ -19,7 +19,7 @@ void main(void) {
   vec4 t = texture(map_albedo, frag_texcoord);
   if (t.a < 0.42) discard;
   stdout0 = vec4(t.rgb * t.rgb * frag_cor, 0.02);
-  stdout1 = vec4(normalize(frag_normal) * 0.5 + 0.5, 0.1);
+  stdout1 = vec4(normalize(frag_normal) * 0.5 + 0.5, frag_extra.y > 1.5 ? 1.0 : 0.1); // tela de fliperama acende sozinha
 #ifdef VDC_CAMPO
   stdout2 = vec4(0.0);
 #endif
