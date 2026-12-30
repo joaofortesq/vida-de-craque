@@ -33,12 +33,14 @@ rodada() { # nome, args
     cruzar) sleep 72; for i in 1 2 3; do foto cruzar_${i}a; toca 840 673 840 673 250; sleep 1; foto cruzar_${i}b; sleep 3; foto cruzar_${i}c; done; sleep 40; foto cruzar_fim ;;
     voltas) sleep 60; for i in $(seq 45); do sleep 8; toca 500 885 500 885 60; if adb logcat -d | grep -q 'ANR in br.com' && [ ! -f saida/anr_jogo.txt ]; then foto voltas_travou; for q in jogo campo; do adb shell "su 0 debuggerd -b \$(pidof $P:$q)" > saida/anr_$q.txt 2>&1; done; toca 500 630 500 630 60; fi; adb logcat -d | grep -q 'fim das voltas' && break; done; foto voltas_fim; adb shell input keyevent 3; sleep 6; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1; sleep 12; foto voltas_minimizou ;;
     fim) sleep 170; foto fim_1; sleep 90; foto fim_2; sleep 70; foto fim_3; toca 500 885 500 885 60; sleep 20; foto fim_4 ;;
+    bairro|municipal|grande) sleep 95; for i in 1 2 3; do foto ${n}_$i; toca 160 720 160 560 3500; done; foto ${n}_4 ;;
+    falta) sleep 80; for i in 1 2 3 4 5 6; do foto falta_${i}_mira; toca 820 890 820 890 900; sleep 5; foto falta_${i}_bola; sleep 9; done ;;
     partida) sleep 85; foto partida_1; toca 820 890 820 890 1200; sleep 10; foto partida_2; toca 160 720 240 720 6000; foto partida_3; pad 108; sleep 4; foto partida_4_pausa; toca 741 440 741 440 60; sleep 4; foto partida_5; toca 716 801 716 801 60; sleep 3; toca 610 615 610 615 60; sleep 15; foto partida_6_volta ;;
   esac
   adb logcat -d > "saida/$n.txt"
   if grep -E "Fatal signal|FATAL EXCEPTION" "saida/$n.txt" | grep -q .; then echo "$n: DERRUBOU"; falhas=1
   elif grep -q "Cidade pronta" "saida/$n.txt" && adb shell pidof $P:jogo > /dev/null; then echo "$n: carregou e segue rodando"; else echo "$n: FALHOU"; falhas=1; adb shell "su 0 debuggerd -b \$(pidof $P:jogo)" > "saida/${n}_pilha.txt" 2>&1; fi
-  grep -E "CARREIRA|ROTEIRO|chromium" "saida/$n.txt" | cut -c1-260 | tail -14
+  grep -E "CARREIRA|CENARIO|Cenario|ROTEIRO|chromium" "saida/$n.txt" | cut -c1-260 | tail -14
   grep -oE "FPS: [0-9.]+" "saida/$n.txt" | tail -1
   echo "--- registro $n"; grep -E "Match::Match|GameplayFootball.*(ERROR|FATAL|Warning)|LIBGL|FATAL|SIG|backtrace|AndroidRuntime" "saida/$n.txt" | grep -v PlayerBase | cut -c1-230 | tail -60
   [ -f "saida/${n}_pilha.txt" ] && head -80 "saida/${n}_pilha.txt"
@@ -53,6 +55,10 @@ rodada roupas
 rodada preso
 rodada exercicio --es robo 1
 rodada cruzar
+rodada falta
+rodada bairro
+rodada municipal
+rodada grande
 rodada partida
 rodada fim --es robo 1
 rodada voltas --es robo 1
