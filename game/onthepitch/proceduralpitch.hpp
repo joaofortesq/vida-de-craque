@@ -12,6 +12,7 @@ Uint32 GetPitchSpecularColor(SDL_Surface *pitchSurf, float xCoord, float yCoord)
 Uint32 GetPitchNormalColor(SDL_Surface *pitchSurf, float xCoord, float yCoord);
 void DrawLines(SDL_PixelFormat *pixelFormat, Uint32 *diffuseBitmap, int resX, int resY, signed int offsetW, signed int offsetH);
 void GeneratePitch(int resX, int resY, int resSpecularX, int resSpecularY, int resNormalX, int resNormalY);
+float TerraNoCampo(float x, float y);  // quanto de terra aparece neste ponto, 0 a 1
 #else
 inline void GeneratePitch(int resX, int resY, int resSpecularX, int resSpecularY, int resNormalX, int resNormalY) {}
 #endif

@@ -23,6 +23,7 @@
 #include "framework/scheduler.hpp"
 #include "onthepitch/match.hpp"
 #include "onthepitch/cenario.hpp"
+#include "systems/graphics/rendering/interface_renderer3d.hpp"
  // for getconfig
 // Sorteio por thread: o fastrandom do motor usa uma semente unica, disputada pelas 4 threads do gramado
 static thread_local unsigned int sementeGramado = 12345;
@@ -70,7 +71,39 @@ static float Manchas(float x, float y) {
   return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v;
 }
 
+// ---------- Gramado novo (game/onthepitch/acabamento): a cor sai daqui, as folhas e as linhas saem em relva.frag ----------
+// Tudo vem de contas com a posicao: o mesmo campo tem sempre o mesmo gramado, e nada e sorteado em comum com a partida.
+struct TipoDeRelva { float r, g, b, matiz, claro, gasto, terra, faixa, passo; };  // cor; variacao de tom e de claridade; uso; terra a mostra; forca e largura das faixas
+static const TipoDeRelva RELVAS[4] = {
+  {  82, 102, 44, 0.30f, 0.22f, 1.00f, 1.00f, 0.00f, 11.0f },  // bairro: ralo e queimado de sol
+  {  62, 104, 40, 0.17f, 0.12f, 0.80f, 0.55f, 1.05f, 11.0f },  // municipal: parelho, com uso nas areas
+  {  50, 100, 37, 0.07f, 0.06f, 0.34f, 0.10f, 1.35f,  5.5f },  // grande: tapete com faixas estreitas
+  {  57, 104, 40, 0.13f, 0.10f, 0.62f, 0.32f, 0.80f, 11.0f } };  // CT: cuidado, com marca de treino repetido
+static bool relvaNova = false; static int qualRelva = 1;
+
+static float Fio(float x, float y) { return Manchas(x, y) * 0.55f + Manchas(x * 2.13f + y * 0.41f + 17, y * 2.13f - x * 0.41f + 5) * 0.29f + Manchas(x * 4.7f - y * 0.9f + 31, y * 4.7f + x * 0.9f + 11) * 0.16f - 0.5f; }  // oitavas giradas: sem a grade aparecer
+static float Uso(float x, float y) {  // onde se pisa mais, 0 a 1 e pouco
+  const float ax = std::fabs(x), ay = std::fabs(y); auto o = [](float dx, float dy) { const float q = 1.0f - dx * dx - dy * dy; return q > 0 ? q : 0.0f; };
+  float u = o((ax - 53.6f) / 3.4f, ay / 5.2f) * 1.0f + o((ax - 50.0f) / 5.0f, ay / 9.0f) * 0.35f + o((ax - 44.0f) / 1.8f, ay / 1.6f) * 0.45f + o(ax / 2.6f, ay / 2.6f) * 0.55f + o(ax / 11.0f, ay / 10.0f) * 0.20f + o(ax / 48.0f, ay / 20.0f) * 0.14f;
+  u += (y > 0 ? x > 0 : x < 0) && ay > 36.3f && ay < 37.9f && ax < 54 ? 0.42f * (1 - std::fabs(ay - 37.1f) / 0.8f) : 0.0f;  // corredor do bandeirinha
+  if (qualRelva == 3) u += o((ax - 27.0f) / 7.0f, (ay - 21.0f) / 5.0f) * 0.42f + o((ax - 12.0f) / 5.0f, (ay - 26.0f) / 4.0f) * 0.34f;   // quadrados de treino
+  return u;
+}
+float TerraNoCampo(float x, float y) {
+  if (!relvaNova) return terrao ? 0.6f : 0.0f;
+  const TipoDeRelva &t = RELVAS[qualRelva]; const float largo = Fio(x * 0.085f + 3, y * 0.085f), medio = Fio(x * 0.33f + 50, y * 0.33f + 9), u = Uso(x, y);
+  if (qualRelva == 0) return clamp((u * 0.85f + 0.26f + largo * 1.45f + medio * 0.75f - 0.30f) * 1.9f, 0.0f, 1.0f);
+  return clamp((u * t.gasto + largo * 0.35f + medio * 0.75f - 0.62f) * 2.2f, 0.0f, 1.0f) * t.terra;
+}
+static Uint32 CorDaRelva(SDL_Surface *surf, float x, float y) {
+  const TipoDeRelva &t = RELVAS[qualRelva]; const float largo = Fio(x * 0.055f + 9, y * 0.055f + 4), medio = Fio(x * 0.27f, y * 0.27f + 60), fino = Fio(x * 1.35f + 80, y * 1.35f), u = Uso(x, y) * t.gasto;
+  const float seco = clamp(largo * 1.5f * t.matiz * 3 + medio * t.matiz * 2 + u * 0.55f, 0.0f, 0.85f), claro = 1 + (largo * 0.8f + medio * 0.9f + fino * 0.8f) * t.claro * 1.6f + sorteio() * 0.012f;
+  float r = t.r + (114 - t.r) * seco, g = t.g + (108 - t.g) * seco, b = t.b + (52 - t.b) * seco; const float viva = clamp(-largo * 2.2f, 0.0f, 1.0f) * t.matiz; r *= 1 - viva * 0.5f; b *= 1 - viva * 0.2f;
+  return SDL_MapRGBA(surf->format, clamp(r * claro, 0, 255), clamp(g * claro, 0, 255), clamp(b * claro, 0, 255), TerraNoCampo(x, y) * 255);
+}
+
 Uint32 GetPitchDiffuseColor(SDL_Surface *pitchSurf, float xCoord, float yCoord) {
+  if (relvaNova) return CorDaRelva(pitchSurf, xCoord, yCoord);
 
   float texMultiplier = 0.3f;
   float texScale = 0.32f;
@@ -190,7 +223,8 @@ Uint32 GetPitchNormalColor(SDL_Surface *pitchSurf, float xCoord, float yCoord, f
 
   Vector3 normal = Vector3(0, 0, 1);
 
-  if (!terrao && fabs(xCoord) < pitchHalfW && fabs(yCoord) < pitchHalfH) {  // sem faixas de corte no campo de bairro
+  if (relvaNova) { const TipoDeRelva &t = RELVAS[qualRelva]; if (t.faixa > 0 && fabs(xCoord) < pitchHalfW + 2 && fabs(yCoord) < pitchHalfH + 2) { const int dureza = t.passo > 8 ? 6 : 5; const float torto = Fio(xCoord * 0.09f, yCoord * 0.5f) * 0.10f; normal += Vector3(GetSmoothGrassDirection((yCoord + torto) / t.passo, 1.0f, dureza) * 0.09f * t.faixa, GetSmoothGrassDirection((xCoord + torto) / t.passo, 1.0f, dureza) * 0.12f * t.faixa, 0); } noisefac = 0.02f; }
+  else if (!terrao && fabs(xCoord) < pitchHalfW && fabs(yCoord) < pitchHalfH) {  // sem faixas de corte no campo de bairro
 
     float xRepeat = 11.0f * repeatMultiplier;
     float yRepeat = 11.0f * repeatMultiplier;
@@ -390,7 +424,7 @@ void CreateChunk(int i, int resX, int resY, int resSpecularX, int resSpecularY, 
 
   pitchDiffuseTex->resourceMutex.lock();
   pitchDiffuseTex->GetResource()->DeleteTexture();
-  pitchDiffuseTex->GetResource()->CreateTexture(e_InternalPixelFormat_SRGBA8, e_PixelFormat_RGBA, resX, resY, true, true, true, true);
+  pitchDiffuseTex->GetResource()->CreateTexture(e_InternalPixelFormat_SRGBA8, e_PixelFormat_RGBA, resX, resY, true, !relvaNova, true, true);  // no gramado novo a borda nao da a volta: aparecia um fio no meio do campo
   pitchDiffuseTex->GetResource()->UpdateTexture(pitchDiffuseSurf, true, true);
   pitchDiffuseTex->resourceMutex.unlock();
   SDL_FreeSurface(pitchDiffuseSurf);
@@ -404,7 +438,7 @@ void CreateChunk(int i, int resX, int resY, int resSpecularX, int resSpecularY, 
 
   pitchNormalTex->resourceMutex.lock();
   pitchNormalTex->GetResource()->DeleteTexture();
-  pitchNormalTex->GetResource()->CreateTexture(e_InternalPixelFormat_RGBA8, e_PixelFormat_RGBA, resNormalX, resNormalY, true, true, true, true);
+  pitchNormalTex->GetResource()->CreateTexture(e_InternalPixelFormat_RGBA8, e_PixelFormat_RGBA, resNormalX, resNormalY, true, !relvaNova, true, true);
   pitchNormalTex->GetResource()->UpdateTexture(pitchNormalSurf, true, true);
   pitchNormalTex->resourceMutex.unlock();
   SDL_FreeSurface(pitchNormalSurf);
@@ -416,6 +450,7 @@ void CreateChunk(int i, int resX, int resY, int resSpecularX, int resSpecularY, 
 void GeneratePitch(int resX, int resY, int resSpecularX, int resSpecularY, int resNormalX, int resNormalY) {
 
   terrao = Cenario::Terra();
+  relvaNova = g_campo.relva; { const std::string c = Cenario::Escolha(); qualRelva = c == "bairro" ? 0 : c == "grande" ? 2 : c == "ct" ? 3 : 1; }
   vermelhoAzul = GetContext()->config->GetReal("graphics_pitchredtoblueratio", 0.5f) * 2.0f;
 
   SDL_Surface *seamless = IMG_Load("media/textures/pitch/seamlessgrass08.png");
