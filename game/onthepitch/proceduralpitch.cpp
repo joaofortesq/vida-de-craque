@@ -22,11 +22,13 @@
 #include "hid/gamepad.hpp"
 #include "framework/scheduler.hpp"
 #include "onthepitch/match.hpp"
+#include "onthepitch/cenario.hpp"
  // for getconfig
 // Sorteio por thread: o fastrandom do motor usa uma semente unica, disputada pelas 4 threads do gramado
 static thread_local unsigned int sementeGramado = 12345;
 static inline float sorteio() { sementeGramado = 214013u * sementeGramado + 2531011u; return (sementeGramado >> 8) * (2.0f / 16777215.0f) - 1.0f; }
 static float vermelhoAzul = 1.0f; // lido uma vez da configuracao, nao a cada pixel
+static bool terrao = false;       // campo de bairro: grama rala, com terra onde se joga mais
 float *perlinTex;
 int perlinTexW;
 int perlinTexH;
@@ -59,6 +61,13 @@ template <typename T> T BilinearSample(T* tex, float x, float y, int w, int h) {
              (x1y2 * (1.0f - xBias) + x2y2 * xBias) * yBias;
 
   return result;
+}
+
+// manchas lisas, sem direcao marcada, para a terra do campo de bairro
+static float Manchas(float x, float y) {
+  auto h = [](int a, int b) { unsigned int k = (unsigned int)a * 374761393u + (unsigned int)b * 668265263u; k = (k ^ (k >> 13)) * 1274126177u; return ((k ^ (k >> 16)) & 0xffff) / 65535.0f; };
+  const int i = (int)std::floor(x), j = (int)std::floor(y); float u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+  return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v;
 }
 
 Uint32 GetPitchDiffuseColor(SDL_Surface *pitchSurf, float xCoord, float yCoord) {
@@ -121,10 +130,18 @@ Uint32 GetPitchDiffuseColor(SDL_Surface *pitchSurf, float xCoord, float yCoord) 
   g *= darkness;
   b *= darkness;
 
+  if (terrao) {
+    const float ax = fabs(xCoord), ay = fabs(yCoord); auto perto = [](float dx, float dy, float raio) { return clamp(1.0f - (dx * dx + dy * dy) / (raio * raio), 0.0f, 1.0f); };
+    float gasto = 0.50f + perto((ax - 49.0f) * 0.75f, ay * 0.70f, 13.0f) * 0.75f + perto(ax, ay, 12.0f) * 0.5f + perto(ax * 0.18f, ay * 0.55f, 9.0f) * 0.30f - clamp((ay - 24.0f) / 14.0f, 0.0f, 1.0f) * 0.28f;
+    const float ruido = Manchas(xCoord * 0.11f, yCoord * 0.13f) * 0.5f + Manchas(xCoord * 0.31f + 40, yCoord * 0.34f) * 0.3f + Manchas(xCoord * 1.1f, yCoord * 1.2f + 70) * 0.2f - 0.5f, fino = Manchas(xCoord * 3.1f, yCoord * 3.3f) - 0.5f;
+    float terra = clamp((gasto + ruido * 1.5f + fino * 0.16f + sorteio() * 0.10f - 0.50f) * 2.8f, 0.0f, 1.0f), grao = 1.0f + ruido * 0.22f + fino * 0.10f + sorteio() * 0.045f;
+    r = r * 1.12f * (1 - terra) + 176.0f * grao * terra; g = g * 0.92f * (1 - terra) + 120.0f * grao * terra; b = b * 0.80f * (1 - terra) + 74.0f * grao * terra;
+  }
+
   float overlayX = ((xCoord / pitchFullHalfW) * 0.5 + 0.5) * overlayTexW;
   float overlayY = ((yCoord / pitchFullHalfH) * 0.5 + 0.5) * overlayTexH;
   Vector3 overlay = BilinearSample(overlayTex, overlayX, overlayY, overlayTexW, overlayTexH);
-  float overlay_alpha = BilinearSample(overlay_alphaTex, overlayX, overlayY, overlayTexW, overlayTexH);
+  float overlay_alpha = (terrao ? 0.35f : 1.0f) * BilinearSample(overlay_alphaTex, overlayX, overlayY, overlayTexW, overlayTexH);
   r = clamp(r * (1.0 - overlay_alpha) + overlay.coords[0] * overlay_alpha, 0, 255);
   g = clamp(g * (1.0 - overlay_alpha) + overlay.coords[1] * overlay_alpha, 0, 255);
   b = clamp(b * (1.0 - overlay_alpha) + overlay.coords[2] * overlay_alpha, 0, 255);
@@ -136,7 +153,7 @@ Uint32 GetPitchDiffuseColor(SDL_Surface *pitchSurf, float xCoord, float yCoord) 
 inline Uint32 GetPitchSpecularColor(SDL_Surface *pitchSurf, float xCoord, float yCoord) {
 
   float base = 2.0f;
-  float noisefac = 18.0f;
+  float noisefac = terrao ? 5.0f : 18.0f;
 
   float perlX = ((xCoord / pitchFullHalfW) * 0.5 + 0.5) * perlinTexW;
   float perlY = ((yCoord / pitchFullHalfH) * 0.5 + 0.5) * perlinTexH;
@@ -173,7 +190,7 @@ Uint32 GetPitchNormalColor(SDL_Surface *pitchSurf, float xCoord, float yCoord, f
 
   Vector3 normal = Vector3(0, 0, 1);
 
-  if (fabs(xCoord) < pitchHalfW && fabs(yCoord) < pitchHalfH) {
+  if (!terrao && fabs(xCoord) < pitchHalfW && fabs(yCoord) < pitchHalfH) {  // sem faixas de corte no campo de bairro
 
     float xRepeat = 11.0f * repeatMultiplier;
     float yRepeat = 11.0f * repeatMultiplier;
@@ -398,6 +415,7 @@ void CreateChunk(int i, int resX, int resY, int resSpecularX, int resSpecularY, 
 
 void GeneratePitch(int resX, int resY, int resSpecularX, int resSpecularY, int resNormalX, int resNormalY) {
 
+  terrao = Cenario::Terra();
   vermelhoAzul = GetContext()->config->GetReal("graphics_pitchredtoblueratio", 0.5f) * 2.0f;
 
   SDL_Surface *seamless = IMG_Load("media/textures/pitch/seamlessgrass08.png");
