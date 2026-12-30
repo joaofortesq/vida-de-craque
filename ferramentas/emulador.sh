@@ -47,7 +47,9 @@ rodada() { # nome, args
   adb logcat -d > "saida/$n.txt"
   if grep -E "Fatal signal|FATAL EXCEPTION" "saida/$n.txt" | grep -q .; then echo "$n: DERRUBOU"; falhas=1
   elif grep -q "Cidade pronta" "saida/$n.txt" && adb shell pidof $P:jogo > /dev/null; then echo "$n: carregou e segue rodando"; else echo "$n: FALHOU"; falhas=1; adb shell "su 0 debuggerd -b \$(pidof $P:jogo)" > "saida/${n}_pilha.txt" 2>&1; fi
-  grep -E "CARREIRA|CENARIO|Cenario|ROTEIRO|chromium" "saida/$n.txt" | cut -c1-260 | tail -14
+  grep -E "ROTEIRO" "saida/$n.txt" | cut -c1-420 | tail -20
+  grep -E "CARREIRA|CENARIO|Cenario|CONSOLE" "saida/$n.txt" | grep -v ROTEIRO | cut -c1-260 | tail -14
+  echo "--- vida do processo $n"; grep -E "ActivityManager|ActivityTaskManager|lowmemorykiller|PackageManager|WebViewUpdate|WebViewFactory" "saida/$n.txt" | grep -E "$P|lowmemory|com.google.android.webview|ANR|died" | grep -vE "Start proc .*(gms|vending)" | cut -c1-260 | tail -25
   grep -oE "FPS: [0-9.]+" "saida/$n.txt" | tail -1
   echo "--- registro $n"; grep -E "Match::Match|GameplayFootball.*(ERROR|FATAL|Warning)|LIBGL|FATAL|SIG|backtrace|AndroidRuntime" "saida/$n.txt" | grep -v PlayerBase | cut -c1-230 | tail -60
   [ -f "saida/${n}_pilha.txt" ] && head -80 "saida/${n}_pilha.txt"
