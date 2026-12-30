@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include <boost/thread/mutex.hpp>
+
 #include "base/math/vector3.hpp"
 
 class Match;
@@ -67,6 +69,9 @@ class Carreira {
     bool ProximaMarca(Vector3 &p) const { if (alvo >= alvos.size()) return false; p = alvos[alvo].Get2D(); return true; }
     bool ZonaDeCruzar() const { return zonaCruzar; }     // na ponta, perto da area: o botao de enfiar vira cruzamento
     Player *AlvoCruzamento(const Vector3 &direcao, float forca) const;
+    struct Plano { int vez = 0; std::vector<Vector3> alvos; size_t alvo = 0; Vector3 inicio, marcado; bool temMarcado = false, valendo = false; float lado = 1; int nv = 1; };
+    Plano OPlano() { boost::mutex::scoped_lock l(travaPlano); return plano; }   // o exercicio como esta agora, para o material no gramado (TreinoCampo). So leitura
+    bool Material() const { return Txt("material", "novo") != "classico"; }
     std::string Estado();                                // para a tela: titulo|feitas|total|nota|segundos|fim
     std::string Resultado();                             // JSON que volta para a carreira
 
@@ -100,6 +105,7 @@ class Carreira {
     std::map<const void*, std::pair<int, Vector3> > papeis;
     std::vector<Vector3> alvos; size_t alvo;
     Player *marcado; float ladoGol;
+    Plano plano; boost::mutex travaPlano; void Anota(bool nova);
 };
 
 #endif

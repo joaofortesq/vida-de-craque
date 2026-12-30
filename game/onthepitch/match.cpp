@@ -307,6 +307,9 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
 
   Log(e_Notice, "Match", "Match", "Human gamer controller init");
   CriaMarcas();
+#ifndef GPFB_HEADLESS
+  treinoCampo.Comeca(context->scene3D, GetDynamicNode());
+#endif
 
 #ifndef GPFB_HEADLESS
   UpdateControllerSetup();
@@ -1780,6 +1783,9 @@ void Match::Put() {
     teams[1]->Put();
     officials->Put();
     PoeMarcas();
+#ifndef GPFB_HEADLESS
+    treinoCampo.Quadro(ball->GetBallGeom()->GetDerivedPosition(), Carreira::Get().Atleta() ? Carreira::Get().Atleta()->GetGeomPosition() : Vector3(0, 0, -50), fetchedbuf_actualTime_ms);
+#endif
 
   } else { // pause
 #ifndef GPFB_HEADLESS

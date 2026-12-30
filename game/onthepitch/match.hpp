@@ -6,6 +6,7 @@
 #define _HPP_MATCH
 
 #include "acabamento.hpp"
+#include "treinocampo.hpp"
 #include "cenario.hpp"
 #include "framework/scheduler.hpp"
 #include "base/gamecontext.hpp"
@@ -423,6 +424,7 @@ class Match {
     boost::shared_ptr<class Torcida> torcida;
     Cenario cenario;
     Acabamento acabamento;
+    TreinoCampo treinoCampo;
 #else
     unsigned int lastBodyBallCollisionTime_ms;
     Referee *referee;

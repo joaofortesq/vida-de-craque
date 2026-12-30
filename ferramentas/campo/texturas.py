@@ -41,4 +41,6 @@ def bola(F=256):
         alt=np.clip(s/.020,0,1)**.5; esc=(F-2*borda)*ss/2.*4/math.pi; gx=np.gradient(alt,axis=1)*esc*.020*.55; gy=-np.gradient(alt,axis=0)*esc*.020*.55; N=np.dstack([-gx,-gy,np.ones_like(gx)]); N/=np.linalg.norm(N,axis=-1)[...,None]
         r=lambda a:a.reshape(F,ss,F,ss,3).mean((1,3)); y,x=(k//3)*F,(k%3)*F; C[y:y+F,x:x+F]=r(cor); H[y:y+F,x:x+F]=r(N*.5+.5)
     Image.fromarray((np.clip(C,0,1)**2.0*255+.5).astype(np.uint8)).save(SAI+'bola.png',optimize=True); Image.fromarray((H*255+.5).astype(np.uint8)).save(SAI+'bola_n.png',optimize=True)
-grama(); bola()
+def treino(): # paleta do material de treino (game/onthepitch/treinocampo.cpp): laranja, branco, ouro, azul, cinza, vermelho, limao, preto
+    p=[(228,66,6),(238,238,232),(250,170,8),(28,92,214),(150,154,160),(214,40,34),(176,222,34),(34,36,40)]; Image.fromarray(np.repeat(np.repeat(np.array(p,np.uint8)[None],16,0),16,1)).save(SAI+'treino.png',optimize=True)
+grama(); bola(); treino()
