@@ -1952,8 +1952,8 @@ void Match::AplicaReplay(unsigned long quando) {
   const float dt = std::max(1.0f, (float)f[b].frameTime_ms - (float)f[a].frameTime_ms), k = clamp(((float)quando - (float)f[a].frameTime_ms) / dt, 0.0f, 1.0f);
   for (ReplaySpatial *r : replay) { if (r->frames.size() != f.size()) continue; const ReplaySpatialFrame &x = r->frames[a], &y = r->frames[b]; r->spatial->SetPosition(x.position * (1 - k) + y.position * k, false); r->spatial->SetRotation(x.orientation.GetSlerped(k, y.orientation).GetNormalized(), false); }
   GetDynamicNode()->RecursiveUpdateSpatialData(e_SpatialDataType_Both);
-  std::vector<Player*> l; GetActiveTeamPlayers(0, l); GetActiveTeamPlayers(1, l); for (Player *p : l) p->UpdateFullbodyNodes();
-  std::vector<PlayerBase*> o; GetOfficialPlayers(o); for (PlayerBase *p : o) p->UpdateFullbodyNodes();
+  std::vector<Player*> l; GetActiveTeamPlayers(0, l); GetActiveTeamPlayers(1, l); for (Player *p : l) { p->GetHumanoidNode()->RecursiveUpdateSpatialData(e_SpatialDataType_Both); p->UpdateFullbodyNodes(); }   // o esqueleto nao mora no no do campo: precisa ser refeito a parte
+  std::vector<PlayerBase*> o; GetOfficialPlayers(o); for (PlayerBase *p : o) { p->GetHumanoidNode()->RecursiveUpdateSpatialData(e_SpatialDataType_Both); p->UpdateFullbodyNodes(); }
 }
 
 void Match::ApplyReplayFrame(unsigned long replayTime_ms) {

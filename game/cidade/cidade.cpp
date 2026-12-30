@@ -803,11 +803,11 @@ bool Cidade::CameraDaAtividade(float dt) {
   if (!malabar.ligado && !fliper.Ligado()) return false;
   if (!pertoOk) {
     pertoOk = true; camPos = camera->GetPosition(); const Vector3 frente = camera->GetRotation() * Vector3(0, 0, -1); camAlvo = camPos + frente * 3.5f; camSolta = (camPos - eu.pos).GetLength() < 9;
-    if (fliper.Ligado()) { perto = Fliperama::Centro() + Vector3(0.80f, 0.0f, 0.06f); pertoAlvo = Fliperama::Centro() + Vector3(0, 0, -0.01f); }
+    if (fliper.Ligado()) { perto = Fliperama::Centro() + Vector3(0.84f, 0.0f, 0.03f); pertoAlvo = Fliperama::Centro() + Vector3(0, 0, -0.01f); }
     else { // de frente e um pouco de lado, no primeiro angulo sem parede no caminho
       pertoAlvo = eu.pos + Vector3(0, 0, 0.80f);
       const float A[] = { -0.55f, 0.55f, -0.95f, 0.95f, 0.15f, -1.5f, 1.5f, 3.0f };
-      for (float a : A) { const float q = eu.rumo + a, D = sala >= 0 ? 2.4f : 3.0f; perto = eu.pos + Vector3(std::cos(q) * D, std::sin(q) * D, 1.10f); pertoAlvo = eu.pos + Vector3(-std::sin(q), std::cos(q), 0) * 0.42f + Vector3(0, 0, 0.80f); if (Livre(perto.coords[0], perto.coords[1], 0.25f) && LivraCamera(eu.pos + Vector3(0, 0, 1.1f), perto, 0.2f) > 0.98f) break; }
+      for (float a : A) { const float q = eu.rumo + a, D = sala >= 0 ? 2.4f : 3.0f; perto = eu.pos + Vector3(std::cos(q) * D, std::sin(q) * D, 1.10f); pertoAlvo = eu.pos + Vector3(-std::sin(q), std::cos(q), 0) * 0.55f + Vector3(0, 0, 0.74f); if (Livre(perto.coords[0], perto.coords[1], 0.25f) && LivraCamera(eu.pos + Vector3(0, 0, 1.1f), perto, 0.2f) > 0.98f) break; }
     }
   }
   Olha(perto, pertoAlvo, dt, 4.2f);
