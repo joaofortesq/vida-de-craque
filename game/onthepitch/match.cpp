@@ -1748,7 +1748,7 @@ void Match::Put() {
 
   cameraNode->SetRotation(fetchedbuf_cameraNodeOrientation, false);
   camera->SetFOV(fetchedbuf_cameraFOV);
-  camera->SetCapping(fetchedbuf_cameraNearCap, fetchedbuf_cameraFarCap);
+  camera->SetCapping(fetchedbuf_cameraNearCap, g_campo.cenario ? std::max(fetchedbuf_cameraFarCap, 580.0f) : fetchedbuf_cameraFarCap);
 #endif
 
   if (!GetPause()) {
