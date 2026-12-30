@@ -87,6 +87,7 @@ public class CreditsActivity extends Activity {
         addCreditSection(creditsContainer, "CIDADE", "");
         addCreditSection(creditsContainer, "Ruas", "KayKit City Builder Bits, de Kay Lousberg (CC0)");
         addCreditSection(creditsContainer, "Atleta", "Microsoft Rocketbox (MIT), com movimentos do Rocketbox e do CMU Mocap");
+        addCreditSection(creditsContainer, "Materiais da cidade", "Fotos CC0 do Poly Haven: Rob Tuytel, Dimitrios Savva, Rico Cilliers, Amal Kumar, Charlotte Baglioni e outros");
         addCreditSection(creditsContainer, "", "");
         addCreditSection(creditsContainer, "SONS", "");
         addCreditSection(creditsContainer, "Ambientes e torcida", "Gravações CC0 da Kenney, do OpenGameArt e do Freesound (FSD50K), reunidas por Chris Wu");
