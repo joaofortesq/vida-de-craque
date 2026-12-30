@@ -64,6 +64,12 @@ namespace blunted {
     bool cenario = false;             // ha um cenario novo montado
     float sobra = 0.80f;              // a noite, quanto da luz dos refletores nao chega na arquibancada
     float torcida[9] = { 0, 0, 0, 999, 0, 0, 999, 0, 0 };  // tempo e agito; segundos desde o gol e lado; segundos desde o quase e lado
+    // Gramado, bola e rede novos (game/onthepitch/acabamento): so com cenario novo e se os tres programas abrirem
+    bool relvas = false;              // os programas abriram e a escolha dos ajustes nao e a antiga
+    bool relva = false;               // em uso nesta partida
+    float relvaPar[6] = { 1, 1, 1, 0.43f, 0.19f, 0.07f };  // linhas, folhas, faixas; cor da terra
+    boost::mutex travaChao;
+    std::vector<float> marcas, pedacos;  // triangulos prontos, 10 numeros por ponto: posicao, canto, tipo, forca, cor. Copiados junto com as posicoes dos corpos
     bool Unica() const { return unica && Nova(); }
     bool Nova() const { return nova && !g_cidade.ligada; }
   };
@@ -302,6 +308,8 @@ namespace blunted {
       virtual void DeleteTexture(int textureID) = 0;
       virtual void CopyFrameBufferToTexture(int textureID, int width, int height) = 0;
       virtual void BindTexture(int textureID) = 0;
+      virtual void DesenhaChao(const std::vector<float> &pontos, bool soltos, const Matrix4 &projecao, const Matrix4 &vista) {}
+      virtual void MisturaRede(bool liga) {}
       virtual void SetTextureUnit(int textureUnit) = 0;
       virtual void SetClientTextureUnit(int textureUnit) = 0;
 

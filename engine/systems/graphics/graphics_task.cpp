@@ -337,7 +337,7 @@ namespace blunted {
       }
       if (g_campo.Nova()) { // o anel e a seta que marcam o atleta sao desenho, nao fazem sombra
         std::deque < boost::intrusive_ptr<Geometry> > corpos;
-        for (auto &g : visibleGeometry) if (g->GetName() != "anel_eu" && g->GetName() != "seta_eu" && g->GetName().compare(0, 8, "torcida_") != 0) corpos.push_back(g);
+        for (auto &g : visibleGeometry) if (g->GetName() != "anel_eu" && g->GetName() != "seta_eu" && g->GetName().compare(0, 8, "torcida_") != 0 && !(g_campo.relva && (g->GetName() == "rede_nova" || g->GetName() == "bola_nova"))) corpos.push_back(g);
         visibleGeometry.swap(corpos);
       }
       if (!g_cidade.ligada) { // atletas: a sombra vem de uma malha simples propria, e o corpo desligado nao entra

@@ -22,6 +22,7 @@ namespace blunted {
     float cameraFOV;
     float cameraNearCap;
     float cameraFarCap;
+    std::vector<float> marcas, pedacos;  // ver EstadoCampo
   };
 
 

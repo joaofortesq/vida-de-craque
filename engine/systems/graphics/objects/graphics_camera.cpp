@@ -180,6 +180,7 @@ namespace blunted {
     buffer->cameraFOV = caller->fov;
     buffer->cameraNearCap = caller->nearCap;
     buffer->cameraFarCap = caller->farCap;
+    if (g_campo.relva) { boost::mutex::scoped_lock l(g_campo.travaChao); buffer->marcas = g_campo.marcas; buffer->pedacos = g_campo.pedacos; } else { buffer->marcas.clear(); buffer->pedacos.clear(); }
   }
 
   void GraphicsCamera_CameraInterpreter::OnPoke() {

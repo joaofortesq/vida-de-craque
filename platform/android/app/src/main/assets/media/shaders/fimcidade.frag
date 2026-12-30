@@ -70,7 +70,8 @@ void main(void) {
   vec2 uv = (gl_FragCoord.xy - canto) / tela;
   float prof = texture(map_depth, uv * usado).x;
   if (prof > 0.99999) {
-    stdout0 = vec4(Acaba(Ceu(normalize(ceuFrente + ceuLado * (uv.x * 2.0 - 1.0) + ceuCima * (uv.y * 2.0 - 1.0)))), 1.0);
+    vec3 fio = texture(map_albedo, uv * usado).rgb;  // so a rede do gol pinta por cima do ceu
+    stdout0 = vec4(Acaba(mix(Ceu(normalize(ceuFrente + ceuLado * (uv.x * 2.0 - 1.0) + ceuCima * (uv.y * 2.0 - 1.0))), vec3(mix(0.72, 0.30, hora.x)), min(fio.g * 1.1, 1.0))), 1.0);
     return;
   }
   vec4 q = inverseProjectionViewMatrix * vec4(vec3(uv, prof) * 2.0 - 1.0, 1.0);

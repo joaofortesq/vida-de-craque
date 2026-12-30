@@ -119,6 +119,10 @@ namespace blunted {
       virtual void LoadShader(const std::string &name, const std::string &filename);
       void PreparaCampo();
       void PreparaCenario();
+      void PreparaRelva();
+      virtual void DesenhaChao(const std::vector<float> &pontos, bool soltos, const Matrix4 &projecao, const Matrix4 &vista);
+      virtual void MisturaRede(bool liga);
+      unsigned int chaoVao = 0, chaoVbo = 0;
       virtual void UseShader(const std::string &name);
       virtual void SetUniformInt(const std::string &shaderName, const std::string &varName, int value);
       virtual void SetUniformInt3(const std::string &shaderName, const std::string &varName, int value1, int value2, int value3);

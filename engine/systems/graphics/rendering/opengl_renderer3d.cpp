@@ -669,6 +669,7 @@ struct GLfunctions {
     LoadShader("lighting", "media/shaders/lighting");
     PreparaCampo();
     PreparaCenario();
+    PreparaRelva();
     LoadShader("ambient", "media/shaders/ambient");
     LoadShader("zphase", "media/shaders/zphase");
     LoadShader("postprocess", "media/shaders/postprocess");
@@ -2304,6 +2305,63 @@ struct GLfunctions {
     }
     SetTextureUnit(0); UseShader("");
     g_campo.cenarios = true;
+  }
+
+  // Gramado, bola e rede novos. Um programa que nao abra devolve os tres ao desenho anterior
+  void OpenGLRenderer3D::PreparaRelva() {
+    g_campo.relvas = false; chaoVao = chaoVbo = 0;
+    const char *q = std::getenv("VDC_GRAMADO"); if (!g_campo.cenarios || (q && std::string(q) == "classico")) return;
+    static const char *nome[3] = { "relva", "rede", "chao" }, *at[7] = { "position", "normal", "texcoord", "tangent", "bitangent", "boneIndices", "boneWeights" };
+    for (int k = 0; k < 3; k++) {
+      GLint certo = GL_FALSE;
+      Shader shader; shader.name = std::string("media/shaders/") + nome[k];
+      shader.vertexShaderID = mapping.glCreateShader(GL_VERTEX_SHADER);
+      LoadGLShader(shader.vertexShaderID, shader.name + ".vert", "VDC_CAMPO");
+      shader.fragmentShaderID = mapping.glCreateShader(GL_FRAGMENT_SHADER);
+      LoadGLShader(shader.fragmentShaderID, shader.name + ".frag", "VDC_CAMPO");
+      shader.programID = mapping.glCreateProgram();
+      mapping.glAttachShader(shader.programID, shader.vertexShaderID);
+      mapping.glAttachShader(shader.programID, shader.fragmentShaderID);
+      if (k < 2) for (int i = 0; i < 7; i++) mapping.glBindAttribLocation(shader.programID, i, at[i]);
+      else { mapping.glBindAttribLocation(shader.programID, 0, "position"); mapping.glBindAttribLocation(shader.programID, 1, "forma"); mapping.glBindAttribLocation(shader.programID, 2, "tom"); }
+      mapping.glLinkProgram(shader.programID);
+      mapping.glGetProgramiv(shader.programID, GL_LINK_STATUS, &certo);
+      if (certo != GL_TRUE || std::getenv("VDC_RELVA_FALHA")) { // VDC_RELVA_FALHA: so para testar a volta
+        Log(e_Warning, "OpenGLRenderer3D", "PreparaRelva", std::string("o programa ") + nome[k] + " nao abriu neste aparelho; seguem o gramado, a bola e a rede de antes");
+        while (mapping.glGetError() != GL_NO_ERROR) {}
+        return;
+      }
+      shaders.insert(std::pair<std::string, Shader>(nome[k], shader));
+      mapping.glUseProgram(shader.programID);
+      if (k < 2) { SetUniformInt(nome[k], "map_albedo", 0); SetUniformInt(nome[k], "map_normal", 1); SetUniformInt(nome[k], "map_illumination", 3); }
+    }
+    SetTextureUnit(0); UseShader("");
+    mapping.glGenVertexArrays(1, &chaoVao); mapping.glBindVertexArray(chaoVao);
+    mapping.glGenBuffers(1, &chaoVbo); mapping.glBindBuffer(GL_ARRAY_BUFFER, chaoVbo);
+    const int passo = 10 * sizeof(float);
+    mapping.glEnableVertexAttribArray(0); mapping.glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, passo, 0);
+    mapping.glEnableVertexAttribArray(1); mapping.glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, passo, (void*)(3 * sizeof(float)));
+    mapping.glEnableVertexAttribArray(2); mapping.glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, passo, (void*)(7 * sizeof(float)));
+    mapping.glBindVertexArray(0); mapping.glBindBuffer(GL_ARRAY_BUFFER, 0);
+    g_campo.relvas = true;
+  }
+
+  // Marcas multiplicam a cor que ja esta na imagem (o resto e multiplicado por 1), por isso nao ha passada nova de tela
+  void OpenGLRenderer3D::DesenhaChao(const std::vector<float> &pontos, bool soltos, const Matrix4 &projecao, const Matrix4 &vista) {
+    if (!chaoVao || pontos.size() < 30) return;
+    UseShader("chao"); SetMatrix("projectionMatrix", projecao); SetMatrix("viewMatrix", vista); SetUniformFloat("chao", "solto", soltos ? 1.0f : 0.0f);
+    SetCullingMode(e_CullingMode_Off);
+    mapping.glBindVertexArray(chaoVao); mapping.glBindBuffer(GL_ARRAY_BUFFER, chaoVbo);
+    mapping.glBufferData(GL_ARRAY_BUFFER, pontos.size() * sizeof(float), &pontos[0], GL_STREAM_DRAW);
+    if (!soltos) { mapping.glEnable(GL_BLEND); mapping.glBlendFunc(GL_DST_COLOR, GL_ZERO); mapping.glDepthMask(GL_FALSE); mapping.glEnable(GL_POLYGON_OFFSET_FILL); mapping.glPolygonOffset(-2, -4); }
+    mapping.glDrawArrays(GL_TRIANGLES, 0, (int)(pontos.size() / 10));
+    if (!soltos) { mapping.glDisable(GL_BLEND); mapping.glDepthMask(GL_TRUE); mapping.glDisable(GL_POLYGON_OFFSET_FILL); mapping.glPolygonOffset(0, 0); }
+    mapping.glBindBuffer(GL_ARRAY_BUFFER, 0); mapping.glBindVertexArray(0);
+  }
+
+  void OpenGLRenderer3D::MisturaRede(bool liga) {
+    if (liga) { mapping.glEnable(GL_BLEND); mapping.glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); mapping.glDepthMask(GL_FALSE); }
+    else { mapping.glDisable(GL_BLEND); mapping.glDepthMask(GL_TRUE); }
   }
 
   void OpenGLRenderer3D::LoadShader(const std::string &name, const std::string &filename) {

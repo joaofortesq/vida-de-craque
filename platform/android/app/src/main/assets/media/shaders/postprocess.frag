@@ -105,7 +105,7 @@ void main(void) {
   float fogFactor = clamp(fragDepth * 0.01 * (1.0 - fogScale) - 0.16 * fogScale, 0.0, 0.25);
 
   fragColor = fragColor * (1.0 - fogFactor) + fogColor * fogFactor;
-  if (depth > 0.999) fragColor = fogColor; // fill 'background'/sky
+  if (depth > 0.999) fragColor = mix(fogColor, vec3(mix(0.62, 0.30, max(hora.x, 0.0))), clamp(base.g * 2.0, 0.0, 0.8)); // fill 'background'/sky
 
   float brightness = 1.0;
   float contrastBias = 0.3;//0.1; // 0 == normal .. 1 == 'fake hdri'
