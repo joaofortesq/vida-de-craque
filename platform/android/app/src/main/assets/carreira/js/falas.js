@@ -8,7 +8,7 @@ const r = (t, r, ef = {}, x = {}) => ({ t, r, ef, ...x });
 F.agora = () => {
   const s = S(), T = VC.temporada, t = s.temporada, w = (s.dia - 1) % 7, n = s.stats.notas, u = n[n.length - 1], rec = u && s.dia - u.dia <= 2 ? u : null, pl = rec ? rec.placar.split(' x ').map(Number) : [0, 0]; let jogo = null;
   if (t && t.fase !== 'fim' && T) for (let d = s.dia; d < s.dia + 4 && !jogo; d++) { const j = T.jogo(d); if (j) jogo = { d: d - s.dia, casa: j.casa, adv: T.CLUBES[j.adv][0], mata: j.mata }; }
-  const ord = t && t.fase !== 'fim' && t.rodada > 1 && T ? T.ordem().indexOf(1) + 1 : 0, f = s.flags;
+  const ord = t && t.fase !== 'fim' && t.rodada > 1 && T ? T.ordem().indexOf(T.eu()) + 1 : 0, f = s.flags;
   return { s, w, m: s.min, manha: s.min < 720, tarde: s.min >= 720 && s.min < 1080, noite: s.min >= 1080, seg: w === 0, sex: w === 4, fds: w > 4, semana: s.fase === 'semana', falta: s.peneira - s.dia, base: s.fase === 'base', pro: !!(t && t.pro), escola: w < 5 && (!T || T.escola()),
     u: rec, venceu: rec && pl[0] > pl[1], perdeu: rec && pl[0] < pl[1], empate: rec && pl[0] === pl[1], gol: rec && rec.gols > 0, bem: rec && rec.nota >= 7.3, mal: rec && rec.nota < 5.8, jogo, hojeTem: jogo && !jogo.d, amanha: jogo && jogo.d === 1, ord,
     treinou: s.hoje.treinou, aula: s.hoje.escola, faltou: (s.faltasTreino || 0) > 0, gazeta: s.escola.falta > 1, cansado: s.fadiga > 60, zerado: s.energia < 30, fome: s.fome < 35, sono: s.sono && s.sono < 6, lesao: s.lesao, triste: s.moral < 40, feliz: s.moral > 80, duro: s.din < 15, rico: s.din > 1500, fama: s.rep > 45, rel: k => s.rel[k] || 0, f,

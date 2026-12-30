@@ -187,7 +187,7 @@ campeonatos: [
 ],
 clubes: [
   // Interior e formação. "base": força nos campeonatos de hoje; "forca": na escala dos profissionais
-  c('br_pinhal_alto', 'Pinhal Alto', 'Pinhal Alto', 'PIN', 'Pinhal Alto EC', 'br_nova_araca', 'br_interior', 55, 'pequeno', 'br_municipal_nova_araca', 'amarelo#ffc928,azul#1746b5', 'a cidade inteira, da padaria à linha 12', 'simples, com garotos da casa', { antigo: { num: 1, arquivo: 'pin', apelido: 'pinhal' }, placar: 'PINHAL', base: 45,
+  c('br_pinhal_alto', 'Pinhal Alto', 'Pinhal Alto', 'PIN', 'Pinhal Alto EC', 'br_nova_araca', 'br_interior', 55, 'pequeno', 'br_municipal_nova_araca', 'amarelo#ffc928,azul#1746b5', 'a cidade inteira, da padaria à linha 12', 'simples, com garotos da casa', { antigo: { num: 1, arquivo: 'pin', apelido: 'pinhal' }, fala: 'Pinhal', placar: 'PINHAL', base: 45,
     contrata: true, cartaDeVisita: 'Clube pequeno da sua cidade. Você joga logo, perto de casa.',
     uniformes: kit('#ffc928 #1746b5 #1746b5 #ffc928 faixa #1746b5 #f4f1e6', '#f4f1e6 #ffc928 #1746b5 #f4f1e6 liso #1746b5 #15161c'),
     elenco: 'GOL Wanderson, ZAG Renan, ZAG Tiãozinho, ZAG Zé Luís, ZAG Marquinhos, MEI Nando, PON Dudu Serra, MEI Caíque, MEI Pingo, PON Jeferson, CA Tetê, ZAG Dênis, ZAG Claudinho, CA Mauricinho, CA Birigui, MEI Leozão, PON Juca, PON Cadu, GOL Vaguinho, ZAG Juninho Reis, VOL Rômulo, CA Gaspar' }),
@@ -232,7 +232,7 @@ clubes: [
   c('br_guajara', 'Regatas Guajará', 'Guajará', 'GJA', 'Clube de Regatas Guajará', 'br_santa_maria_da_baia', 'br_a', 67, 'médio, massa de grande', 'br_est_baia', 'azul-marinho#16264f,prata#c3c8cf', 'uma das mais presentes do país', 'calor, ritmo lento e bola longa'),
   // Série B
   c('br_imigrante', 'Sociedade Imigrante', 'Imigrante', 'IMI', 'Sociedade Imigrante de Futebol', 'br_vila_da_luz', 'br_b', 67, 'médio para grande', 'br_est_imigrante', 'verde-escuro#15472f,palha#e6d6a2', 'antiga, de famílias de colonos', 'jogo pelos lados'),
-  c('br_litoral', 'Litoral Atlético', 'Litoral', 'LIT', 'Litoral Atlético Clube', 'br_porto_marlim', 'br_b', 66, 'grande em reconstrução', 'br_arena_litoral', 'azul#1746b5,branco#f4f1e6', 'saudosa dos grandes times, ama a base', 'drible e jovens revelados', { antigo: { num: 2, arquivo: 'lit', apelido: 'litoral', banco: 'Litoral Atlético' }, placar: 'LITORAL', base: 54,
+  c('br_litoral', 'Litoral Atlético', 'Litoral', 'LIT', 'Litoral Atlético Clube', 'br_porto_marlim', 'br_b', 66, 'grande em reconstrução', 'br_arena_litoral', 'azul#1746b5,branco#f4f1e6', 'saudosa dos grandes times, ama a base', 'drible e jovens revelados', { antigo: { num: 2, arquivo: 'lit', apelido: 'litoral', banco: 'Litoral Atlético' }, fala: 'Litoral', empresta: 'br_pinhal_alto', placar: 'LITORAL', base: 54,
     contrata: true, cartaDeVisita: 'Um dos maiores do estado. Alojamento longe da família e disputa pesada.',
     uniformes: kit('#1746b5 #f4f1e6 #f4f1e6 #1746b5 listras #ffc928 #f4f1e6', '#f4f1e6 #1746b5 #1746b5 #f4f1e6 liso #1746b5 #15161c'),
     elenco: 'GOL Bernardo, ZAG Valverde, ZAG Aranha, ZAG Lucas Farol, LAT Thales, MEI Maré, PON Eduardo Porto, PON Yan, PON Rafinha Sul, PON Montanha, CA Allan, MEI Veneno, VOL Gabriel Costeiro, VOL Tubarão, LAT Enzo, PON Pierre, PON Matias, PON Alemão, GOL Kauan, ZAG Vini Praia, VOL Salgado, CA Romeu' }),

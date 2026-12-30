@@ -35,7 +35,7 @@ V.temTreino = d => (S => (S.fase === 'semana' && d < S.peneira) || S.fase === 'b
 V.viraDia = () => {
   const S = VC.S, h = S.hoje, msg = [];
   if (S.fase !== 'fim') {
-    if (V.temTreino(S.dia) && !h.treinou && !h.dispensa) { V.relacao('marlene', -8); S.attrs.dis = c(S.attrs.dis - .4, 5, 99); msg.push('Você faltou ao treino. Marlene anotou.'); V.diario('Faltou ao treino do Pinhal Alto.'); S.faltasTreino = (S.faltasTreino || 0) + 1; S.faltasSemana = (S.faltasSemana || 0) + 1; }
+    if (V.temTreino(S.dia) && !h.treinou && !h.dispensa) { V.relacao('marlene', -8); S.attrs.dis = c(S.attrs.dis - .4, 5, 99); msg.push('Você faltou ao treino. Marlene anotou.'); V.diario(`Faltou ao treino do ${VC.clube.dados().nome}.`); S.faltasTreino = (S.faltasTreino || 0) + 1; S.faltasSemana = (S.faltasSemana || 0) + 1; }
     if (h.jogo) S.faltasSemana = 0; if (VC.temporada && !h.jogo) msg.push(...VC.temporada.viraDia());
     if (V.util(S.dia) && !h.escola && S.at.idade < 18) { S.escola.falta++; V.relacao('mae', -5); V.relacao('pai', -5); msg.push('A escola avisou em casa que você faltou.'); }
     if (S.fase === 'semana' && S.dia === S.peneira && !S.flags['peneira' + S.tentativa]) { S.flags.perdeuHora = 1; }
