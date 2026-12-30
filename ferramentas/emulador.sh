@@ -15,6 +15,8 @@ adb logcat -G 8M; adb install -r platform/android/app/build/outputs/apk/release/
 foto() { adb exec-out screencap -p > "saida/$1.png"; }
 abre() { adb shell am start -n $P/org.libsdl.app.SDLActivity --ez startQuickMatch true --ez cidade true "$@"; }
 adb shell am start -n $P/org.libsdl.app.ui.SplashActivity; sleep 60; foto 00_titulo
+# O Google Play Services reinicia sozinho nos primeiros minutos e o Android derruba junto quem o usa: espera passar
+sleep 150
 falhas=0
 so=$(cat ferramentas/rodadas.txt 2>/dev/null)  # vazio: todas
 rodada() { # nome, args
@@ -36,7 +38,7 @@ rodada() { # nome, args
     cruzar) sleep 72; for i in 1 2 3; do foto cruzar_${i}a; toca 840 673 840 673 250; sleep 1; foto cruzar_${i}b; sleep 3; foto cruzar_${i}c; done; sleep 40; foto cruzar_fim ;;
     voltas) sleep 60; for i in $(seq 45); do sleep 8; toca 500 885 500 885 60; if adb logcat -d | grep -q 'ANR in br.com' && [ ! -f saida/anr_jogo.txt ]; then foto voltas_travou; for q in jogo campo; do adb shell "su 0 debuggerd -b \$(pidof $P:$q)" > saida/anr_$q.txt 2>&1; done; toca 500 630 500 630 60; fi; adb logcat -d | grep -q 'fim das voltas' && break; done; foto voltas_fim; adb shell input keyevent 3; sleep 6; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1; sleep 12; foto voltas_minimizou ;;
     universo) sleep 38; foto universo_1; sleep 9; foto universo_2; sleep 70; foto universo_3; sleep 40; foto universo_4; sleep 60; foto universo_5; for i in 1 2 3 4 5 6; do toca 500 885 500 885 60; sleep 15; done; foto universo_6 ;;
-    clube) for i in $(seq 24); do sleep 12; [ $((i % 2)) = 0 ] && foto clube_$i; adb logcat -d | grep -q 'ROTEIRO clube fim' && break; done; sleep 4; foto clube_fim ;;
+    clube) for i in $(seq 50); do sleep 12; [ $((i % 3)) = 0 ] && foto clube_$i; [ $i -gt 14 ] && toca 500 885 500 885 60; adb logcat -d | grep -q 'ROTEIRO clube fim' && break; done; sleep 4; foto clube_fim ;;
     nacional) sleep 50; for i in $(seq 14); do foto nacional_$i; sleep 8; done ;;
     peneira) for i in $(seq 40); do sleep 25; adb shell dumpsys window | grep -q 'Application Not Responding' && { toca 500 630 500 630 60; sleep 3; }; [ $i -gt 12 ] && toca 500 885 500 885 60; [ $((i % 4)) = 0 ] && foto peneira_$i; adb logcat -d | grep -q 'ROTEIRO peneira fase' && break; done; sleep 6; foto peneira_fim ;;
     fim) sleep 170; foto fim_1; sleep 90; foto fim_2; sleep 70; foto fim_3; toca 500 885 500 885 60; sleep 20; foto fim_4 ;;
