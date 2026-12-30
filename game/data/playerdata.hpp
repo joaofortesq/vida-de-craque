@@ -21,6 +21,7 @@ class PlayerData {
 
     std::string GetFirstName() const { return firstName; }
     std::string GetLastName() const { return lastName; }
+    void Batiza(const std::string &nome) { firstName = ""; lastName = nome; }
     int GetDatabaseID() const { return databaseID; }
     const std::vector<e_PlayerRole> &GetRoles() const;
 

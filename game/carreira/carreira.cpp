@@ -1,6 +1,7 @@
 // Vida de Craque: o atleta da carreira dentro do campo (partida e exercicios). GPL v3.
 
 #include "carreira.hpp"
+#include "elencos.hpp"
 #include "../onthepitch/player/humanoid/atleta.hpp"
 
 #include <algorithm>
@@ -49,6 +50,11 @@ void Carreira::Prepara(TeamData *nosso, TeamData *deles) {
   // o banco traz profissionais; aqui todos descem (ou sobem) para o nivel do jogo da vez
   float nivel = clamp(Num("nivel", 45) / 58.0f, 0.55f, 1.35f);
   for (int t = 0; t < 2; t++) { TeamData *d = t ? deles : nosso; for (unsigned int i = 0; i < d->GetPlayerNum(); i++) d->GetPlayerData(i)->Escala(nivel); }
+  for (int t = 0; t < 2; t++) { // cada clube com a sua gente: o goleiro fica com o primeiro nome da lista, o resto segue a ordem do elenco
+    TeamData *d = t ? deles : nosso; const std::string n = Txt(t ? "time2" : "time1"); int k = 1, gol = -1;
+    for (int i = 0; i < playerNum && gol < 0; i++) if (d->GetFormationEntry(i).role == e_PlayerRole_GK) gol = i;
+    for (int i = 0; i < (int)d->GetPlayerNum(); i++) d->GetPlayerData(i)->Batiza(elencos::Nome(d->GetDatabaseID(), n, i == gol ? 0 : k++));
+  }
   std::string pos = Txt("vaga", Txt("pos", "CA"));
   static const struct { const char *p; e_PlayerRole r[4]; } P[] = {
     { "ZAG", { e_PlayerRole_CB, e_PlayerRole_CB, e_PlayerRole_CB, e_PlayerRole_CB } }, { "LAT", { e_PlayerRole_RB, e_PlayerRole_LB, e_PlayerRole_CB, e_PlayerRole_CB } }, { "VOL", { e_PlayerRole_DM, e_PlayerRole_CM, e_PlayerRole_AM, e_PlayerRole_CM } },
