@@ -45,7 +45,7 @@ void main(void) {
   vec4 cor = texture(map_albedo, frag_texcoord);
   vec3 n = texture(map_normal, frag_texcoord).xyz * 2.0 - 1.0;
   vec4 a = texture(map_illumination, P * 0.52);
-#ifdef VDC_MINIMO
+#ifdef VDC_LEVE   // Leve e Media: esta leitura sozinha custava de 5 a 9% do quadro
   vec4 b = vec4(0.5);
 #else
   vec4 b = texture(map_illumination, vec2(P.x * 0.8 - P.y * 0.6, P.x * 0.6 + P.y * 0.8) * 0.117);  // a mesma folha, girada e maior: quebra a repeticao
@@ -54,7 +54,7 @@ void main(void) {
   float dist = length(v);
   float decima = abs(v.z) / dist;
 
-  float tufo = (a.a - 0.5) * 0.62 + (b.a - 0.5) * 0.45;
+  float tufo = (a.a - 0.5) * 0.75 + (b.a - 0.5) * 0.45;
   float terra = smoothstep(0.34, 0.66, cor.a + tufo * (0.35 + cor.a));
   float folha = 1.0 + ((a.r - 0.5) * 1.35 + (b.r - 0.5) * 0.22 + (b.a - 0.5) * 0.16) * relva.y;
   vec3 g = cor.rgb * folha;
