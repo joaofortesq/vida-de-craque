@@ -175,7 +175,7 @@ void Cenario::Tempo(float s, float agito) {
   float *t = g_campo.torcida; t[0] = std::fmod(s, 3600.0f); t[1] += (clamp(agito, 0.0f, 1.0f) - t[1]) * 0.02f;
   static float antes = 0; float dt = clamp(s - antes, 0.0f, 0.5f); antes = s; t[3] = std::min(999.0f, t[3] + dt); t[6] = std::min(999.0f, t[6] + dt);
 }
-void Cenario::Gol(bool casa) { g_campo.torcida[3] = 0; g_campo.torcida[4] = casa ? 0.0f : 1.0f; }
+void Cenario::Gol(bool casa) { printf("TORCIDA gol: comemora a torcida %s\n", casa ? "do Pinhal" : "adversaria"); g_campo.torcida[3] = 0; g_campo.torcida[4] = casa ? 0.0f : 1.0f; }
 void Cenario::Quase(bool casa) { if (g_campo.torcida[3] < 12) return; g_campo.torcida[6] = 0; g_campo.torcida[7] = casa ? 0.0f : 1.0f; }
 
 #else

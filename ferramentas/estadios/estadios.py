@@ -147,14 +147,24 @@ class Cena:
             if not len(i): continue
             u,inv=np.unique(i,return_inverse=True); b=v[u]; Q=(P[u]-c)*esc@R_.T+[x,y,0]; N=b[:,26:29].copy().view('i1').astype(float)/127@R_.T; U=b[:,12:20].copy().view('<f4').reshape(-1,2); C=b[:,20:26].copy().view('<u2').reshape(-1,3)/65535*4; E=b[:,29:32]/255.
             s.põe(mat,Q,N,U,C,E,inv.reshape(-1,3))
-    def predios(s,k=1.,dx=0,dy=0,perto=0,mats=('liso','s27')): # a mesma linha de predios que se ve da rua
+    def predios(s,k=1.,dx=0,dy=0,perto=0): # a mesma linha de predios e morros que se ve da rua; cada predio entra inteiro ou nao entra
+        from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; from scipy import ndimage as nd
+        L=[]
         for tipo,mat,v,ids in cidade()[2]:
-            if tipo!=0 or mat not in mats: continue
-            from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-            P=xyz(v); ids=ids[P[ids][:,:,2].max(1)>.5]
+            if tipo!=0 or mat not in ('liso','s27'): continue
+            P=xyz(v)
+            if P[ids][:,:,2].max()<9 and mat=='liso': continue   # os fios dos postes das ruas nao entram
+            ids=ids[P[ids][:,:,2].max(1)>.5]
             if not len(ids): continue
-            _,w=np.unique(np.round(P,1),axis=0,return_inverse=True); w=w.reshape(-1); t=w[ids]; nv=w.max()+1; _,cc=connected_components(coo_matrix((np.ones(len(t)*2),(np.r_[t[:,0],t[:,1]],np.r_[t[:,1],t[:,2]])),(nv,nv)),False); ct=cc[t[:,0]]  # predio inteiro, nunca pela metade
-            g=P[ids].mean(1); n=np.bincount(ct); r=np.hypot(np.bincount(ct,g[:,0])/np.maximum(n,1),np.bincount(ct,g[:,1])/np.maximum(n,1)); i=ids[r[ct]>perto]
+            _,w=np.unique(np.round(P,1),axis=0,return_inverse=True); w=w.reshape(-1); t=w[ids]; nv=w.max()+1; _,cc=connected_components(coo_matrix((np.ones(len(t)*2),(np.r_[t[:,0],t[:,1]],np.r_[t[:,1],t[:,2]])),(nv,nv)),False); ct=cc[t[:,0]]; T=P[ids]
+            lo,hi=np.full((cc.max()+1,2),1e9),np.full((cc.max()+1,2),-1e9); np.minimum.at(lo,ct,T[:,:,:2].min(1)); np.maximum.at(hi,ct,T[:,:,:2].max(1)); L.append((mat,v,P,ids,ct,lo,hi,(hi-lo).max(1)>46))
+        G=np.zeros((400,400),bool); cel=lambda q: np.clip(((q+400)/2).astype(int),0,399)
+        for mat,v,P,ids,ct,lo,hi,morro in L:
+            for c in np.unique(ct):
+                if not morro[c]: a,b=cel(lo[c]-1),cel(hi[c]+1); G[a[0]:b[0]+1,a[1]:b[1]+1]=1
+        lab,n=nd.label(G); cen=np.array(nd.center_of_mass(G,lab,range(1,n+1)))*2-399; longe=np.r_[False,np.hypot(cen[:,0],cen[:,1])>perto]
+        for mat,v,P,ids,ct,lo,hi,morro in L:
+            meio=cel((lo+hi)/2); fica=morro|longe[lab[meio[:,0],meio[:,1]]]; i=ids[fica[ct]]
             if not len(i): continue
             u,inv=np.unique(i,return_inverse=True); b=v[u]; s.põe(mat,P[u]*[k,k,1]+[dx,dy,0],b[:,26:29].copy().view('i1').astype(float)/127,b[:,12:20].copy().view('<f4').reshape(-1,2),b[:,20:26].copy().view('<u2').reshape(-1,3)/65535*4,b[:,29:32]/255.,inv.reshape(-1,3))
     ARV=[(-29.0,3.0),]
