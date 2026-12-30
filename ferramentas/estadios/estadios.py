@@ -142,6 +142,7 @@ class Cena:
         for tipo,mat,v,ids in cidade()[2]:
             if tipo!=1 or mat[0]=='p' or mat[0]=='r' or (so and mat not in so): continue
             P=xyz(v); T=P[ids]; g=T.mean(1); k=(T[:,:,0].min(1)>x0-folga)&(T[:,:,0].max(1)<x1+folga)&(T[:,:,1].min(1)>y0-folga)&(T[:,:,1].max(1)<y1+folga)&(g[:,2]>zmin)
+            if so and mat[0]!='x': k&=(np.hypot(g[:,0]-c[0],g[:,1]-c[1])<.8)&(T[:,:,2].max(1)<5)   # da arvore, so o tronco: nada de poste vizinho
             i=ids[k]
             if limite and mat[0]=='x' and len(i)>limite: i=i[s.r.permutation(len(i)//2)[:limite//2].repeat(2)*2+np.tile([0,1],limite//2)]
             if not len(i): continue
@@ -162,9 +163,10 @@ class Cena:
         for mat,v,P,ids,ct,lo,hi,morro in L:
             for c in np.unique(ct):
                 if not morro[c]: a,b=cel(lo[c]-1),cel(hi[c]+1); G[a[0]:b[0]+1,a[1]:b[1]+1]=1
-        lab,n=nd.label(G); cen=np.array(nd.center_of_mass(G,lab,range(1,n+1)))*2-399; longe=np.r_[False,np.hypot(cen[:,0],cen[:,1])>perto]
+        lab,n=nd.label(G); cen=np.array(nd.center_of_mass(G,lab,range(1,n+1)))*2-399; tam=np.array([max(o[0].stop-o[0].start,o[1].stop-o[1].start) for o in nd.find_objects(lab)]); longe=np.r_[False,(np.hypot(cen[:,0],cen[:,1])>perto)&(tam>4)]  # lasca solta de ate 8 m nao e predio
         for mat,v,P,ids,ct,lo,hi,morro in L:
-            meio=cel((lo+hi)/2); fica=morro|longe[lab[meio[:,0],meio[:,1]]]; i=ids[fica[ct]]
+            baixo=np.full(len(lo),1e9); np.minimum.at(baixo,ct,P[ids][:,:,2].min(1)); antena=((hi-lo).max(1)<4)&(baixo>14)   # faixas claras da antena somem no ceu e ela parece aos pedacos
+            meio=cel((lo+hi)/2); fica=(morro|longe[lab[meio[:,0],meio[:,1]]])&~antena; i=ids[fica[ct]]
             if not len(i): continue
             u,inv=np.unique(i,return_inverse=True); b=v[u]; s.põe(mat,P[u]*[k,k,1]+[dx,dy,0],b[:,26:29].copy().view('i1').astype(float)/127,b[:,12:20].copy().view('<f4').reshape(-1,2),b[:,20:26].copy().view('<u2').reshape(-1,3)/65535*4,b[:,29:32]/255.,inv.reshape(-1,3))
     ARV=[(-29.0,3.0),]
