@@ -587,6 +587,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         String conf = intent != null ? intent.getStringExtra("carreira") : null;
         nativeSetenv("VDC_CARREIRA", conf != null ? conf : "");
         nativeSetenv("VDC_CORPO", conf != null && (";" + conf + ";").contains(";corpo=classico;") ? "classico" : "novo"); // corpo dos jogadores, escolhido nos ajustes
+        nativeSetenv("VDC_MOVIMENTO", conf != null && (";" + conf + ";").contains(";movimento=classico;") ? "classico" : "novo"); // acabamento dos movimentos, escolhido nos ajustes
         nativeSetenv("VDC_LUZ", conf != null && (";" + conf + ";").contains(";luz=classica;") ? "classica" : "nova"); // iluminacao do campo, escolhida nos ajustes
         nativeSetenv("TRAINING_MODE", "0"); // partida depois de treino, no mesmo processo
         nativeSetenv("VDC_CIDADE", intent != null && intent.getBooleanExtra("cidade", false) ? "1" : "0");
