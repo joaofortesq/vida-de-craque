@@ -239,6 +239,8 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
     RandomizeAdboards(tmpStadiumNode);
   }
   if (context->superDebug || cenarioNovo) tmpStadiumNode = loader.LoadObject(context->scene3D, "media/objects/stadiums/test/pitchonly.object");
+  if (acabamento.Comeca(cenarioNovo ? Cenario::Escolha() : "classico")) ball->TrocaDesenho(acabamento.Bola(context->scene3D));
+  acabamento.Gramado(tmpStadiumNode);
   std::list < boost::intrusive_ptr<Geometry> > stadiumGeoms;
 
   // split stadium geometry into multiple geometry objects, for more efficient culling
@@ -269,10 +271,10 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
   Log(e_Notice, "Match", "Match", "Preparing goal netting");
 
 #ifndef GPFB_HEADLESS
-  goalsNode = loader.LoadObject(context->scene3D, "media/objects/stadiums/goals.object");
+  goalsNode = acabamento.Ligado() ? acabamento.Traves(context->scene3D) : loader.LoadObject(context->scene3D, "media/objects/stadiums/goals.object");
   goalsNode->SetLocalMode(e_LocalMode_Absolute);
   context->scene3D->AddNode(goalsNode);
-  PrepareGoalNetting();
+  if (!acabamento.Ligado()) PrepareGoalNetting();
 #endif
 
 
@@ -2760,6 +2762,7 @@ void Match::PrepareGoalNetting() {
 
 void Match::UpdateGoalNetting(bool ballTouchesNet) {
 
+  if (acabamento.Ligado()) return;  // a rede nova cuida do proprio pano
   nettingHasChanged = false;
   int sideID = (ball->GetBallGeom()->GetPosition().coords[0] < 0) ? 0 : 1;
   if (ballTouchesNet) {
@@ -2811,6 +2814,7 @@ void Match::UpdateGoalNetting(bool ballTouchesNet) {
 }
 
 void Match::UploadGoalNetting() {
+  if (acabamento.Ligado()) { acabamento.Quadro(ball->GetBallGeom()->GetDerivedPosition(), sunNode->GetObject("sun")->GetDerivedPosition().GetNormalized(Vector3(0, 0, 1)), camera->GetDerivedPosition(), EnvironmentManager::GetInstance().GetTime_ms()); return; }
   if (nettingHasChanged) {
     boost::static_pointer_cast<Geometry>(goalsNode->GetObject("goals"))->OnUpdateGeometryData(false);
   }

@@ -633,6 +633,10 @@ void HumanoidBase::MoveAtleta() {
   }
   if (natural) natural->Aplica(p, l);
   { static const bool mede = std::getenv("VDC_MEDEMOV") != 0; if (mede) Naturalidade::Mede(p, l, player->GetID()); }
+  { // o gramado escurece debaixo de quem esta nele (game/onthepitch/acabamento)
+    const Vector3 t[2] = { p.pos[9] + fullbodyOffset, p.pos[12] + fullbodyOffset }, ponta(0, -0.15f, -0.06f), q[2] = { t[0] + p.giro[9] * ponta, t[1] + p.giro[12] * ponta };
+    Acabamento::Corpo(player->GetID(), t, q, p.pos[0] + fullbodyOffset, l.funcao);
+  }
   float naTela = 1;
   if (match->GetCamera()) { Vector3 olho = match->GetCamera()->GetDerivedPosition(); float d = std::max(0.5f, (olho - fullbodyOffset - Vector3(0, 0, 1)).GetLength()); naTela = 0.9f / (d * std::tan(match->GetCamera()->GetFOV() * pi / 360.0f)); }
   atleta->Escolhe(naTela);

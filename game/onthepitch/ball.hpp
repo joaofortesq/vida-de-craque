@@ -50,6 +50,7 @@ class Ball {
 
 #ifndef GPFB_HEADLESS
     boost::intrusive_ptr<Geometry> GetBallGeom() { return ball; }
+    void TrocaDesenho(boost::intrusive_ptr<Geometry> nova) { nova->SetPosition(ball->GetPosition(), false); nova->SetRotation(ball->GetRotation(), false); ballNode->DeleteObject(ball); ball = nova; ballNode->AddObject(ball); }  // so a malha; posicao e giro seguem os da fisica
 #endif
 
     inline Vector3 Predict(int predictTime_ms) const {
