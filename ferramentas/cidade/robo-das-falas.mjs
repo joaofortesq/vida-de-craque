@@ -1,0 +1,13 @@
+// Conversa todo dia, por 28 dias, com cada pessoa da cidade e conta as repeticoes
+import { createRequire } from 'module'; const require = createRequire('/opt/npm-tools/node_modules/'); const { chromium } = require('playwright');
+const b = await chromium.launch({ args: ['--allow-file-access-from-files'] }); const p = await b.newPage({ viewport: { width: 900, height: 420 } }); p.on('pageerror', e => console.log('ERRO', e.message));
+await p.goto('file:///home/claude/vida-de-craque-repo/platform/android/app/src/main/assets/carreira/index.html'); await p.waitForFunction(() => window.VC && VC.falas && VC.principal);
+console.log(JSON.stringify(await p.evaluate(async () => {
+  const at = { nome: 'Davi', sobrenome: 'Moura', apelido: 'Foguinho', nac: 'Brasil', cidade: 'Nova Araçá', idade: 15, altura: 172, peso: 64, pe: 'direito', pos: 'MEI', estilo: 'liso', pers: 'humilde', pele: '#a56a42', cabelo: 'cacheado', corCabelo: '#17110d', camisa: '#ffc928', foto: null };
+  const s = VC.S = VC.dados.novaCarreira(1, at); const dito = {}; let qual; VC.ui.fala = async (q, t) => { (dito[q] ||= []).push([s.dia, t]); }; VC.ui.escolha = async (q, t, o) => { (dito[q] ||= []).push([s.dia, t]); const x = o[Math.floor(Math.random() * o.length)]; if (x.ef) VC.vida.muda(x.ef, true); if (x.r) (dito[q] ||= []).push([s.dia, x.r]); return 0; };
+  const gente = Object.keys(VC.falas.gente), out = {}; s.fase = 'base'; s.flags.base1 = 1; VC.temporada.cria(false); const erros = [];
+  for (let d = 0; d < 28; d++) { s.dia = 8 + d; s.hoje = {}; s.min = [480, 840, 1140][d % 3]; if (d % 7 === 3) s.stats.notas.push({ dia: s.dia, nota: 5 + Math.random() * 4, placar: ['2 x 1', '0 x 1', '1 x 1'][d % 3], gols: d % 2, assist: 0 }); s.fadiga = d % 5 ? 20 : 70; s.lesao = d % 9 === 8 ? { n: 'x', dias: 2, grav: 1 } : null; for (const g of gente) for (let k = 0; k < 2; k++) try { await VC.falas.diz(g); } catch (e) { erros.push(g + ': ' + e.message); } }
+  for (const g of gente) { const l = dito[g] || []; let perto = 99; const v = {}; for (const [d, t] of l) { if (v[t] !== undefined) perto = Math.min(perto, d - v[t]); v[t] = d; } out[g] = `${l.length} falas, ${Object.keys(v).length} diferentes, volta mais cedo ${perto} dias`; }
+  const resto = Object.values(dito).flat().filter(x => /[{}]|undefined|NaN/.test(x[1])); const pq = []; for (let d = 0; d < 13; d++) pq.push(...VC.falas.perguntas([], 3).map(q => q[0]));
+  return { out, erros: [...new Set(erros)], resto, marlene: dito.marlene.slice(0, 16), ana: dito.ana.slice(0, 16), aulas: [pq.length, new Set(pq).size], tamanho: JSON.stringify(s.falou).length };
+}), null, 1)); await b.close();

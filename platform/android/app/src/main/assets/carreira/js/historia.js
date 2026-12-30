@@ -143,17 +143,8 @@ const convite = async id => {
   return false;
 };
 const papo = async id => {
-  const s = S(), h = s.hoje, k = 'papo_' + id, ja = h[k]; h[k] = 1; const l = [];
-  if ((id === 'mae' || id === 'pai') && await VC.presente(id)) return;
-  if (id === 'mae') { if (s.fome < 35) l.push('Você está com cara de fome. Tem comida na mesa, ou passa no balcão.'); if (s.escola.falta > 1) l.push('A escola ligou de novo. Eu não quero brigar, eu quero entender.'); if (s.lesao) l.push('Esse machucado aí. A clínica do bairro atende, viu? Não brinca com isso.'); if (s.sono && s.sono < 6) l.push('Ouvi você chegando tarde. Olheira não ganha jogo.'); l.push('Vai com calma, meu craque. E me manda mensagem.', 'Vendi quarenta sonhos hoje. Trouxe um pra você.'); }
-  if (id === 'pai') l.push('Boa noite. Hoje o trânsito estava um inferno. E o treino?', s.fase === 'base' ? 'Contei para o ônibus inteiro. O ônibus inteiro.' : 'Vi um pedaço do jogo do Litoral hoje. Eles correm, viu?');
-  if (id === 'marlene') { if (s.faltasTreino) l.push(`${s.faltasTreino} falta${s.faltasTreino > 1 ? 's' : ''} no caderno. Presença não apaga, mas compensa.`); if (s.fadiga > 60) l.push('Você está carregado. Escolha a intensidade com a cabeça.'); l.push('O campo não mente. Bora.', 'Bola no chão e cabeça em cima.'); }
-  if (id === 'biel') l.push(tem('rival') ? 'Fala, adversário.' : 'Bora bater uma bola mais tarde?', 'Treinei falta até escurecer. Acertei uma. Mas que uma!', tem('coxinha') ? 'Já escolhi o sabor da minha coxinha.' : 'Tô sentindo que domingo vai ser grande.');
-  if (id === 'tonho') l.push('Senta aí. O jogo a gente enxerga melhor do banco.', 'Chuteira nova não faz gol. Mas ajuda a não escorregar.', 'Craque é quem faz o simples na hora difícil.');
-  if (id === 'regis') l.push(tem('regisAssinou') ? 'Deixa comigo, craque. Domingo é nosso.' : 'A oferta continua de pé. Por enquanto.');
-  if (id === 'helena') l.push(tem('helenaOk') ? 'Conversei com a sua mãe. Mulher séria. Domingo estarei lá.' : 'Sem pressa. Boa semana de treino.');
-  if (id === 'nestor') l.push('Estou trabalhando, garoto. Joga que eu olho.');
-  await f(id, VC.um(l.slice(0, Math.max(1, l.length)))); if (await convite(id)) return; if (!ja) V.muda({ rel: { [id]: 1 }, passa: 5 }, id === 'regis');
+  const h = S().hoje, ja = h['papo_' + id]; if ((id === 'mae' || id === 'pai') && await VC.presente(id)) return;
+  await VC.falas.diz(id); if (await convite(id)) return; if (!ja) V.muda({ rel: { [id]: 1 }, passa: 5 }, id === 'regis');
 };
 
 // ---------- Peneira ----------
