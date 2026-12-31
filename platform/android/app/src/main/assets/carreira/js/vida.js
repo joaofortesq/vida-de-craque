@@ -4,8 +4,8 @@ const VC = window.VC, D = VC.dados, V = VC.vida = {}; const c = VC.clamp;
 const NOMES = { energia: 'Energia', fome: 'Alimentação', moral: 'Moral', rep: 'Reputação', fadiga: 'Cansaço muscular' };
 V.ap = () => { const a = VC.S.at; return a.apelido || a.nome; };
 V.relacao = (k, v) => {
-  const S = VC.S, p = S.at.pers; if (v > 0) { if (p === 'humilde') v *= 1.25; if (p === 'extrovertido' && ['biel', 'tonho', 'nestor'].includes(k)) v *= 1.3; if (p === 'timido') v *= .8; } else if (p === 'indisciplinado' && k === 'marlene') v *= 1.35; else if (p === 'ambicioso' && (k === 'mae' || k === 'pai')) v *= 1.2;
-  v = Math.round(v) || Math.sign(v); S.rel[k] = c(S.rel[k] + v, 0, 100); return v;
+  if (VC.fora) k = VC.fora.quem(k); const S = VC.S, p = S.at.pers; if (v > 0) { if (p === 'humilde') v *= 1.25; if (p === 'extrovertido' && ['biel', 'tonho', 'nestor'].includes(k)) v *= 1.3; if (p === 'timido') v *= .8; } else if (p === 'indisciplinado' && k === 'marlene') v *= 1.35; else if (p === 'ambicioso' && (k === 'mae' || k === 'pai')) v *= 1.2;
+  v = Math.round(v) || Math.sign(v); S.rel[k] = c((S.rel[k] ?? 45) + v, 0, 100); return v;
 };
 // Aplica efeitos e mostra ao jogador o que mudou.
 V.muda = (e, mudo) => {
@@ -14,7 +14,7 @@ V.muda = (e, mudo) => {
   if (e.rep) { const v = e.rep * (e.rep > 0 && S.at.pers === 'ambicioso' ? 1.3 : 1); S.rep = c(S.rep + v, 0, 100); S.seguidores = Math.max(0, Math.round(S.seguidores + v * VC.rnd(6, 14) * (v > 0 ? 1 + (D.ROUPAS[S.at.look] || { e: 0 }).e * .15 : 1))); m.push(['Reputação', v, v > 0]); }
   if (e.din) { S.din += e.din; m.push([(e.din > 0 ? '+' : '−') + VC.reais(Math.abs(e.din)), 0, e.din > 0]); }
   if (e.img) S.imagem = c(S.imagem + e.img, -100, 100);
-  if (e.rel) for (const k in e.rel) { if (!e.rel[k]) continue; const v = V.relacao(k, e.rel[k]); m.push([(k === 'mae' ? 'Mãe' : k === 'pai' ? 'Pai' : D.PESSOAS[k].n.split(' ')[k === 'tonho' ? 1 : 0]) + (v > 0 ? ' confia mais' : ' confia menos'), v, v > 0]); }
+  if (e.rel) for (const k in e.rel) { if (!e.rel[k]) continue; const v = V.relacao(k, e.rel[k]), z = VC.fora ? VC.fora.quem(k) : k; m.push([z !== k ? VC.fora.nome(z) + (v > 0 ? ' confia mais' : ' confia menos') : (k === 'mae' ? 'Mãe' : k === 'pai' ? 'Pai' : D.PESSOAS[k].n.split(' ')[k === 'tonho' ? 1 : 0]) + (v > 0 ? ' confia mais' : ' confia menos'), v, v > 0]); }
   if (e.atr) for (const k in e.atr) { S.attrs[k] = c(S.attrs[k] + e.atr[k], 5, S.pot[k]); m.push([D.ATR[k][0], e.atr[k], e.atr[k] > 0]); }
   if (e.flag) for (const f of [].concat(e.flag)) S.flags[f] = S.dia;
   if (e.diario) V.diario(e.diario); if (e.post) V.post(...[].concat(e.post)); if (e.passa) V.passa(e.passa);
@@ -43,7 +43,7 @@ V.viraDia = () => {
     if (S.fase === 'base' && S.contrato && !S.contrato.pro && (S.dia - S.contrato.dia) % 30 === 29) { S.din += S.contrato.ajuda; msg.push('Caiu a ajuda de custo: ' + VC.reais(S.contrato.ajuda) + '.'); }
   }
   if (S.lesao) { S.lesao.dias -= h.tratou ? 1 : .7; if (S.lesao.dias <= 0) { msg.push('Você está recuperado da lesão.'); V.diario('Recuperado: ' + S.lesao.n + '.'); S.lesao = null; } }
-  S.dia++; S.hoje = {}; S.recados = msg; VC.nacional.atualiza(S);
+  S.dia++; S.hoje = {}; S.recados = msg; VC.nacional.atualiza(S); VC.olheiros.passa(S); if (VC.liga) VC.liga.vira(S);
 };
 // Dormir: horas dormidas viram energia; comer mal atrapalha a recuperação.
 V.dorme = ate => {
@@ -87,5 +87,5 @@ V.machuca = () => { const S = VC.S; if (S.lesao) { S.lesao.dias += 3; S.lesao.gr
 // Atributos valendo em campo: cansaço, moral, lesão e chuteira entram na conta.
 V.emCampo = () => { const S = VC.S, a = { ...S.attrs }, f = .8 + .2 * c(S.energia / 80, 0, 1) - Math.max(0, S.fadiga - 50) * .003 + (S.moral - 60) * .0012; for (const k in a) a[k] *= f; if (S.lesao) for (const k of ['vel', 'ace', 'agi', 'res']) a[k] *= S.lesao.grav > 1 ? .68 : .82; if (S.itens.chuteira) { a.con += 4; a.fin += 3; } if (S.flags.respira) { a.fin += 3; a.cnc += 3; } return a; };
 V.guardaJogo = (r, comp) => { const s = VC.S.stats; s.jogos++; s.gols += r.gols; s.assist += r.assist; s.defesas += r.defesas; s.notas.push({ dia: VC.S.dia, comp, nota: r.nota, placar: r.placar.join(' x '), gols: r.gols, assist: r.assist }); if (!(s.recordes.nota >= r.nota)) s.recordes.nota = r.nota; for (const k of D.POS[VC.S.at.pos].chave) V.ganho(k, .14 * (r.nota / 7), 1); };
-V.media = () => { const n = VC.S.stats.notas; return n.length ? n.reduce((a, b) => a + b.nota, 0) / n.length : 0; };
+V.media = () => { const n = VC.S.stats.notas, z = VC.S.stats.velhas || { n: 0, soma: 0 }; return n.length ? (n.reduce((a, b) => a + b.nota, 0) + z.soma) / (n.length + z.n) : 0; };
 })();

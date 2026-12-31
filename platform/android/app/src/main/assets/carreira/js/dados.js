@@ -62,7 +62,7 @@ D.ROUPAS = {
   basico: { n: 'Camisa polo e bermuda', d: 'O de todo dia.', p: 0, e: 0, cor: 1, baixo: 1, ja: 1 },
   treino: { n: 'Conjunto de treino', d: 'Camisa lisa, calção, meião e chuteira.', p: 0, e: 0, cor: 1, baixo: 1, chu: 1, ja: 1, uniforme: a => [a.camisa, dupla(a.camisa), a.bermuda, a.camisa, 'liso', dupla(a.camisa), a.chuteira].join(',') },
   estampada: { n: 'Camiseta estampada e jeans', d: 'Simples e boa.', p: 60, e: 1, av: 'Male_Adult_16', ja: 1 },
-  uniforme: { n: 'Uniforme do clube', d: 'A camisa da base do Pinhal. É a mesma do campo.', p: 0, e: 1, chu: 1, clube: 1, uniforme: a => 'pin_kit_01+' + a.chuteira },
+  uniforme: { n: 'Uniforme do clube', d: 'A camisa do seu clube. É a mesma do campo.', p: 0, e: 1, chu: 1, clube: 1, uniforme: a => VC.fora && VC.fora.ativo() ? VC.universo.uniforme(VC.clube.joga()).casa.split(' ').slice(0, 6).concat(a.chuteira).join(',') : 'pin_kit_01+' + a.chuteira },
   regata: { n: 'Regata e calção', d: 'Para academia e dia de sol.', p: 45, e: 1, av: 'Sports_Male_04' },
   manga: { n: 'Camisa de botão e jeans', d: 'Leve, para dia quente.', p: 55, e: 1, av: 'Male_Adult_11' },
   gola: { n: 'Camiseta vermelha de manga longa', d: 'Com jeans escuro e tênis.', p: 65, e: 1, av: 'Male_Adult_06' },
