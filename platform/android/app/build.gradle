@@ -14,11 +14,11 @@ android {
     compileSdkVersion 34
     ndkVersion "27.2.12479018"
     defaultConfig {
-        applicationId "br.com.vidadecraque.campo"
+        applicationId "br.com.vidadecraque.campo.antes"
         minSdkVersion 26
         targetSdkVersion 34
         versionCode 18
-        versionName "teste 18"
+        versionName "teste 18 (antes da etapa 8)"
         externalNativeBuild {
             cmake {
                 arguments "-DANDROID_PLATFORM=android-26", "-DANDROID_STL=c++_static"
