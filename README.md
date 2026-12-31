@@ -1,6 +1,6 @@
 # Vida de Craque
 
-Versão de teste, só para Android: a carreira inteira num jogo só. Você cria o atleta, vive em Nova Araçá, treina, joga a Copa do Vale e pode virar profissional.
+Versão de teste, só para Android: a carreira inteira num jogo só. Você cria o atleta, vive em Nova Araçá, treina, joga a Copa do Vale, vira profissional e pode seguir por clubes das Séries A e B, da Espanha e da Inglaterra (todos inventados).
 Dá para andar e pedalar pela cidade, entrar em 16 lugares, trabalhar na padaria, fazer entregas, cuidar da família e jogar cada treino e cada partida. Aceita controle de PS4, Xbox e parecidos.
 
 ## Baixar

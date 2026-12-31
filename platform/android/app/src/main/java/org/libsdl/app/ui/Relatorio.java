@@ -17,7 +17,7 @@ import java.util.List;
 
 /** Se o jogo fechou sozinho, mostra o motivo que o Android registrou e deixa copiar os detalhes. */
 final class Relatorio {
-    static final String VERSAO = "teste 18";
+    static final String VERSAO = "teste 19";
 
     private Relatorio() {}
 
