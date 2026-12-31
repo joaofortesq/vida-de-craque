@@ -4,7 +4,7 @@
 //   node ferramentas/universo.mjs --json   despeja clubes, cidades e estádios (usado por clubes.py e placas.py)
 import fs from 'fs'; import vm from 'vm'; import path from 'path'; import { fileURLToPath } from 'url'; import { execFileSync } from 'child_process';
 const R = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), A = R + '/platform/android/app/src/main/assets', J = A + '/carreira/js/', le = f => fs.readFileSync(f, 'utf8');
-export const abre = () => { const w = { matchMedia: () => ({ matches: false }), VC: {} }; w.window = w; vm.createContext(w); vm.runInContext(le(J + 'universo.js'), w); vm.runInContext(le(J + 'dados.js'), w); return w.VC.universo; };
+export const abre = () => { const w = { matchMedia: () => ({ matches: false }), VC: {} }; w.window = w; vm.createContext(w); for (const f of ['universo', 'espanha', 'inglaterra', 'dados']) vm.runInContext(le(J + f + '.js'), w); return w.VC.universo; };
 const U = abre(), HPP = R + '/game/carreira/elencos.hpp', KIT = A + '/media/atleta/uniformes.txt', velhos = U.clubes().filter(c => c.antigo).sort((a, b) => a.antigo.num - b.antigo.num);
 const nomes = t => t.split(', '), semPos = t => nomes(t).map(x => x.slice(x.indexOf(' ') + 1)), limpo = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 // ---------- O que o motor lê ----------
@@ -14,7 +14,7 @@ const kits = () => le(KIT).split('\n').map(l => { const m = /^([a-z]{3})_kit_0([
 // ---------- Conferência ----------
 const problemas = () => {
   const e = U.confere(), diz = (ok, t) => { if (!ok) e.push(t); };
-  for (const [d, n] of [['br_a', 20], ['br_b', 20]]) diz(U.porDivisao(d).length === n, `${d}: deveria ter ${n} clubes`);
+  for (const [d, n] of [['br_a', 20], ['br_b', 20], ['es_1', 20], ['en_1', 20]]) diz(U.porDivisao(d).length === n, `${d}: deveria ter ${n} clubes`);
   linhasNomes.forEach(([l, q]) => diz(l.length === 22, `elenco de ${q}: ${l.length} nomes, o motor espera 22`)); const h = le(HPP); for (const [l] of linhasNomes) diz(h.includes(l.map(n => JSON.stringify(n)).join(', ')), 'elencos.hpp diferente do universo: rode com --grava'); diz(kits() === le(KIT), 'uniformes.txt diferente do universo: rode com --grava');
   // banco do motor: nome, sigla e escudo de cada número
   const db = JSON.parse(execFileSync('python3', ['-c', 'import sqlite3,json,sys\nc=sqlite3.connect("file:"+sys.argv[1]+"?mode=ro",uri=True)\nprint(json.dumps(c.execute("select id,name,shortname,kit_url from teams order by id").fetchall()))', A + '/databases/default/database.sqlite']).toString());
@@ -27,5 +27,5 @@ const problemas = () => {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--grava')) { fs.writeFileSync(HPP, hpp()); fs.writeFileSync(KIT, kits()); }
   if (process.argv.includes('--json')) console.log(JSON.stringify({ clubes: U.clubes(), cidades: U.cidades(), estadios: U.estadios() }));
-  else { const e = problemas(); for (const x of e) console.log('PROBLEMA', x); console.log(`${U.clubes().length} clubes (A ${U.porDivisao('br_a').length}, B ${U.porDivisao('br_b').length}, interior ${U.porDivisao('br_interior').length}), ${U.cidades().length} cidades, ${U.estadios().length} estádios, ${U.clubes().reduce((s, c) => s + U.elenco(c.id).length, 0)} jogadores. ${e.length ? e.length + ' problemas' : 'Tudo confere.'}`); process.exitCode = e.length ? 1 : 0; }
+  else { const e = problemas(); for (const x of e) console.log('PROBLEMA', x); console.log(`${U.clubes().length} clubes (A ${U.porDivisao('br_a').length}, B ${U.porDivisao('br_b').length}, interior ${U.porDivisao('br_interior').length}, Espanha ${U.porDivisao('es_1').length}, Inglaterra ${U.porDivisao('en_1').length}), ${U.cidades().length} cidades, ${U.estadios().length} estádios, ${U.clubes().reduce((s, c) => s + U.elenco(c.id).length, 0)} jogadores. ${e.length ? e.length + ' problemas' : 'Tudo confere.'}`); process.exitCode = e.length ? 1 : 0; }
 }

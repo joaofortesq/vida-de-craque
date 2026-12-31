@@ -36,6 +36,14 @@ U.divisoesIniciais = pais => Object.fromEntries(U.divisoes(pais).map(d => [d.id,
 U.forca = q => { const c = U.clube(q); return c ? c.forca : null; }; U.cores = q => { const c = U.clube(q); return c ? c.cores : []; };
 // O estádio do clube: "base" é onde jogam os garotos, quando é outro
 U.estadioDe = (q, base) => { const c = U.clube(q); return c ? T.estadios[base && c.estadioBase || c.estadio] : null; };
+// Uniforme no formato do motor: camisa detalhe calção meia padrão número chuteira. Quem não tem desenho próprio ganha um pelas cores do cadastro
+const lum = h => [1, 3, 5].reduce((s, i, k) => s + parseInt(h.slice(i, i + 2), 16) * [.3, .59, .11][k], 0), longe = (a, b) => Math.hypot(...[1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)));
+U.uniforme = q => {
+  const c = U.clube(q); if (!c) return null; if (c.uniformes) return c.uniformes; const [a, b] = c.cores.map(x => x.hex), s = a.length + c.id.split('').reduce((t, x) => t + x.charCodeAt(0), 0), n = h => lum(h) > 140 ? '#15161c' : '#f4f1e6', clara = lum(a) > lum(b) ? a : b, escura = clara === a ? b : a;
+  return { casa: [a, b, s % 3 ? a : b, s % 2 ? a : b, ['liso', 'listras', 'faixa', 'diagonal', 'liso', 'aros', 'metade'][s % 7], n(a), n(a)].join(' '), fora: [lum(clara) > 190 ? clara : '#f4f1e6', escura, escura, lum(clara) > 190 ? clara : '#f4f1e6', 'liso', lum(escura) > 140 ? '#15161c' : escura, '#15161c'].join(' ') };
+};
+// Os dois uniformes de um jogo: o visitante troca quando as camisas se confundem
+U.camisas = (casa, fora) => { const a = U.uniforme(casa).casa, v = U.uniforme(fora), p = t => t.slice(0, 7), l = [v.casa, v.fora, '#f4f1e6 #15161c #15161c #f4f1e6 liso #15161c #15161c', '#15161c #f4f1e6 #15161c #15161c liso #f4f1e6 #f4f1e6']; return [a, l.find(t => longe(p(a), p(t)) > 130) || l[1]]; };
 U.rivais = q => { const id = U.id(q); return rivais.filter(r => r.clubes.includes(id)).map(r => ({ clube: r.clubes.find(x => x !== id), nome: r.nome || null, peso: r.peso })); };
 U.informal = (a, b) => { const l = informais[a + b]; return l ? l.map(U.num) : null; }; // jogo de rua e coletivo: quem empresta o uniforme
 
@@ -57,6 +65,8 @@ const jogador = (c, k, pos, vez, fixo, usados) => {
   let apelido = fixo || (nac === c.pais && f.apelido.length && r() < .22 ? tira(r, f.apelido) : ''); if (!fixo && usados.has(apelido)) apelido = ''; usados.add(apelido);
   return Object.freeze({ id: `${c.id}_j${String(k + 1).padStart(2, '0')}`, nome, sobrenome, apelido, chama: apelido || (r() < .4 ? nome : r() < .5 ? sobrenome : nome + ' ' + sobrenome), nasc: ANO - idade, idade, pos, titular, nac, clube: c.id, geral: Math.round(nivel), atributos: Object.freeze(at) });
 };
+// Nome de gente que não é jogador (técnico, repórter), sempre o mesmo para a mesma semente
+U.pessoa = (pais, s) => { const r = dado(s), f = fonte(nomes[pais] ? pais : 'br', ''); return tira(r, f.nome) + ' ' + tira(r, f.sobrenome); };
 U.elenco = q => { const c = U.clube(q); if (!c) return []; if (feitos[c.id]) return feitos[c.id]; const fixo = c.elenco && c.elenco.split(', ').map(t => [t.slice(0, t.indexOf(' ')), t.slice(t.indexOf(' ') + 1)]), vez = {}, usados = new Set(); return feitos[c.id] = Object.freeze((fixo || MOLDE.map(p => [p, ''])).map(([p, n], k) => jogador(c, k, p, (vez[p] = (vez[p] ?? -1) + 1), n, usados))); };
 U.jogador = id => { const m = /^(.+)_j\d+$/.exec(id || ''); return m ? U.elenco(m[1]).find(j => j.id === id) || null : null; };
 // Onde o elenco está mais fraco em relação ao resto: é a posição que o clube procura
@@ -90,6 +100,8 @@ const est = (id, nome, cidade, tipo, lugares, cenario) => ({ id, nome, cidade, t
 // Uniforme no formato de media/atleta/uniformes.txt: camisa detalhe calção meia padrão número chuteira. Só os clubes que já entram em campo têm
 const kit = (casa, fora) => ({ casa, fora });
 const INTERIOR = ['br_pinhal_alto', 'br_litoral', 'br_vila_operaria', 'br_bairro_alto', 'br_uniao_da_serra', 'br_ferroviaria_do_vale', 'br_ribeirao_claro', 'br_real_capital']; // na ordem do número antigo
+U.atalhos = { cores, est, cid, // para os arquivos dos outros países
+  c: (pais, div) => (id, nome, curto, sigla, completo, cidade, forca, porte, estadio, co, torcida, estilo) => ({ ...c(`${pais}_${id}`, nome, curto, sigla, completo, `${pais}_${cidade}`, div, forca, porte, `${pais}_est_${estadio}`, co, torcida, estilo), pais }) };
 U.registra({
 paises: [{ id: 'br', nome: 'Brasil', vizinhos: ['ar', 'uy', 'py', 'co'] }, { id: 'es', nome: 'Espanha' }, { id: 'en', nome: 'Inglaterra' }, { id: 'ar', nome: 'Argentina' }, { id: 'uy', nome: 'Uruguai' }, { id: 'py', nome: 'Paraguai' }, { id: 'co', nome: 'Colômbia' }],
 regioes: [['sudeste', 'Sudeste'], ['sul', 'Sul'], ['nordeste', 'Nordeste'], ['centro_oeste', 'Centro-Oeste'], ['norte', 'Norte']].map(([i, n]) => ({ id: 'br_' + i, nome: n, pais: 'br' })),
@@ -175,7 +187,7 @@ estadios: [
 divisoes: [
   { id: 'br_a', nome: 'Série A', pais: 'br', nivel: 1, vagas: 20, sobem: 0, descem: 4, ativa: true }, { id: 'br_b', nome: 'Série B', pais: 'br', nivel: 2, vagas: 20, sobem: 4, descem: 4, ativa: true },
   { id: 'br_interior', nome: 'Interior', pais: 'br', nivel: 3, vagas: 7, sobem: 4, descem: 0, ativa: true },
-  { id: 'es_1', nome: 'Primeira divisão espanhola', pais: 'es', nivel: 1, vagas: 20, ativa: false }, { id: 'en_1', nome: 'Primeira divisão inglesa', pais: 'en', nivel: 1, vagas: 20, ativa: false } // sem clubes ainda
+  { id: 'es_1', nome: 'Primeira divisão espanhola', pais: 'es', nivel: 1, vagas: 20, sobem: 0, descem: 0, ativa: true }, { id: 'en_1', nome: 'Primeira divisão inglesa', pais: 'en', nivel: 1, vagas: 20, sobem: 0, descem: 0, ativa: true } // clubes em espanha.js e inglaterra.js. Sem segunda divisão, ninguém cai
 ],
 // equipe: qual time do clube disputa. Hoje existem 'principal' e 'sub17'; um time de aspirantes entraria aqui, e não como clube novo
 campeonatos: [

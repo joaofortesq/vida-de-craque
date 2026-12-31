@@ -2,7 +2,7 @@
 // node ferramentas/nacional.mjs [carreiras] [anos]
 import fs from 'fs'; import vm from 'vm'; import path from 'path'; import { fileURLToPath } from 'url';
 const J = path.join(path.dirname(fileURLToPath(import.meta.url)), '../platform/android/app/src/main/assets/carreira/js/'), w = { matchMedia: () => ({ matches: false }), VC: {}, console }; w.window = w; vm.createContext(w);
-for (const f of ['universo', 'dados', 'nacional']) vm.runInContext(fs.readFileSync(J + f + '.js', 'utf8'), w); w.VC.esc = t => String(t); let refeitos = 0; w.VC.anota = () => { refeitos++; };
+for (const f of ['universo', 'espanha', 'inglaterra', 'dados', 'nacional']) vm.runInContext(fs.readFileSync(J + f + '.js', 'utf8'), w); w.VC.esc = t => String(t); let refeitos = 0; w.VC.anota = () => { refeitos++; };
 const VC = w.VC, N = VC.nacional, U = VC.universo, mal = []; let ok = 0; const v = (t, a, e = true) => { const x = JSON.stringify(a), y = JSON.stringify(e); x === y ? ok++ : mal.push(`${t}: veio ${String(x).slice(0, 160)}, esperava ${String(y).slice(0, 160)}`); }, cp = x => JSON.parse(JSON.stringify(x));
 const [CAR, ANOS] = [+process.argv[2] || 100, +process.argv[3] || 25], carreira = k => ({ fase: 'base', dia: 1, at: { nome: 'A' + k, sobrenome: 'B' }, inicial: { fin: 40 + k / 7 } });
 // ---------- Tabela de jogos ----------
