@@ -1,0 +1,3 @@
+// Só com botões: abre o Jogo rápido e a partida pelo controle (o emulador.sh aperta) e conta o que chegou
+(async () => { const dorme = m => new Promise(r => setTimeout(r, m)), diz = t => console.log('ROTEIRO ' + t); const pad = VC.ponte.pad, ve = []; VC.ponte.pad = (...a) => { if (a[1]) ve.push(a[1]); pad(...a); }; const joga = VC.principal.joga; VC.principal.joga = async o => { diz('controle abriu a partida: ' + (o.nomes || []).join(' x ')); const r = await joga(o); diz('voltou ' + JSON.stringify(r).slice(0, 200)); return r; };
+await dorme(4000); document.querySelector('#rapido').click(); diz('jogo rapido aberto. ' + document.querySelector('#qualcontrole').textContent); await dorme(45000); diz('botoes nos menus: ' + ve.join()); })();

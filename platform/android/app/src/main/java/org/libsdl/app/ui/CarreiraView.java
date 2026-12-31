@@ -151,7 +151,7 @@ public class CarreiraView extends WebView {
             if (foto != null) foto.onReceiveValue(codigo == Activity.RESULT_OK && dados != null && dados.getData() != null ? new Uri[] { dados.getData() } : null);
             foto = null;
         } else if (pedido == CAMPO) {
-            jogando = false;
+            jogando = false; soltaPad(); // o botao que abriu o jogo foi solto la no campo
             String r = dados != null ? dados.getStringExtra("resultado") : null;
             if (dados != null) Qualidade.mede(tela, dados.getStringExtra("medida"), campoModo);
             js("VC.ponte.resultado(" + (r == null || r.isEmpty() ? "{falhou:true}" : r) + ")");
@@ -192,6 +192,7 @@ public class CarreiraView extends WebView {
                 } catch (Exception e) { jogando = false; js("VC.ponte.resultado({falhou:true})"); }
             });
         }
+        @JavascriptInterface public String controle() { return Controle.nome(); }
         @JavascriptInterface public String pasta() { return pasta.getAbsolutePath() + "/"; }
         @JavascriptInterface public void arquivo(String n, String d) { try (FileOutputStream o = new FileOutputStream(new File(pasta, new File(n).getName()))) { o.write(Base64.decode(d, Base64.DEFAULT)); } catch (Exception e) { android.util.Log.e("CARREIRA", "arquivo " + n, e); } }
         @JavascriptInterface public void limpa(int ate) { // aparencias antigas: o motor ja soltou as de duas trocas atras

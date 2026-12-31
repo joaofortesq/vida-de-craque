@@ -40,6 +40,7 @@ rodada() { # nome, args
     universo) sleep 38; foto universo_1; sleep 9; foto universo_2; sleep 70; foto universo_3; sleep 40; foto universo_4; sleep 60; foto universo_5; for i in 1 2 3 4 5 6; do toca 500 885 500 885 60; sleep 15; done; foto universo_6 ;;
     clube) for i in $(seq 50); do sleep 12; [ $((i % 3)) = 0 ] && foto clube_$i; [ $i -gt 14 ] && toca 500 885 500 885 60; adb logcat -d | grep -q 'ROTEIRO clube fim' && break; done; sleep 4; foto clube_fim ;;
     liga) for i in $(seq 85); do sleep 12; [ $((i % 3)) = 0 ] && foto liga_$i; adb shell dumpsys window | grep -q 'Application Not Responding' && { toca 500 630 500 630 60; sleep 3; }; [ $i -gt 8 ] && toca 500 885 500 885 60; adb logcat -d | grep -q 'ROTEIRO liga fim' && break; done; sleep 4; foto liga_fim ;;
+    controle) sleep 45; foto controle_1; pad 96; sleep 3; foto controle_2; tecl 96; sleep 100; foto controle_3; pad 99; sleep 2; tecl 99; sleep 2; tecl 97; sleep 2; pad 103; sleep 2; pad 108; sleep 4; foto controle_4_pausa; tecl 97; sleep 3; foto controle_5; adb logcat -d | grep JNI_BTN | cut -c1-160 | tail -20 ;;
     nacional) sleep 50; for i in $(seq 14); do foto nacional_$i; sleep 8; done ;;
     peneira) for i in $(seq 40); do sleep 25; adb shell dumpsys window | grep -q 'Application Not Responding' && { toca 500 630 500 630 60; sleep 3; }; [ $i -gt 12 ] && toca 500 885 500 885 60; [ $((i % 4)) = 0 ] && foto peneira_$i; adb logcat -d | grep -q 'ROTEIRO peneira fase' && break; done; sleep 6; foto peneira_fim ;;
     fim) sleep 170; foto fim_1; sleep 90; foto fim_2; sleep 70; foto fim_3; toca 500 885 500 885 60; sleep 20; foto fim_4 ;;
@@ -59,6 +60,8 @@ rodada() { # nome, args
   adb shell am force-stop $P; sleep 3
 }
 pad() { adb shell input gamepad keyevent "$@"; }
+tecl() { adb shell input keyboard keyevent "$@"; } # botao de controle que chega marcado como teclado
+rodada controle
 rodada criador
 rodada vida
 rodada tarefa

@@ -21,8 +21,26 @@ public final class Controle {
     private Controle() {}
 
     public static boolean veioDoControle(InputEvent e) {
-        int s = e.getSource();
+        if (deControle(e.getSource())) return true;
+        if (!(e instanceof KeyEvent)) return false; // o painel de toque do PS4 chega como mouse e nao e analogico
+        // Ha controles que mandam os botoes como teclado: vale o codigo do botao ou o aparelho de onde ele veio
+        int k = ((KeyEvent) e).getKeyCode();
+        return KeyEvent.isGamepadButton(k) || (deJogo(e.getDevice()) && (traduz(k) >= 0 || (k >= KeyEvent.KEYCODE_DPAD_UP && k <= KeyEvent.KEYCODE_DPAD_RIGHT)));
+    }
+
+    private static boolean deControle(int s) {
         return (s & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD || (s & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
+    }
+
+    private static boolean deJogo(InputDevice d) { return d != null && !d.isVirtual() && deControle(d.getSources()); }
+
+    /** Nome do controle que o Android esta vendo agora, ou vazio. */
+    public static String nome() {
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice d = InputDevice.getDevice(id);
+            if (deJogo(d) && d.getMotionRange(MotionEvent.AXIS_X, InputDevice.SOURCE_JOYSTICK) != null) return d.getName();
+        }
+        return "";
     }
 
     private static int traduz(int k) {
