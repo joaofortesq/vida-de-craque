@@ -6,27 +6,7 @@
 
 #ifdef __ANDROID__
 bool NaPonte() { return true; }
-#ifdef _WIN32
-// Se o motor cair, o endereco de cada chamada vai para o registro da carreira (registro.txt)
-static LONG WINAPI Caiu(EXCEPTION_POINTERS *e) {
-  static bool ja = false; if (ja) return EXCEPTION_EXECUTE_HANDLER; ja = true; const char *base = (const char*)GetModuleHandleA(0);
-  fprintf(stderr, "QUEDA %08lx linha %lu acesso %llx\n", (unsigned long)e->ExceptionRecord->ExceptionCode, (unsigned long)GetCurrentThreadId(), e->ExceptionRecord->NumberParameters > 1 ? (unsigned long long)e->ExceptionRecord->ExceptionInformation[1] : 0ull);
-  CONTEXT c = *e->ContextRecord;
-  for (int k = 0; k < 24 && c.Rip; k++) {
-    HMODULE m = 0; char nome[MAX_PATH] = "?"; GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)c.Rip, &m); if (m) GetModuleFileNameA(m, nome, MAX_PATH); const char *n = strrchr(nome, '\\');
-    fprintf(stderr, "QUEDA %s 0x%llx\n", n ? n + 1 : nome, m && (const char*)m != base ? (unsigned long long)(c.Rip - (DWORD64)m) : (unsigned long long)(c.Rip - (DWORD64)base + 0x140000000ull));
-    DWORD64 b = 0; PRUNTIME_FUNCTION f = RtlLookupFunctionEntry(c.Rip, &b, 0);
-    if (f) { void *h = 0; DWORD64 q = 0; RtlVirtualUnwind(UNW_FLAG_NHANDLER, b, c.Rip, f, &c, &h, &q, 0); } else { if (IsBadReadPtr((void*)c.Rsp, 8)) break; c.Rip = *(DWORD64*)c.Rsp; c.Rsp += 8; }
-  }
-  fflush(stderr); return EXCEPTION_EXECUTE_HANDLER;
-}
-#endif
-
-void PonteComeca() {
-#ifdef _WIN32
-  SetUnhandledExceptionFilter(Caiu);
-#endif
- }
+void PonteComeca() {}
 void PonteFimDeJogo() {}
 #else
 
@@ -97,7 +77,8 @@ void Atende(const std::string &linha) {
 #endif
 }
 
-void Ouve() { std::string l; while (std::getline(std::cin, l)) { if (!l.empty() && l.back() == '\r') l.pop_back(); if (!l.empty()) Atende(l); } sai = true; std::_Exit(0); } // o programa que abriu o motor fechou: nao sobra janela orfa
+char ultimoPedido[160] = "";
+void Ouve() { std::string l; while (std::getline(std::cin, l)) { if (!l.empty() && l.back() == '\r') l.pop_back(); if (!l.empty()) { snprintf(ultimoPedido, sizeof(ultimoPedido), "%s", l.c_str()); Atende(l); } } sai = true; std::_Exit(0); } // o programa que abriu o motor fechou: nao sobra janela orfa
 
 void Conta() {
   bool cidade = false, campo = false; int vez = 0;
@@ -122,8 +103,27 @@ void Conta() {
 }
 
 void PonteFimDeJogo() { acabou = true; }
+#ifdef _WIN32
+// Se o motor cair, o endereco de cada chamada vai para o registro da carreira (registro.txt)
+static LONG WINAPI Caiu(EXCEPTION_POINTERS *e) {
+  static bool ja = false; if (ja) return EXCEPTION_EXECUTE_HANDLER; ja = true; const char *base = (const char*)GetModuleHandleA(0);
+  fprintf(stderr, "QUEDA pedido: %s\n", ultimoPedido); fprintf(stderr, "QUEDA %08lx linha %lu acesso %llx\n", (unsigned long)e->ExceptionRecord->ExceptionCode, (unsigned long)GetCurrentThreadId(), e->ExceptionRecord->NumberParameters > 1 ? (unsigned long long)e->ExceptionRecord->ExceptionInformation[1] : 0ull);
+  CONTEXT c = *e->ContextRecord;
+  for (int k = 0; k < 24 && c.Rip; k++) {
+    HMODULE m = 0; char nome[MAX_PATH] = "?"; GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)c.Rip, &m); if (m) GetModuleFileNameA(m, nome, MAX_PATH); const char *n = strrchr(nome, '\\');
+    fprintf(stderr, "QUEDA %s 0x%llx\n", n ? n + 1 : nome, m && (const char*)m != base ? (unsigned long long)(c.Rip - (DWORD64)m) : (unsigned long long)(c.Rip - (DWORD64)base + 0x140000000ull));
+    DWORD64 b = 0; PRUNTIME_FUNCTION f = RtlLookupFunctionEntry(c.Rip, &b, 0);
+    if (f) { void *h = 0; DWORD64 q = 0; RtlVirtualUnwind(UNW_FLAG_NHANDLER, b, c.Rip, f, &c, &h, &q, 0); } else { if (IsBadReadPtr((void*)c.Rsp, 8)) break; c.Rip = *(DWORD64*)c.Rsp; c.Rsp += 8; }
+  }
+  fflush(stderr); return EXCEPTION_EXECUTE_HANDLER;
+}
+#endif
+
 void PonteComeca() {
   if (!NaPonte()) return; static bool ja = false; if (ja) return; ja = true;
+#ifdef _WIN32
+  SetUnhandledExceptionFilter(Caiu);
+#endif
   std::thread(Ouve).detach(); std::thread(Conta).detach();
 }
 #endif
