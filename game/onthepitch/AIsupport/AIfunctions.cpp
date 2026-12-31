@@ -1202,6 +1202,7 @@ void AI_GetPass(Player *player, e_FunctionType passType, const Vector3 &inputDir
 
   Player *bestTargetPlayer = player;
   Vector3 autoTarget = manualTarget;
+  bool encontro = false; // carreira: ja mira onde quem corre vai estar
 
   if (forcedTargetPlayer) {
 
@@ -1214,6 +1215,7 @@ void AI_GetPass(Player *player, e_FunctionType passType, const Vector3 &inputDir
 
     autoTarget = forcedTargetPlayer->GetPosition() +
                  forcedTargetPlayer->GetMovement() * passDuration; // correct for pass duration
+    { Vector3 q; float t, f; if (passType != e_FunctionType_HighPass && Carreira::Get().Encontro(player, forcedTargetPlayer, passType == e_FunctionType_LongPass, q, t, f)) { autoTarget = q; encontro = true; } }
 
   } else {
 
@@ -1302,7 +1304,7 @@ void AI_GetPass(Player *player, e_FunctionType passType, const Vector3 &inputDir
   }
 
   Vector3 offset;
-  if (passType == e_FunctionType_LongPass) {
+  if (passType == e_FunctionType_LongPass && !encontro) {
     float targetDistance = autoTargetRel.GetLength()   * adaptedAutoDirectionBias +
                            manualTargetRel.GetLength() * (1.0f - adaptedAutoDirectionBias);
     offset = Vector3(-player->GetTeam()->GetSide() * targetDistance * 0.2f, 0, 0);

@@ -3,6 +3,7 @@
 #include <unordered_map>
 #include "base/geometry/trianglemeshutils.hpp"
 #include "humanoid.hpp"
+#include "../../../carreira/carreira.hpp"
 
 #include "humanoid_utils.hpp"
 
@@ -630,6 +631,7 @@ void HumanoidBase::MoveAtleta() {
     const unsigned long agora = match->GetPreviousPutTime_ms(); l.dt = match->GetPause() || agora <= naturalAntes_ms ? 0 : (agora - naturalAntes_ms) * 0.001f; naturalAntes_ms = agora;
     l.base = fullbodyOffset; l.movimento = fetchedbuf_animApplyBuffer.anim; l.quadro = fetchedbuf_animApplyBuffer.frameNum; l.funcao = fetchedbuf_animApplyBuffer.funcao; l.ateToque = fetchedbuf_animApplyBuffer.ateToque < 0 ? -1 : fetchedbuf_animApplyBuffer.ateToque * 0.01f;
     l.bola = match->GetBall()->GetBallGeom()->GetDerivedPosition(); l.goleiro = goleiro > 0; l.longe = atleta->Nivel() == 2; l.emJogo = !match->GetPause(); l.dono = (l.bola - l.base).Get2D().GetLength() < 1.6f;
+    l.finta = Carreira::Get().FintaAgora(player, l.haFinta, l.ladoFinta);
   }
   if (natural) natural->Aplica(p, l);
   { static const bool mede = std::getenv("VDC_MEDEMOV") != 0; if (mede) Naturalidade::Mede(p, l, player->GetID()); }
@@ -2640,6 +2642,8 @@ Vector3 HumanoidBase::CalculatePhysicsVector(Animation *anim, bool useDesiredMov
   bool mod_CheatBodyDirection = false;
 
   float accelerationMultiplier = 0.5f + _cache_AccelerationFactor;
+  const float embalo = Carreira::Get().Embalo(player); // carreira: na finta o atleta gira e arranca mais rapido que na corrida
+  if (embalo > 0) { stat_agility = std::min(1.0f, stat_agility + 0.35f * embalo); maxAngleMod_underAnimAngle += (0.28f * pi - maxAngleMod_underAnimAngle) * 0.7f * embalo; maxAngleMod_overAnimAngle += (0.20f * pi - maxAngleMod_overAnimAngle) * 0.7f * embalo; maxAngleMod_straightAnimAngle += (0.24f * pi - maxAngleMod_straightAnimAngle) * 0.7f * embalo; accelerationMultiplier *= 1.0f + 0.7f * embalo; powerFactor += (1.0f - powerFactor) * embalo; }
 
 
   // rotate anim towards desired angle
@@ -2840,6 +2844,7 @@ Vector3 HumanoidBase::CalculatePhysicsVector(Animation *anim, bool useDesiredMov
         float maxAngleFactor = 1.0f * (timeStep_ms / 1000.0f);
         maxAngleFactor *= (0.7f + 0.3f * stat_agility);
         if (!touch) maxAngleFactor *= 1.5f;
+        maxAngleFactor *= 1.0f + 2.2f * embalo;
         radian maxAngle = maxAngleFactor * pi;
         float veloFactor = std::pow(
             NormalizedClamp(temporalMovement.GetLength(), 0, sprintVelocity),
@@ -2890,7 +2895,7 @@ Vector3 HumanoidBase::CalculatePhysicsVector(Animation *anim, bool useDesiredMov
       //   maxChange *= clamp(frameBias, 0.1f, 1.0f);
       // }
 
-      maxChange *= powerFactor;
+      maxChange *= powerFactor * (1.0f + 1.4f * embalo);
 
       float desiredLength = toDesired.GetLength();
       float maxAddition = maxChange * timeStep_ms;

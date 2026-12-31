@@ -49,6 +49,7 @@ class PlayerBase {
     inline e_FunctionType GetCurrentFunctionType() const { return humanoid->GetCurrentFunctionType(); }
     inline e_FunctionType GetPreviousFunctionType() const { return humanoid->GetPreviousFunctionType(); }
 
+    void RefazPasso() { humanoid->RefazPasso(); }
     void TripMe(const Vector3 &tripVector, int tripType) { humanoid->TripMe(tripVector, tripType); }
 
     void RequestCommand(PlayerCommandQueue &commandQueue);

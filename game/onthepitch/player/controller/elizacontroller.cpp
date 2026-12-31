@@ -861,17 +861,22 @@ void ElizaController::Reset() {
 void ElizaController::GetOnTheBallCommands(std::vector<PlayerCommand> &commandQueue, Vector3 &rawInputDirection, float &rawInputVelocityFloat) {
 
   if (Carreira::Get().Respeita(CastPlayer())) return;
-  const bool pediu = Carreira::Get().Pedido(CastPlayer());
+  bool pediu = Carreira::Get().Pedido(CastPlayer());
   if (pediu && !Carreira::Get().Exercicio()) { // o atleta pediu e pode receber: a bola vai nele, sem ficar escolhendo
     Player *eu = Carreira::Get().Atleta(); std::vector<PlayerImage> op; _mentalImage->GetTeamPlayerImages(abs(team->GetID() - 1), -1, op);
     float longe = (eu->GetPosition() - CastPlayer()->GetPosition()).GetLength(), curto = _GetPassingOdds(eu, e_FunctionType_ShortPass, op);
-    const float ld = -team->GetSide(); Vector3 p = CastPlayer()->GetPosition(), q = eu->GetPosition();
+    const float ld = -team->GetSide(); Vector3 p = CastPlayer()->GetPosition(), q = eu->GetPosition(), ponto; float quando, forca, risco = 0; bool segura = false;
+    if (Carreira::Get().Encontro(CastPlayer(), eu, false, ponto, quando, forca, &risco)) { curto = clamp(1.0f - risco, 0.0f, 1.0f); longe = (ponto - p).GetLength(); q = ponto; Player *aperta = AI_GetClosestPlayer(oppTeam, p, false); segura = curto < 0.45f && Carreira::Get().HaPedido() < 1.4f && (!aperta || (aperta->GetPosition() - p).GetLength() > 2.2f); } // o caminho que vale e o do encontro
     bool cruza = p.coords[0] * ld > pitchHalfW - 34 && fabs(p.coords[1]) > 12 && q.coords[0] * ld > pitchHalfW - 20 && fabs(q.coords[1]) < 15;
-    bool alto = cruza || (longe > 12 && (curto < 0.25f || longe > 30));
+    const float peloAlto = longe > 12 ? _GetPassingOdds(eu, e_FunctionType_HighPass, op) : 0;
+    if (curto < 0.25f && !segura && !cruza && peloAlto < 0.3f && longe > 6) pediu = false; // nem por baixo nem por cima: joga normal, sem entregar a bola
+    else {
+    if (segura && !cruza) { AI_GetBestDribbleMovement(match, player->GetID(), _mentalImage, rawInputDirection, rawInputVelocityFloat, team->GetTeamData()->GetTactics()); return; } // ninguem livre no caminho ainda: segura um instante
+    bool alto = cruza || (longe > 14 && ((curto < 0.25f && peloAlto >= 0.3f) || longe > 36));
     if (alto) { _AddPass(commandQueue, eu, e_FunctionType_HighPass); _AddPass(commandQueue, eu, e_FunctionType_ShortPass); }
     else { if (Carreira::Get().pedidoNaFrente) _AddPass(commandQueue, eu, e_FunctionType_LongPass); _AddPass(commandQueue, eu, e_FunctionType_ShortPass); if (longe > 12) _AddPass(commandQueue, eu, e_FunctionType_HighPass); }
     rawInputDirection = (q - p).GetNormalized(player->GetDirectionVec()); rawInputVelocityFloat = dribbleVelocity; // ja vira o corpo para ele
-    return;
+    return; }
   }
   if (!pediu && _FinalizaDePrimeira(commandQueue)) {
     AI_GetBestDribbleMovement(match, player->GetID(), _mentalImage, rawInputDirection, rawInputVelocityFloat, team->GetTeamData()->GetTactics());
@@ -968,6 +973,7 @@ void ElizaController::GetOnTheBallCommands(std::vector<PlayerCommand> &commandQu
         float passingOddsShort = _GetPassingOdds(mates.at(i), e_FunctionType_ShortPass, opponentPlayerImages);
         float passingOddsLong  = _GetPassingOdds(mates.at(i), e_FunctionType_LongPass,  opponentPlayerImages);
         float passingOddsHigh  = _GetPassingOdds(mates.at(i), e_FunctionType_HighPass,  opponentPlayerImages);
+        if (ele) { Vector3 q; float quando, forca, risco = 0; if (Carreira::Get().Encontro(CastPlayer(), mates.at(i), false, q, quando, forca, &risco)) { passingOddsShort = clamp(1.0f - risco, 0.0f, 1.0f); passingOddsLong = 0; passingOddsHigh *= 0.8f; } } // o caminho que vale e o do encontro
         if (passingOddsShort >= passingOddsLong && passingOddsShort >= passingOddsHigh) {
           mateRating.passRating = passingOddsShort;
           mateRating.passType = e_FunctionType_ShortPass;

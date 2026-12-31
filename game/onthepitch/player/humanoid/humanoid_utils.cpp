@@ -277,6 +277,7 @@ Vector3 GetBallControlVector(Ball *ball, Player *player, const Vector3 &nextStar
   // the player to lose the ball or trigger an unwanted autoswitch!
   bool isKnockOn = (currentAnim->originatingCommand.modifier & e_PlayerCommandModifier_KnockOn) != 0;
   float maxDelayTime = isKnockOn ? 0.70f : 0.32f;
+  if (!isKnockOn && Carreira::Get().Preso() && player == Carreira::Get().Atleta()) maxDelayTime = 0.13f + 0.19f * NormalizedClamp(player->GetClosestOpponentDistance(), 3.0f, 8.0f); // marcador chegando: bola colada no pe
   float desiredDelayTime =
       std::min(std::pow(NormalizedClamp(desiredVelocity, 0.0f, sprintVelocity), 1.5f) *
                    0.25f +

@@ -184,7 +184,7 @@ void Humanoid::Process() {
 
     }
 
-    if (!frameNumPredicate) mayReQueue = false;
+    if (!frameNumPredicate && !refaz) mayReQueue = false;
     //if (CastPlayer()->GetDebug()) printf("frameNumPredicate: %s\n", frameNumPredicate ? "true" : "false");
   }
 
@@ -209,6 +209,8 @@ void Humanoid::Process() {
     }
   }
 
+
+  if (refaz > 0) { refaz--; if (interruptAnim == e_InterruptAnim_None && currentAnim->functionType != e_FunctionType_Trip && currentAnim->functionType != e_FunctionType_Sliding && currentAnim->functionType != e_FunctionType_Special) mayReQueue = true; }
 
   // okay, see if we need to requeue
 
@@ -279,6 +281,7 @@ void Humanoid::Process() {
     }
 
     if (found) {
+      refaz = 0;
       startPos = spatialState.position;
       startAngle = spatialState.angle;
 
@@ -551,10 +554,18 @@ void Humanoid::Process() {
           float lado = -team->GetSide(); Vector3 eu = player->GetPosition(), ele = targetPlayer->GetPosition();
           bool cruzamento = eu.coords[0] * lado > pitchHalfW - 34 && fabs(eu.coords[1]) > 12 && ele.coords[0] * lado > pitchHalfW - 20 && fabs(ele.coords[1]) < 17;
           Vector3 cai = ele + targetPlayer->GetMovement() * (cruzamento ? 0.45f : 0.7f);
+          if (!cruzamento && targetPlayer == Carreira::Get().Atleta()) for (int i = 0; i < 3; i++) cai = Carreira::Get().Vai(targetPlayer, clamp(0.65f + (cai - eu).Get2D().GetLength() * 0.031f, 1.0f, 2.4f) * 0.97f, Carreira::Get().PediuNaFrente(targetPlayer)); // o tempo de voo de GetLobVector
           if (cruzamento) cai.coords[0] = lado * std::min(cai.coords[0] * lado, pitchHalfW - 6.0f);
           // so quando o pe esta mesmo virado para la; senao fica o passe do motor
           if (fabs((cai - eu).Get2D().GetAngle2D(touchVec.Get2D())) < 0.35f * pi) { touchVec = GetLobVector(match, CastPlayer(), cai, cruzamento ? 1.0f : 0.8f, cruzamento); zcurve = 0; }
           if (std::getenv("VDC_DIARIO")) printf("LOB cruza %d angulo %.2f bola %.1f %.1f alvo %.1f %.1f v %.1f %.1f %.1f cai1s %.1f %.1f %.1f bumpy %.2f\n", cruzamento, fabs((cai - eu).Get2D().GetAngle2D(touchVec.Get2D())), match->GetBall()->Predict(0).coords[0], match->GetBall()->Predict(0).coords[1], cai.coords[0], cai.coords[1], touchVec.coords[0], touchVec.coords[1], touchVec.coords[2], match->GetBall()->Predict(1400).coords[0], match->GetBall()->Predict(1400).coords[1], match->GetBall()->Predict(1400).coords[2], bumpyRideBias);
+        }
+
+        // carreira: rasteira no ponto em que a bola e quem corre chegam juntos
+        Vector3 ponto; float quando = 0, forcaPasse = 0; bool encontro = false;
+        if (targetPlayer && currentAnim->functionType != e_FunctionType_HighPass && !(currentAnim->originatingCommand.touchInfo.mira && currentAnim->originatingCommand.touchInfo.forcedTargetPlayer == 0) && Carreira::Get().Encontro(CastPlayer(), targetPlayer, currentAnim->functionType == e_FunctionType_LongPass, ponto, quando, forcaPasse)) {
+          Vector3 rel = (ponto - match->GetBall()->Predict(0)).Get2D();
+          if (fabs(rel.GetAngle2D(touchVec.Get2D())) < (CastPlayer() == Carreira::Get().Atleta() ? 0.16f : 0.42f) * pi) { encontro = true; zcurve = 0; touchVec = rel.GetNormalized(0) * forcaPasse; }
         }
 
         touchVec = touchVec * (1.0f - bumpyRideBias) + currentBallVec * bumpyRideBias;
@@ -570,6 +581,7 @@ void Humanoid::Process() {
         radian xRot = touchVec.GetNormalized(0).coords[1] * (clamp(touchVec.GetLength(), 0.0, 15.0) * forwardness);
         radian yRot = touchVec.GetNormalized(0).coords[0] * (clamp(touchVec.GetLength(), 0.0, 15.0) * forwardness);
         match->GetBall()->SetRotation(xRot, yRot, zcurve, 0.9f * (1.0f - bumpyRideBias));
+        if (encontro && bumpyRideBias < 0.35f) { const float erro = (random(-1, 1) + random(-1, 1)) * 0.035f * (1.25f - CastPlayer()->GetStat("technical_shortpass")); Carreira::Get().AcertaPasse(targetPlayer, ponto, quando); match->GetBall()->SetMomentum(match->GetBall()->GetMovement().GetRotated2D(erro)); }
 
         team->SetLastTouchPlayer(CastPlayer(), GetTouchTypeForBodyPart(currentAnim->anim->GetVariable("touch_bodypart")));
         Carreira::Get().Passe(CastPlayer());
@@ -1235,7 +1247,7 @@ bool Humanoid::SelectAnim(const PlayerCommand &command, e_InterruptAnim localInt
   // /optimizations
 
 
-  if (localInterruptAnim == e_InterruptAnim_ReQueue) {
+  if (localInterruptAnim == e_InterruptAnim_ReQueue && !refaz) {
 
     float focusDistance = (match->GetDesignatedPossessionPlayer()->GetPosition() - spatialState.position).GetLength();
 
@@ -1801,7 +1813,7 @@ bool Humanoid::SelectAnim(const PlayerCommand &command, e_InterruptAnim localInt
 
   // check if we really want to requeue; if the anim we dug up is actually better than the current
 
-  if (localInterruptAnim == e_InterruptAnim_ReQueue && selectedAnimID != -1 && currentAnim->positions.size() > 1 && positions_tmp.size() > 1) {
+  if (localInterruptAnim == e_InterruptAnim_ReQueue && !refaz && selectedAnimID != -1 && currentAnim->positions.size() > 1 && positions_tmp.size() > 1) {
 
     // don't requeue to same quadrant
     if (currentAnim->functionType == command.desiredFunctionType &&

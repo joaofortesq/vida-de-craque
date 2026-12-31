@@ -62,7 +62,20 @@ class Carreira {
     float TempoComABola() const { return comBola ? Agora() - ganhouEm : 0; }
     bool PediuAgora() const { return Agora() - pediuEm < 4.0f; }
 
-    void Dribla();                                       // botao de drible: sai para o lado livre e deixa o marcador no lugar
+    // Fintas: o direcional diz qual. Para o lado: corte seco. Para tras: puxada. Para a frente: sai pelo lado livre. Solto: pedalada.
+    // Dois toques: caneta com o marcador colado, chapeu se ele esta a um passo, e bola na frente se nao ha ninguem
+    enum Finta { NENHUMA, CORTE, PUXADA, PEDALADA, CANETA, CHAPEU, ARRANCA };
+    void Dribla();                                       // botao de drible
+    float Embalo(const PlayerBase *p) const;             // 0 a 1: durante a finta o corpo gira e arranca mais rapido
+    int FintaAgora(const PlayerBase *p, float &ha, float &lado) const { ha = Agora() - fintaEm; lado = fintaLado; return p && static_cast<const PlayerBase*>(quemFinta) == p && ha < 0.6f ? finta : 0; } // so para o desenho do corpo
+
+    // Passe que encontra quem corre: onde a bola e o companheiro chegam juntos, e a forca para isso. false: segue o passe do motor
+    bool Encontro(Player *de, Player *para, bool longo, Vector3 &ponto, float &quando, float &forca, float *risco = 0) const; // risco: 0 caminho livre, 1 ou mais um rival chega antes
+    void AcertaPasse(Player *para, const Vector3 &ponto, float quando); // confere na bola de verdade (grama e efeito) e corrige a forca
+    Vector3 Vai(Player *p, float t, bool naFrente) const; // onde ele vai estar daqui a t segundos
+    bool BuscaPasse(Vector3 &onde, float &falta) const { onde = praMimOnde; falta = praMimEm - Agora(); return PasseParaMim() && falta > 0.3f; } // o passe vem: onde encontrar a bola, e em quanto tempo
+    float HaPedido() const { return Agora() - pediuEm; }
+    bool PediuNaFrente(const Player *para) const { return para == atleta && pedidoNaFrente && PediuAgora(); }
     bool Driblando(Vector3 &direcao) const { if (Agora() > dribleAte) return false; direcao = dribleDir; return true; }
     bool Enganado(PlayerBase *p) const;
     bool Respeita(Player *rival) const;                  // o marcador chega, mas da um tempo antes do bote
@@ -104,10 +117,11 @@ class Carreira {
 
     int gols, assist, passes, certos, desarmes, chutes, noAlvo, perdas, seguidos;
     float moral = 55, pediuEm = -99, pedidoPode = 0, pedidoDura = 1, sorte = 0, sorteEm = -99, ganhouEm = 0, dribleAte = 0, driblePode = 0; bool comBola = false; int recusa = 0; Vector3 dribleDir;
+    void Finge(); int finta = 0, querFinta = 0; float fintaEm = -99, fintaLado = 1, querAte = 0, botaoEm = -99, abriuEm = -99; Vector3 querDir; const PlayerBase *quemFinta = 0; const void *ultimoR = 0; int ultimaFinta = 0;
     std::map<const void*, float> enganados, pertoDesde;
     void MudaMoral(float q) { moral = clamp(moral + q, 5.0f, 100.0f); }
-    float pedidoAte, praMimAte, foiAte; bool vaiNaBola; void Decide();
-    Player *ultimo, *recebeu; int ultimoTime; bool passeNoAr, chuteNoAr; float passeEm, chuteEm;
+    float pedidoAte, praMimAte, foiAte, praMimEm = -99; Vector3 praMimOnde; bool vaiNaBola; void Decide();
+    Player *ultimo, *recebeu; int ultimoTime; bool passeNoAr, chuteNoAr; float passeEm = -99, chuteEm = -99;
 
     void Ensina(); void Dica(int d, int botao, float dura = 0.7f);
     int dica = 0, botao = 0, situacao = 0; float dicaAte = 0, ensinaEm = 0; bool zonaCruzar = false; int marcaTipo[2] = { 0, 0 }; Vector3 marcaPos[2];

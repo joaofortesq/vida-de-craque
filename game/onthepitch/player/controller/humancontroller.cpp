@@ -65,11 +65,6 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
   _SetInput(rawInputDirection, rawInputVelocityFloat);
 
 
-  // carreira: sem a bola, os botoes de passe pedem
-  if (Carreira::Get().Preso() && hid->GetButton(e_ButtonFunction_Switch) && !hid->GetPreviousButtonState(e_ButtonFunction_Switch)) Carreira::Get().Dribla();
-  for (e_ButtonFunction f : { e_ButtonFunction_ShortPass, e_ButtonFunction_LongPass, e_ButtonFunction_HighPass })
-    if (hid->GetButton(f) && !hid->GetPreviousButtonState(f) && !CastPlayer()->HasPossession() && team->GetID() == 0) Carreira::Get().Pede(f != e_ButtonFunction_ShortPass);
-
   // clear buffer?
 
   e_FunctionType functionType = CastPlayer()->GetCurrentFunctionType();
@@ -477,6 +472,12 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
     forceMagnet = true;
     extraHaste = true;
   }
+  // carreira: o passe esta vindo. O atleta vai ao encontro da bola, mesmo que um rival tambem chegue perto; so nao vai se o dedo mandar para o lado contrario
+  Vector3 encontro; float faltaPasse = 0; bool busca = false;
+  if (Carreira::Get().PasseParaMim() && !CastPlayer()->HasPossession() && !match->IsInSetPiece()) {
+    Vector3 bola = (match->GetBall()->Predict(clamp(CastPlayer()->GetTimeNeededToGetToBall_ms(), 0, 2500)).Get2D() - player->GetPosition()).GetNormalized(inputDirection);
+    if (inputVelocityFloat <= idleVelocity + 0.1f || inputDirection.GetDotProduct(bola) > -0.6f) { forceMagnet = true; extraHaste = true; busca = Carreira::Get().BuscaPasse(encontro, faltaPasse); }
+  }
   // Never force magnet during actionMode == 2 (charging pass/shot) so player maintains stick aim and running momentum!
   _MovementCommand(commandQueue, forceMagnet, extraHaste);
 
@@ -484,6 +485,10 @@ void HumanController::RequestCommand(PlayerCommandQueue &commandQueue) {
     PlayerCommand &command = commandQueue.at(commandQueue.size() - 1);
     assert(command.desiredFunctionType == e_FunctionType_Movement); // make sure this is the movement command (is probably guaranteed, check out _MovementCommand)
 
+    if (busca) { // chega no ponto do passe junto com a bola, sem parar a corrida
+      Vector3 ate = (encontro - player->GetPosition()).Get2D(); const float d = ate.GetLength();
+      if (d > 0.7f) { command.desiredDirection = ate.GetNormalized(inputDirection); command.desiredVelocityFloat = clamp(d / std::max(0.2f, faltaPasse), (float)dribbleVelocity, (float)sprintVelocity); }
+    }
 /*
     // no magnet
     command.desiredDirection = inputDirection;
@@ -532,6 +537,11 @@ void HumanController::Process() {
   }
 
   _CalculateSituation();
+
+  // carreira: drible, e sem a bola os botoes de passe pedem. Aqui, a cada 10 ms: RequestCommand so roda em alguns quadros da passada, e o toque se perdia
+  if (Carreira::Get().Preso() && hid->GetButton(e_ButtonFunction_Switch) && !hid->GetPreviousButtonState(e_ButtonFunction_Switch)) Carreira::Get().Dribla();
+  for (e_ButtonFunction f : { e_ButtonFunction_ShortPass, e_ButtonFunction_LongPass, e_ButtonFunction_HighPass })
+    if (hid->GetButton(f) && !hid->GetPreviousButtonState(f) && !CastPlayer()->HasPossession() && team->GetID() == 0) Carreira::Get().Pede(f != e_ButtonFunction_ShortPass);
 
   // gesto na tela?
 

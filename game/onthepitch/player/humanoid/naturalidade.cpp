@@ -82,14 +82,17 @@ void Naturalidade::Aplica(PoseAtleta &p, const Lance &l) {
 
   // ---------- 2. Peso do corpo ----------
   const float quer = livre && ereto > 0.5f ? ereto : 0; inclina += (quer - inclina) * (1 - std::exp(-dt * 6));
-  const Vector3 tomba = Limita(acel.Get2D() * 0.024f, 0.15f) * inclina;                                   // cai para dentro da curva, para frente na arrancada, para tras na freada
+  // finta: o ombro engana para um lado e o corpo cai para o outro. 1 corte, 2 puxada, 3 pedalada, 4 caneta, 5 chapeu, 6 arrancada
+  const float ff = l.finta ? 1 - Sobe(0.34f, 0.58f, l.haFinta) : 0, sino = l.finta ? std::sin(clamp(l.haFinta / 0.42f, 0.0f, 1.0f) * pi) : 0; const Vector3 ladoF = frente.GetRotated2D(0.5f * pi * l.ladoFinta);
+  Vector3 tomba = Limita(acel.Get2D() * 0.024f, 0.15f + 0.17f * ff) * inclina;                                   // cai para dentro da curva, para frente na arrancada, para tras na freada
+  if (l.finta == 3) tomba += ladoF * (0.22f * std::sin(clamp(l.haFinta / 0.46f, 0.0f, 1.0f) * 2 * pi)) * inclina; else if (l.finta == 1 || l.finta == 4) tomba += ladoF * (l.haFinta < 0.10f ? -0.16f * Sobe(0, 0.10f, l.haFinta) : 0.20f * sino) * inclina; else if (l.finta == 2) tomba += frente * (-0.16f * sino) * inclina; else if (l.finta == 6) tomba += frente * (0.12f * sino) * inclina;
   Quaternion corpo = Giro(Vector3(-tomba.coords[1], tomba.coords[0], 0));
   const bool parado = rapidez < 0.9f && livre; espera += ((parado ? 1.0f : 0.0f) - espera) * (1 - std::exp(-dt * 3)); const float t = relogio + fase;
   const float vento = std::sin(t * 0.83f * passo) + 0.5f * std::sin(t * 1.71f + 1.3f); Vector3 lado = frente.GetRotated2D(0.5f * pi);
   Vector3 quadril = p.pos[0]; quadril.coords[2] += fora0.coords[2]; quadril += lado * ((vento * 0.016f * balanco + descanso * 0.045f * std::sin(t * 0.21f * passo)) * espera);
   // guarda baixa: goleiro com a bola perto e marcador de frente para o dono da bola
   { float g = 0; if (livre && ereto > 0.5f && l.emJogo) { if (l.goleiro) g = 1 - Sobe(18, 34, longeBola); else if (!l.dono && rapidez < 3.6f) g = 0.75f * (1 - Sobe(3.0f, 7.5f, longeBola)); } guarda += (g - guarda) * (1 - std::exp(-dt * 4)); }
-  quadril.coords[2] -= guarda * 0.055f;
+  quadril.coords[2] -= guarda * 0.055f + (l.finta && l.finta != 6 ? 0.050f * sino : 0);
   if (l.goleiro) quadril.coords[2] += guarda * espera * 0.012f * std::sin(t * 7.0f);
   Quaternion q0 = Junta(corpo, pronto[0]);
   Quaternion q1 = Junta(Junta(corpo, pronto[1]), Giro(Vector3((tronco * 0.6f + guarda * 0.13f + 0.012f * std::sin(t * 1.9f) * espera) * ereto, (0.020f * vento * balanco * espera) * ereto, 0.012f * std::sin(t * 0.61f + 2) * espera)));
@@ -151,6 +154,14 @@ void Naturalidade::Aplica(PoseAtleta &p, const Lance &l) {
         Vector3 d = (q.onde - mundo).Get2D(); const float m = 0.10f + 0.030f * std::min(7.0f, rapidez); if (!pisa || d.GetLength() > m) { q.preso = false; q.solta = 1; q.onde = Limita(d, m); d = q.onde; } alvo += d;
       } else if (q.solta > 0.01f) { q.solta *= std::exp(-dt * 13); alvo += q.onde * q.solta; } else q.solta = 0;
       const float fundo = std::min(0.0f, std::min((alvo + sola[k] * PLANTA).coords[2], alvo.coords[2] - 0.075f)); alvo.coords[2] -= fundo;                          // ninguem afunda na grama
+    }
+    if (l.finta && l.haFinta < 0.5f && ereto > 0.4f && !queda) { // o pe da finta
+      const int qual = l.finta == 3 ? (l.haFinta < 0.24f ? 0 : 1) : (l.ladoFinta > 0 ? 0 : 1); if (k == qual) {
+        const float fase = l.finta == 3 ? std::fmod(l.haFinta, 0.24f) / 0.24f : clamp(l.haFinta / 0.26f, 0.0f, 1.0f), s0 = std::sin(fase * pi), sk = k ? 1.0f : -1.0f; Vector3 dl = q0 * osso[s]; const float paraFora = dl.Get2D().GetDotProduct(lado) >= 0 ? 1.0f : -1.0f; (void)sk;
+        if (l.finta == 3) alvo += (frente * (0.34f * s0) + lado * (paraFora * 0.24f * std::sin(fase * 2 * pi - 0.6f)) + Vector3(0, 0, 0.20f * s0)); // passa por cima da bola, de dentro para fora
+        else if (longeBola < 1.3f) { Vector3 vai = bola + Vector3(0, 0, l.finta == 2 ? 0.16f : 0.02f) - alvo; alvo += Limita(vai, 0.42f) * (s0 * (l.finta == 5 ? 0.9f : 0.75f)) + Vector3(0, 0, l.finta == 5 ? 0.16f * s0 : 0); }
+        q.preso = false; q.solta = 0;
+      }
     }
     // duas barras: coxa e canela alcancam o alvo sem mudar o lado do joelho
     const Vector3 anca = p.pos[0] + q0 * osso[s]; const float c1 = osso[s + 1].GetLength(), c2 = osso[s + 2].GetLength(); Vector3 d = alvo - anca; float r = d.GetLength(); const float max = (c1 + c2) * 0.997f, min = std::fabs(c1 - c2) + 0.05f;

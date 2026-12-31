@@ -13,6 +13,7 @@ struct Lance {              // o que o jogador esta fazendo neste quadro
   int funcao = 0;           // e_FunctionType
   float ateToque = -1;      // segundos ate tocar na bola; -1 = nao vai tocar
   Vector3 bola; bool goleiro = false, longe = false, emJogo = true, dono = false;
+  int finta = 0; float haFinta = 9, ladoFinta = 1; // carreira: Carreira::Finta, ha quantos segundos e para que lado
 };
 
 class Naturalidade {

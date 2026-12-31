@@ -258,6 +258,7 @@ class HumanoidBase {
     void ResetPosition(const Vector3 &newPos, const Vector3 &focusPos);
     void OffsetPosition(const Vector3 &offset);
     void TripMe(const Vector3 &tripVector, int tripType);
+    void RefazPasso() { refaz = 12; } // carreira: a finta troca de movimento ja, sem esperar a passada acabar
 
     boost::intrusive_ptr<Node> GetHumanoidNode() { return humanoidNode; }
     boost::intrusive_ptr<Node> GetFullbodyNode() { return fullbodyNode; }
@@ -391,6 +392,7 @@ class HumanoidBase {
     Vector3 previousPosition2D;
 
     e_InterruptAnim interruptAnim;
+    int refaz = 0;
     int reQueueDelayFrames;
     int tripType;
     Vector3 tripDirection;
