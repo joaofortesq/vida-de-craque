@@ -159,8 +159,8 @@ boost::intrusive_ptr < Resource<Surface> > CorpoAtleta::Uniforme(const std::stri
   SDL_Surface *b = base->GetResource()->GetData(), *m = molde->GetResource()->GetData(); const std::vector<std::string> c = Cores(nome);
   if (!b || !m || b->w != m->w || b->h != m->h || b->format->BytesPerPixel != 4 || m->format->BytesPerPixel != 4) { Log(e_Warning, "CorpoAtleta", "Uniforme", "folha do uniforme com formato inesperado"); return base; }
   const char *lv = std::getenv("VDC_LEVE"); const int passo = lv && lv[0] == '1' ? 2 : 1, W = b->w, H = b->h;  // meia resolucao na Leve e na Media
-  Vector3 cam = Hex(c[0]), det = Hex(c[1]), cal = Hex(c[2]), mei = Hex(c[3]), chu = Hex(c[6]), luva = c.size() > 7 ? Hex(c[7]) : cam; const std::string pad = c[4]; const bool goleiro = c.size() > 7;
-  unsigned int tab[6][3]; const Vector3 *cs[6] = { &cam, &det, &cal, &mei, &chu, &luva }; for (int k = 0; k < 6; k++) for (int j = 0; j < 3; j++) tab[k][j] = (unsigned int)(std::sqrt(cs[k]->coords[j] * 1.6f) * 256 + 0.5f);
+  Vector3 cam = Hex(c[0]), det = Hex(c[1]), cal = Hex(c[2]), mei = Hex(c[3]), chu = Hex(c[6]), luva = c.size() > 7 ? Hex(c[7]) : cam; const size_t mais = c[4].find('+'); const std::string pad = c[4].substr(0, mais); const bool tres = mais != std::string::npos; const Vector3 ter = tres ? Hex(c[4].substr(mais + 1)) : det; const bool goleiro = c.size() > 7;
+  unsigned int tab[7][3]; const Vector3 *cs[7] = { &cam, &det, &cal, &mei, &chu, &luva, &ter }; for (int k = 0; k < 7; k++) for (int j = 0; j < 3; j++) tab[k][j] = (unsigned int)(std::sqrt(cs[k]->coords[j] * 1.6f) * 256 + 0.5f);
   auto igual = [&](const Vector3 &x, const Vector3 &y) { return std::fabs(x.coords[0] - y.coords[0]) + std::fabs(x.coords[1] - y.coords[1]) + std::fabs(x.coords[2] - y.coords[2]) < 0.05f; };
   const int barra = igual(cal, det) ? 0 : 1, faixaMeia = igual(mei, det) ? 2 : 1; std::vector<unsigned char> cheia((size_t)W * H * 4);
   for (int y = 0; y < H; y++) {
@@ -171,13 +171,14 @@ boost::intrusive_ptr < Resource<Surface> > CorpoAtleta::Uniforme(const std::stri
       if (qm[0] > 127) {
         cor = 0; const bool frente = v > 0.475f; const float h = frente ? (v - 0.475f) / 0.37f : (0.475f - v) / 0.40f, t = (u - 0.33f) / 0.34f, g = (u - 0.5f) * (u - 0.5f) / (0.062f * 0.062f) + (v - 0.475f) * (v - 0.475f) / (0.046f * 0.046f); // h: da gola a barra
         if (t > 0 && t < 1) {
-          const bool limpo = !frente && t > 0.16f && t < 0.84f;  // costas lisas: o nome e o numero precisam de fundo
-          if (pad == "listras") { if ((int)(t * 7) % 2 == 0 && !limpo) cor = 1; }
-          else if (pad == "faixa") { if (h > 0.42f && h < 0.60f && !limpo) cor = 1; }
+          const bool limpo = !frente && t > 0.23f && t < 0.77f && h < 0.68f;  // costas lisas: o nome e o numero precisam de fundo
+          if (pad == "listras") { if ((int)(t * 7) % 2 == 0 && !limpo) cor = 1; if (tres && !limpo) { const float r = t * 7 - (int)(t * 7 + 0.5f); if (std::fabs(r) < 0.13f) cor = 6; } }  // a terceira cor e o friso entre as listras
+          else if (pad == "faixa") { if (h > 0.42f && h < 0.60f && !limpo) cor = tres ? (h < 0.495f ? 1 : h > 0.525f ? 6 : 0) : 1; }
           else if (pad == "diagonal") { if (frente && std::fabs(h - 0.22f - t * 0.5f) < 0.09f) cor = 1; }
           else if (pad == "metade") { if (t > 0.5f) cor = 1; }
-          else if (pad == "aros") { if (h > 0.12f && (int)(h * 8) % 2 == 1 && !limpo) cor = 1; }
-        } else if (!goleiro && (u < 0.279f || u > 0.721f) && v > 0.31f && v < 0.60f) cor = 1;  // punho da manga
+          else if (pad == "aros") { if (h > 0.12f && !limpo) { const int a = (int)(h * 9); cor = tres ? (a % 3 == 1 ? 6 : a % 3 == 2 ? 1 : 0) : (int)(h * 8) % 2 == 1 ? 1 : 0; } }
+        } else if (pad == "mangas" && !goleiro) cor = 1;
+        else if (!goleiro && (u < 0.279f || u > 0.721f) && v > 0.31f && v < 0.60f) cor = 1;  // punho da manga
         if (g < 0.92f) cor = 1;  // gola
       } else if (qm[1] > 127) cor = v > 0.188f ? barra : 2;
       else if (qm[2] > 127) cor = v > 0.345f && v < 0.375f ? faixaMeia : 3;

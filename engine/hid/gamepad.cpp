@@ -16,7 +16,7 @@
 HIDGamepad::HIDGamepad(int gamepadID) : gamepadID(gamepadID) {
 
   deviceType = e_HIDeviceType_Gamepad;
-  identifier = std::string(SDL_JoystickNameForIndex(gamepadID)) + " #" + int_to_str(gamepadID);
+  { const char *nome = SDL_JoystickNameForIndex(gamepadID); identifier = std::string(nome ? nome : "ponte") + " #" + int_to_str(gamepadID); }
 
   LoadConfig();
 }

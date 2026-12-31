@@ -15,6 +15,7 @@
 // this work is public domain. the code is undocumented, scruffy, untested, and should generally not be used for anything important.
 // i do not offer support, so don't ask. to be used for inspiration :)
 
+#include "carreira/teste.hpp"
 #include "base/gamecontext.hpp"
 
 #include "gametask.hpp"
@@ -879,6 +880,7 @@ void ElizaController::GetOnTheBallCommands(std::vector<PlayerCommand> &commandQu
     return; }
   }
   if (!pediu && _FinalizaDePrimeira(commandQueue)) {
+    g_medida.quis[team->GetID()]++; g_medida.corpo[team->GetID()] = player->GetDirectionVec().GetDotProduct((Vector3(-team->GetSide() * pitchHalfW, 0, 0) - player->GetPosition()).GetNormalized(0));
     AI_GetBestDribbleMovement(match, player->GetID(), _mentalImage, rawInputDirection, rawInputVelocityFloat, team->GetTeamData()->GetTactics());
     return;
   }
@@ -1105,8 +1107,27 @@ void ElizaController::_Mira(PlayerCommand &command, float canto, bool noAlto) {
 bool ElizaController::_FinalizaDePrimeira(std::vector<PlayerCommand> &commandQueue) {
   if (!Carreira::Get().Ligada() || CastPlayer()->GetFormationEntry().role == e_PlayerRole_GK) return false;
   const float lado = -team->GetSide(); Vector3 eu = player->GetPosition() + player->GetMovement() * 0.15f; float falta = pitchHalfW - eu.coords[0] * lado;
-  if (falta < 0.5f || falta > 16 || fabs(eu.coords[1]) > 5 + falta * 0.75f) return false;
-  bool meu = match->GetLastTouchPlayer() == player; if (meu && falta > 13) return false;
+  bool meu = match->GetLastTouchPlayer() == player;
+  // Da entrada da area: quem bate bem arrisca de mais longe. Chuta se o caminho esta aberto, ou se o marcador chegou e a bola ia embora sem ninguem tentar
+  bool deLonge = false; static const bool antigo = std::getenv("VDC_ATAQUE") && std::string(std::getenv("VDC_ATAQUE")) == "antigo";
+  if (!antigo && !Carreira::Get().Exercicio() && falta > (meu ? 13 : 16) && fabs(eu.coords[1]) < 4 + falta * 0.5f) {
+    const bool nosso = Carreira::Get().Preso() && team->GetID() == 0; // os companheiros do atleta procuram ele antes de arriscar
+    const float longe = (Vector3(lado * pitchHalfW, 0, 0) - eu).GetLength(), alcance = 17.0f + CastPlayer()->GetStat("technical_shot") * (nosso ? 4.0f : 9.5f);
+    const Vector3 rumo = (Vector3(lado * pitchHalfW, 0, 0) - eu).GetNormalized(Vector3(lado, 0, 0));
+    if (longe < alcance && player->GetDirectionVec().GetDotProduct(rumo) > 0.1f) {
+      // tres caminhos para o gol: basta um aberto. So conta quem esta bem na frente, a poucos passos
+      std::vector<Player*> deles; oppTeam->GetActivePlayers(deles); int abertos = 0;
+      for (int k = -1; k <= 1; k++) {
+        const Vector3 r = (Vector3(lado * pitchHalfW, k * 2.8f, 0) - eu).GetNormalized(rumo); bool tapado = false;
+        for (Player *p : deles) if (p != oppTeam->GetGoalie()) { const Vector3 d = p->GetPosition() - eu; const float frente = d.GetDotProduct(r); if (frente > 0.7f && frente < 5 && fabs(d.coords[0] * r.coords[1] - d.coords[1] * r.coords[0]) < 0.5f) tapado = true; }
+        if (!tapado) abertos++;
+      }
+      Player *marca = AI_GetClosestPlayer(oppTeam, eu, false); const float perto = marca ? (marca->GetPosition() + marca->GetMovement() * 0.15f - eu).GetLength() : 20;
+      deLonge = abertos > 0 && (longe < alcance - 3 || perto < 5 || CastPlayer()->GetPossessionDuration_ms() > 700);
+    }
+  }
+  if (falta < 0.5f || (falta > 16 && !deLonge) || fabs(eu.coords[1]) > 5 + falta * 0.75f) return false;
+  if (meu && falta > 13 && !deLonge) return false;
   Player *gk = oppTeam->GetGoalie(); float canto = gk && gk->GetPosition().coords[1] > 0 ? -1 : 1; if (gk && fabs(gk->GetPosition().coords[1]) < 0.4f) canto = random(0, 1) > 0.5f ? 1 : -1;
   PlayerCommand command;
   command.desiredFunctionType = e_FunctionType_Shot;

@@ -2,6 +2,7 @@
 // this work is public domain. the code is undocumented, scruffy, untested, and should generally not be used for anything important.
 // i do not offer support, so don't ask. to be used for inspiration :)
 
+#include "pc/ponte.hpp"
 #include "match.hpp"
 
 #include "../carreira/carreira.hpp"
@@ -387,10 +388,13 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
   Gui2Root *root = menuTask->GetWindowManager()->GetRoot();
 
 #ifdef __ANDROID__
-  radar = new Gui2Radar(menuTask->GetWindowManager(), "game_radar", 41, 84, 18, 14, this, matchData->GetTeamData(0)->GetColor1(), matchData->GetTeamData(0)->GetColor2(), matchData->GetTeamData(1)->GetColor1(), matchData->GetTeamData(1)->GetColor2());
+  if (true)
 #else
-  radar = new Gui2Radar(menuTask->GetWindowManager(), "game_radar", 38, 78, 24, 18, this, matchData->GetTeamData(0)->GetColor1(), matchData->GetTeamData(0)->GetColor2(), matchData->GetTeamData(1)->GetColor1(), matchData->GetTeamData(1)->GetColor2());
+  if (NaPonte())
 #endif
+  radar = new Gui2Radar(menuTask->GetWindowManager(), "game_radar", 41, 84, 18, 14, this, matchData->GetTeamData(0)->GetColor1(), matchData->GetTeamData(0)->GetColor2(), matchData->GetTeamData(1)->GetColor1(), matchData->GetTeamData(1)->GetColor2());
+  else
+  radar = new Gui2Radar(menuTask->GetWindowManager(), "game_radar", 38, 78, 24, 18, this, matchData->GetTeamData(0)->GetColor1(), matchData->GetTeamData(0)->GetColor2(), matchData->GetTeamData(1)->GetColor1(), matchData->GetTeamData(1)->GetColor2());
   root->AddView(radar);
   radar->Show();
 
@@ -421,11 +425,7 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
 
   scoreboard = new Gui2ScoreBoard(menuTask->GetWindowManager(), this);
   root->AddView(scoreboard);
-#ifndef __ANDROID__
-  scoreboard->Show();
-#else
-  scoreboard->Hide();
-#endif
+  if (NaPonte()) scoreboard->Hide(); else scoreboard->Show(); // no celular e no PC o placar e da tela da carreira
 
   messageCaption = new Gui2Caption(menuTask->GetWindowManager(), "game_messages", 0, 0, 80, 8, "");
   messageCaption->SetTransparency(0.3f);
@@ -503,9 +503,11 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
   if (Verbose()) printf("set..\n");
 #ifndef GPFB_HEADLESS
 #ifndef __ANDROID__
+  if (!NaPonte()) {
   LoadingMatchPage *loadingMatchPage = static_cast<LoadingMatchPage*>(menuTask->GetWindowManager()->GetPageFactory()->GetMostRecentlyCreatedPage());
   if (loadingMatchPage) {
     loadingMatchPage->Close();
+  }
   }
 #endif
 

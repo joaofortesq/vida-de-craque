@@ -33,6 +33,7 @@
 #include "utils/orbitcamera.hpp"
 
 #include "SDL2/SDL_ttf.h"
+#include "pc/ponte.hpp"
 
 #if defined(WIN32) && defined(__MINGW32__)
 #undef main
@@ -297,6 +298,13 @@ int main(int argc, const char** argv) {
   config = new Properties();
   if (argc > 1) configFile = argv[1];
   config->LoadFile(configFile.c_str());
+#ifndef __ANDROID__
+  if (NaPonte()) { // aberto pelo programa do PC: janela sem borda, do tamanho pedido, e ate 60 e poucos quadros para sobrar placa de video para a tela da carreira
+    int x = 0, y = 0, w = 1280, h = 720; if (const char *j = std::getenv("VDC_JANELA")) sscanf(j, "%d,%d,%d,%d", &x, &y, &w, &h);
+    config->Set("context_x", w); config->Set("context_y", h); config->SetBool("context_fullscreen", false); config->Set("graphics3d_frametime_ms", 15);
+    if (const char *v = std::getenv("AUDIO_VOLUME")) config->Set("audio_volume", (float)atof(v));
+  }
+#endif
 
   Initialize(*config);
 
@@ -418,7 +426,7 @@ int main(int argc, const char** argv) {
 
   HIDKeyboard *keyboard = new HIDKeyboard();
   controllers.push_back(keyboard);
-  for (int i = 0; i < SDL_NumJoysticks(); i++) {
+  for (int i = 0; i < (NaPonte() ? 1 : SDL_NumJoysticks()); i++) { // pela ponte ha sempre um controle so, o de mentira
     HIDGamepad *gamepad = new HIDGamepad(i);
     controllers.push_back(gamepad);
   }
@@ -511,6 +519,7 @@ int main(int argc, const char** argv) {
 
   // fire!
 
+  PonteComeca();
   Run();
 
 
@@ -521,6 +530,8 @@ int main(int argc, const char** argv) {
   // mesma fonte duas vezes e derrubava o app ao sair da partida.
   LogClose();
   return 0;
+#else
+  if (NaPonte()) { LogClose(); std::_Exit(0); }
 #endif
 
   if (SuperDebug()) scene2D->DeleteObject(debugImage);

@@ -31,6 +31,9 @@
 #include <OpenGL/gl3ext.h>
 #else
 #include <GL/gl.h>
+#ifdef _WIN32
+#include <GL/glext.h>
+#endif
 //#include <GL/glcorearb.h>  // can be used to check for core profile only
 #endif
 
@@ -38,6 +41,7 @@
 #include <SDL2/SDL.h>
 
 #include "base/log.hpp"
+#include "pc/ponte.hpp"
 #include "managers/environmentmanager.hpp"
 #include "managers/usereventmanager.hpp"
 #include "types/command.hpp"
@@ -87,6 +91,21 @@ struct GLfunctions {
   OpenGLRenderer3D::~OpenGLRenderer3D() {
   };
 
+#ifndef __ANDROID__
+  // PC: na Leve e na Media o jogo desenha menos pontos num canto da janela, e aqui a imagem e ampliada para ela toda (no celular, quem amplia e o Android)
+  static float CantoDoPC(int cheio) { static const int h = std::getenv("VDC_H") ? atoi(std::getenv("VDC_H")) : 0; return NaPonte() && h > 0 && h < cheio ? h / (float)cheio : 1; }
+  static void Amplia(int menorW, int menorH, int cheioW, int cheioH) {
+    typedef void (APIENTRY *Copia)(GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLbitfield, GLenum);
+    static Copia copia = (Copia)SDL_GL_GetProcAddress("glBlitFramebuffer"); static GLuint quadro = 0, imagem = 0; static int w = 0, h = 0; if (!copia || menorW <= 0 || menorW >= cheioW) return;
+    GLint textura = 0; mapping.glGetIntegerv(GL_TEXTURE_BINDING_2D, &textura);
+    if (!quadro) { mapping.glGenFramebuffers(1, &quadro); mapping.glGenTextures(1, &imagem); }
+    if (w != cheioW || h != cheioH) { w = cheioW; h = cheioH; mapping.glBindTexture(GL_TEXTURE_2D, imagem); mapping.glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0); mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); mapping.glBindTexture(GL_TEXTURE_2D, textura); }
+    mapping.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, quadro); mapping.glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, imagem, 0); mapping.glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    copia(0, 0, menorW, menorH, 0, 0, menorW, menorH, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    mapping.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0); mapping.glBindFramebuffer(GL_READ_FRAMEBUFFER, quadro); copia(0, 0, menorW, menorH, 0, 0, cheioW, cheioH, GL_COLOR_BUFFER_BIT, GL_LINEAR); mapping.glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  }
+#endif
+
   // Cidade: quadros em intervalo igual. Sem isso o passeio de bicicleta treme mesmo com FPS alto, porque um quadro
   // aparece por 16 ms e o seguinte por 33. Quando o aparelho nao acompanha, primeiro diminui a imagem, depois o ritmo.
   static void RitmoDaCidade(SDL_Window *window, int cheioW, int cheioH) {
@@ -130,7 +149,7 @@ struct GLfunctions {
       Log(e_Notice, "Cidade", "Ritmo", "imagem " + int_to_str((int)(escala * 100)) + "%, quadro de " + int_to_str((int)(alvo * 10)) + " decimos de ms, media " + int_to_str((int)(media * 10)));
     }
 #else
-    escala = nova;
+    escala = nova; if (NaPonte()) { const float k = escala * CantoDoPC(cheioH); g_cidade.telaW = (int)(cheioW * k) / 2 * 2; g_cidade.telaH = (int)(cheioH * k) / 2 * 2; }
 #endif
   }
 
@@ -163,6 +182,7 @@ struct GLfunctions {
     EGLDisplay d = eglGetCurrentDisplay(); EGLSurface s = eglGetCurrentSurface(EGL_DRAW); EGLint w = 0, h = 0;
     if (unica && eglQuerySurface(d, s, EGL_WIDTH, &w) && eglQuerySurface(d, s, EGL_HEIGHT, &h) && w > 0 && h > 0) { g_campo.telaW = std::min<int>(w, cheioW); g_campo.telaH = std::min<int>(h, cheioH); }
 #else
+    if (NaPonte()) { const float k = unica ? escala * CantoDoPC(cheioH) : 0; g_campo.telaW = (int)(cheioW * k) / 2 * 2; g_campo.telaH = (int)(cheioH * k) / 2 * 2; }
     if (const char *e = std::getenv("VDC_ESCALA")) { g_campo.telaW = (int)(cheioW * atof(e)) / 2 * 2; g_campo.telaH = (int)(cheioH * atof(e)) / 2 * 2; } // teste: usa so um canto da janela
 #endif
     if (const char *e = std::getenv("VDC_FREIO")) quadro *= atof(e); // teste: finge um aparelho mais lento ou mais rapido
@@ -189,6 +209,9 @@ struct GLfunctions {
 
   void OpenGLRenderer3D::SwapBuffers() {
     auto t0 = std::chrono::steady_clock::now();
+#ifndef __ANDROID__
+    if (NaPonte()) { if (g_cidade.ligada) Amplia(g_cidade.telaW, g_cidade.telaH, context_width, context_height); else if (g_campo.Unica()) Amplia(g_campo.telaW, g_campo.telaH, context_width, context_height); }
+#endif
     if (g_cidade.ligada) RitmoDaCidade(window, context_width, context_height); else { SDL_GL_SwapWindow(window); ResolucaoDoCampo(window, context_width, context_height); }
     float swapMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count();
     PerformanceProfiler::GetInstance().RecordSwap(swapMs);
@@ -477,6 +500,7 @@ struct GLfunctions {
 
 //#ifdef WIN32
     // SDL subsystems must be initialized before setting attributes
+    SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2"); // tamanhos em pontos de verdade, mesmo com a tela ampliada
     SDL_Init(SDL_INIT_VIDEO);
 
     SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
@@ -510,6 +534,11 @@ struct GLfunctions {
                                 SDL_WINDOWPOS_UNDEFINED, 0, 0,
                                 SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN);
 #else
+    if (NaPonte()) { // janela do PC: sem borda e fora da barra de tarefas; quem aparece e a janela da carreira, por cima
+      int x = SDL_WINDOWPOS_UNDEFINED, y = SDL_WINDOWPOS_UNDEFINED; if (const char *j = std::getenv("VDC_JANELA")) sscanf(j, "%d,%d", &x, &y);
+      SDL_SetHint(SDL_HINT_WINDOW_NO_ACTIVATION_WHEN_SHOWN, "1");
+      window = SDL_CreateWindow("Vida de Craque (campo)", x, y, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_BORDERLESS | SDL_WINDOW_SKIP_TASKBAR);
+    } else
     window = SDL_CreateWindow("Gameplay Football", SDL_WINDOWPOS_UNDEFINED,
                                 SDL_WINDOWPOS_UNDEFINED, width, height,
                                 SDL_WINDOW_OPENGL /* | SDL_RESIZABLE*/ |
@@ -636,11 +665,6 @@ struct GLfunctions {
      */
 #endif
 
-#ifdef WIN32
-    bool success = false;//wglSwapIntervalEXT(-1);
-    if (!success) wglSwapIntervalEXT(1);
-    //if (!success) printf("ANTI TEAR NOT SUPPORTED\n\n\n\n\n");
-#endif
 
 #ifdef __linux__
     // VK TODO: investigate it
@@ -2751,6 +2775,7 @@ struct GLfunctions {
   void OpenGLRenderer3D::operator()() {
     Log(e_Notice, "OpenGLRenderer3D", "operator()()", "Starting OpenGLRenderer3D thread");
 
+    SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2"); // tamanhos em pontos de verdade, mesmo com a tela ampliada
     SDL_Init(SDL_INIT_VIDEO);
 
     int flags = IMG_INIT_JPG | IMG_INIT_PNG;
@@ -2773,7 +2798,7 @@ struct GLfunctions {
         // context losing/gaining focus
         if (event.type == SDL_WINDOWEVENT) {
           if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
-            contextIsActive = false;
+            contextIsActive = NaPonte(); // no PC o teclado fica com a janela da carreira, e o campo segue desenhando
           }
           else if (event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) {
             contextIsActive = true;

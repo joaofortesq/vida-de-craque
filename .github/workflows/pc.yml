@@ -1,0 +1,62 @@
+name: Gerar versão de PC
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pc
+  cancel-in-progress: true
+jobs:
+  monta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - run: sudo apt-get update && sudo apt-get install -y g++-mingw-w64-x86-64-posix cmake zip unzip
+      - run: bash platform/pc/monta.sh saida-pc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vida-de-craque-pc
+          path: saida-pc/vida-de-craque-pc.zip
+          compression-level: 0
+  testa:
+    needs: monta
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vida-de-craque-pc
+      - name: Abrir no Windows, sem placa de vídeo, e jogar o roteiro
+        shell: pwsh
+        run: |
+          Expand-Archive vida-de-craque-pc.zip -DestinationPath C:\jogo
+          curl.exe -fsSL --retry 5 -o mesa.7z https://github.com/pal1000/mesa-dist-win/releases/download/24.2.7/mesa3d-24.2.7-release-msvc.7z
+          7z x mesa.7z -omesa -y | Out-Null
+          Copy-Item mesa\x64\opengl32.dll, mesa\x64\libgallium_wgl.dll "C:\jogo\Vida de Craque\jogo\"
+          ./platform/pc/teste/roda.ps1 "C:\jogo\Vida de Craque"
+      - name: Guardar as fotos
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar czf prova-pc.tar.gz prova
+          gh release delete prova-pc --yes --cleanup-tag 2>$null
+          gh release create prova-pc prova-pc.tar.gz --prerelease --target "$env:GITHUB_SHA" --title "Fotos do teste no Windows" --notes "Fotos e registro do teste automático da versão de PC. Não é para instalar."
+  publica:
+    needs: testa
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vida-de-craque-pc
+      - name: Publicar em Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete pc --yes --cleanup-tag 2>/dev/null || true
+          gh release create pc vida-de-craque-pc.zip --prerelease --target "$GITHUB_SHA" --title "Teste: Vida de Craque para PC" --notes "Windows 10 ou 11, 64 bits. Extraia o zip inteiro e abra \"Vida de Craque.exe\". O programa não é assinado: se o Windows avisar, use \"Mais informações\" e \"Executar assim mesmo\". Comandos no LEIA-ME e na tecla F1."

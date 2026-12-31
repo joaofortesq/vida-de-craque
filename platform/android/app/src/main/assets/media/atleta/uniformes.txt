@@ -1,8 +1,8 @@
 # folha de cores dos uniformes: nome camisa detalhe calcao meia padrao numero chuteira [luva: goleiro de manga comprida]
 pin_kit_01 #ffc928 #1746b5 #1746b5 #ffc928 faixa #1746b5 #f4f1e6
 pin_kit_02 #f4f1e6 #ffc928 #1746b5 #f4f1e6 liso #1746b5 #15161c
-lit_kit_01 #1746b5 #f4f1e6 #f4f1e6 #1746b5 listras #ffc928 #f4f1e6
-lit_kit_02 #f4f1e6 #1746b5 #1746b5 #f4f1e6 liso #1746b5 #15161c
+lit_kit_01 #f4f4f2 #15161c #f4f4f2 #f4f4f2 liso #15161c #15161c
+lit_kit_02 #15161c #f4f4f2 #15161c #f4f4f2 listras #f4f4f2 #f4f4f2
 vil_kit_01 #d0402f #f4f1e6 #f4f1e6 #d0402f liso #f4f1e6 #15161c
 vil_kit_02 #f4f1e6 #d0402f #d0402f #f4f1e6 liso #d0402f #15161c
 bal_kit_01 #1f8a4c #f4f1e6 #15161c #1f8a4c diagonal #15161c #f4f1e6

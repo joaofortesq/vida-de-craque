@@ -247,7 +247,7 @@ Player *Carreira::Cobrador(Team *t, int tipo, const Vector3 &bola) const {
 }
 
 void Carreira::Passe(Player *p) { if (!atleta) return; if (p != atleta) { g_medida.passes[p->GetTeamID()]++; g_medida.passou = p; } passeNoAr = p == atleta; if (p == atleta) { passes++; passeEm = Agora(); } }
-void Carreira::Chute(Player *p) { if (!atleta) return; if (p != atleta) g_medida.chutes[p->GetTeamID()]++; chuteNoAr = p == atleta; passeNoAr = false; if (p == atleta) { chutes++; chuteEm = Agora(); } }
+void Carreira::Chute(Player *p) { if (!atleta) return; g_medida.Chutou(p); if (p != atleta) g_medida.chutes[p->GetTeamID()]++; chuteNoAr = p == atleta; passeNoAr = false; if (p == atleta) { chutes++; chuteEm = Agora(); } }
 
 void Carreira::Toque(Player *p, int tipo) {
   if (!ligada || !atleta || !p) return;
@@ -464,7 +464,7 @@ void Carreira::Passo() {
     if (tem) { g_medida.conduziu += 0.01; g_medida.andou += atleta->GetMovement().GetLength() * 0.01; } if (tem && !tinha) g_medida.posses++; if (!tem && tinha && !passeNoAr && !chuteNoAr && match->GetLastTouchPlayer() && match->GetLastTouchPlayer()->GetTeamID() == 1) g_medida.perdidas++; if (g_diario) { static float des = 0; static float maior = 0; float db = (match->GetBall()->Predict(0).Get2D() - atleta->GetPosition()).GetLength(); if (tem && !tinha) { des = Agora(); maior = 0; } if (tem) maior = std::max(maior, db); if (!tem && tinha) { Player *u = match->GetLastTouchPlayer(); Player *r = AI_GetClosestPlayer(match->GetTeam(1), atleta->GetPosition(), false); printf("PERDA durou %.1f maiorbola %.1f agorabola %.1f eufunc %d euvel %.1f ultimo %s ultfunc %d rival %.1f rfunc %d melhor %d\n", Agora() - des, maior, db, (int)atleta->GetCurrentFunctionType(), atleta->GetFloatVelocity(), u == atleta ? "EU" : u && u->GetTeamID() ? "rival" : "amigo", u ? (int)u->GetCurrentFunctionType() : -1, r ? (r->GetPosition() - atleta->GetPosition()).GetLength() : 99, r ? (int)r->GetCurrentFunctionType() : -1, match->GetBestPossessionTeamID()); } }
     tinha = tem;
   }
-  static const bool robo = std::getenv("VDC_ROBO") || std::getenv("VDC_HUMANO"); if (robo) g_medida.Passo(match, ultimo); static float disse = 0; if (robo && Agora() > disse) { disse = Agora() + 2; Log(e_Notice, "Carreira", "Passo", "min " + int_to_str(match->GetMatchTime_ms() / 1000) + "s fase " + int_to_str((int)match->GetMatchPhase()) + (match->IsInPlay() ? " jogando" : " parado") + (match->IsInSetPiece() ? " cobranca " : " ") + int_to_str(match->GetReferee()->GetBuffer().desiredSetPiece) + " time " + int_to_str(match->GetReferee()->GetBuffer().teamID) + " " + Estado() + " " + g_medida.Passes() + " " + Resultado() + " | " + g_medida.Texto()); }  // so para teste
+  static const bool robo = std::getenv("VDC_ROBO") || std::getenv("VDC_HUMANO"); if (robo) g_medida.Passo(match, ultimo); static float disse = 0; if (robo && Agora() > disse) { disse = Agora() + 2; Log(e_Notice, "Carreira", "Passo", "min " + int_to_str(match->GetMatchTime_ms() / 1000) + "s fase " + int_to_str((int)match->GetMatchPhase()) + (match->IsInPlay() ? " jogando" : " parado") + (match->IsInSetPiece() ? " cobranca " : " ") + int_to_str(match->GetReferee()->GetBuffer().desiredSetPiece) + " time " + int_to_str(match->GetReferee()->GetBuffer().teamID) + " " + Estado() + " " + g_medida.Passes() + " " + g_medida.Chegadas() + " " + Resultado() + " | " + g_medida.Texto()); }  // so para teste
   if (acabou > 0 || !Exercicio()) return;
   const float agora = Agora(); const float L = pitchHalfW;
   if (!comecou) { comecou = true; espera = agora + 0.05f; }

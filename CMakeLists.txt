@@ -80,6 +80,20 @@ if(ANDROID)
         sqlite3
         OpenAL
     )
+elseif(WIN32)
+    # Versao de PC, compilada com MinGW (platform/pc/LEIA-ME.md). DEPS_PC: pasta com SDL2, SDL2_image, SDL2_ttf e OpenAL prontos
+    set(ODE_WITH_DEMOS OFF CACHE BOOL "" FORCE)
+    set(ODE_WITH_TESTS OFF CACHE BOOL "" FORCE)
+    set(ODE_DOUBLE_PRECISION OFF CACHE BOOL "" FORCE)
+    set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+    add_subdirectory(third_party/ode)
+    set(GFX ${CMAKE_CURRENT_SOURCE_DIR}/third_party/SDL2_gfx)
+    add_executable(gameplayfootball WIN32 ${ALL_SOURCES} ${GFX}/SDL2_gfxPrimitives.c ${GFX}/SDL2_rotozoom.c ${GFX}/SDL2_framerate.c ${GFX}/SDL2_imageFilter.c ${CMAKE_CURRENT_SOURCE_DIR}/third_party/sqlite/sqlite-amalgamation-3450300/sqlite3.c)
+    target_include_directories(gameplayfootball PRIVATE ${DEPS_PC}/include ${DEPS_PC}/include/SDL2 ${GFX} ${CMAKE_CURRENT_SOURCE_DIR}/third_party/sqlite/sqlite-amalgamation-3450300)
+    target_compile_definitions(gameplayfootball PRIVATE _USE_MATH_DEFINES NOMINMAX SDL_MAIN_HANDLED)
+    target_compile_options(gameplayfootball PRIVATE -UWIN32) # os trechos WIN32 do motor antigo nao valem mais; o que e do Windows usa _WIN32
+    target_link_directories(gameplayfootball PRIVATE ${DEPS_PC}/lib)
+    target_link_libraries(gameplayfootball SDL2_image SDL2_ttf SDL2 OpenAL32 ODE opengl32 -static-libgcc -static-libstdc++ -Wl,-Bstatic -lstdc++ -lpthread -Wl,-Bdynamic)
 else()
     # Teste no Linux: usa as bibliotecas do sistema (nao gera o jogo final)
     find_package(PkgConfig REQUIRED)

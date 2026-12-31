@@ -18,6 +18,8 @@
 #include "usereventmanager.hpp"
 
 #include "environmentmanager.hpp"
+#include "pc/ponte.hpp"
+#include <cstdlib>
 #include "base/profiler.hpp"
 #include "base/log.hpp"
 
@@ -477,7 +479,6 @@ extern "C" JNIEXPORT void JNICALL Java_org_libsdl_app_SDLActivity_triggerInGameP
 
 namespace blunted {
 
-  template<> UserEventManager* Singleton<UserEventManager>::singleton = 0;
 
   UserEventManager::UserEventManager() {
     lastKeyTime_ms = 0;
@@ -526,6 +527,9 @@ namespace blunted {
 #endif
 
     for (int i = 0; i < SDL_NumJoysticks(); i++) {
+#ifndef __ANDROID__
+      if (std::getenv("VDC_PONTE")) { joystick[i] = 0; continue; } // o controle fisico e lido pela tela da carreira
+#endif
       joystick[i] = SDL_JoystickOpen(i);
     }
     //SDL_JoystickEventState(SDL_IGNORE); // doesn't seem to work? bug?
@@ -537,7 +541,7 @@ namespace blunted {
   UserEventManager::~UserEventManager() {
 #ifndef GPFB_HEADLESS
     for (int i = 0; i < SDL_NumJoysticks(); i++) {
-      SDL_JoystickClose(joystick[i]);
+      if (joystick[i]) SDL_JoystickClose(joystick[i]);
     }
 #endif
   }
@@ -782,6 +786,7 @@ namespace blunted {
   }
 
   void UserEventManager::NotifyGameOver(int t1score, int t2score, int t1possession, int t2possession, int t1shots, int t2shots) {
+    PonteFimDeJogo();
 #ifdef __ANDROID__
     JNIEnv* env = (JNIEnv*)SDL_AndroidGetJNIEnv();
     if (env != nullptr) {

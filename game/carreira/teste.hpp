@@ -67,10 +67,26 @@ struct Medida {
   int passes[2] = {}, certos[2] = {}, chutes[2] = {}, roubadas[2] = {}, gols[2] = {}, seg[2] = {}; long posse[2] = {}, sozinha = 0, preso[2] = {}; long conduz = 0; Player *dono = 0; Player *passou = 0; long ignora = 0; std::string fim;
   void Toque(Player *p, Player *antes) { int t = p->GetTeamID(); if (antes && antes->GetTeamID() != t && p != Carreira::Get().Atleta()) roubadas[t]++; if (passou && p != passou) { if (p->GetTeamID() == passou->GetTeamID()) certos[passou->GetTeamID()]++; passou = 0; } }
   void Passo(Match *m, Player *ultimo) {
+    Area(m, ultimo);
     if (!m->IsInPlay() || m->IsInSetPiece()) return; Vector3 b = m->GetBall()->Predict(0); Team *q[2] = { m->GetTeam(0), m->GetTeam(1) };
     if (ultimo) { int t = ultimo->GetTeamID(); if (q[t]->HasPossession() || !q[1 - t]->HasPossession()) posse[t] += 10; if (ultimo == dono) conduz += 10; else { dono = ultimo; conduz = 0; } if (conduz > 4000 && ultimo != Carreira::Get().Atleta() && ultimo->HasPossession()) preso[t] += 10; }
     if (!q[0]->HasPossession() && !q[1]->HasPossession() && b.coords[2] < 1 && !m->GetBallRetainer()) { bool perto = false; for (int t = 0; t < 2; t++) { std::vector<Player*> l; q[t]->GetActivePlayers(l); for (Player *p : l) if (p != Carreira::Get().Atleta() && (p->GetPosition() - b.Get2D()).GetLength() < 2.2f) perto = true; } ignora = perto ? ignora + 10 : 0; if (ignora > 700) sozinha += 10; } else ignora = 0;
   }
+  // Chegadas a area: cada vez que um time tem a bola a 20 m do gol, de frente para ele, e no que deu (chute, perdeu, saiu dali sem chutar)
+  // (o chute no ar, "voando", nao conta como chegada nova)
+  int cheg[2] = {}, fim_[2][3] = {}, faixa[2][4] = {}; float cheEm[2] = { -1, -1 }, cheT[2] = {}; int chutesAntes[2] = {}, quis[2] = {}; Vector3 ini; Player *voando = 0; float iniV = 0, corpo[2] = {};
+  void Area(Match *m, Player *u) {
+    if (!u) return; const int t = u->GetTeamID(); if (u != voando) voando = 0; const bool joga = m->IsInPlay() && !m->IsInSetPiece(); const Vector3 b = m->GetBall()->Predict(0).Get2D();
+    for (int k = 0; k < 2; k++) {
+      const float lado = -m->GetTeam(k)->GetSide(), falta = pitchHalfW - b.coords[0] * lado; const bool ali = joga && !voando && t == k && falta < 20 && falta > 0 && std::fabs(b.coords[1]) < 14;
+      if (cheEm[k] < 0) { if (ali) { ini = Vector3(falta, b.coords[1], m->GetBall()->Predict(0).coords[2]); iniV = m->GetBall()->GetMovement().GetLength(); quis[k] = 0; corpo[k] = -2; cheEm[k] = m->GetActualTime_ms() / 1000.f; chutesAntes[k] = chutes[k]; cheg[k]++; } continue; }
+      int f = chutes[k] > chutesAntes[k] ? 0 : t != k || m->GetBallRetainer() ? 1 : !ali ? 2 : -1; if (f < 0) continue;
+      static const bool conta = std::getenv("VDC_DIARIO") != 0; if (conta) printf("AREA %d %s em %.1f s falta %.1f y %.1f altura %.1f vel %.1f quis chutar %d; ultimo %d %d func %d corpo %.2f fim falta %.1f y %.1f\n", k, f == 0 ? "CHUTE" : f == 1 ? "PERDEU" : "SAIU", m->GetActualTime_ms() / 1000.f - cheEm[k], ini.coords[0], ini.coords[1], ini.coords[2], iniV, quis[k], t, (int)u->GetFormationEntry().role, (int)u->GetCurrentFunctionType(), corpo[k], falta, b.coords[1]);
+      fim_[k][f]++; cheT[k] += m->GetActualTime_ms() / 1000.f - cheEm[k]; cheEm[k] = -1;
+    }
+  }
+  void Chutou(Player *p) { voando = p; const int k = p->GetTeamID(); const float d = (Vector3(-p->GetTeam()->GetSide() * pitchHalfW, 0, 0) - p->GetPosition()).GetLength(); faixa[k][d < 11 ? 0 : d < 16 ? 1 : d < 22 ? 2 : 3]++; }
+  std::string Chegadas() { char x[300]; int n = 0; for (int k = 0; k < 2; k++) n += snprintf(x + n, sizeof(x) - n, "%s chega %d chuta %d perde %d sai %d em %.1f s; chutes %d (ate 11 m %d, 16 m %d, 22 m %d, longe %d) ", k ? "| ELES" : "CHEGADAS NOS", cheg[k], fim_[k][0], fim_[k][1], fim_[k][2], cheg[k] ? cheT[k] / cheg[k] : 0.f, chutes[k], faixa[k][0], faixa[k][1], faixa[k][2], faixa[k][3]); return x; }
   // Passes para o atleta e dribles dele: o que aconteceu com cada um
   struct Vindo { bool vale = false, naFrente = false, pedido = false; float em = 0, v = 0; Vector3 dir, onde; int tipo = 0; Player *de = 0; } vindo; float planoT = 0; Vector3 planoP; int vem[2][2] = {}, chegou[2][2] = {}; double tempoVem = 0, freou = 0; int nFreou = 0;
   struct Drible { bool vale = false; float em = 0; Vector3 dir; Player *r = 0; } dr; int dribles = 0, manteve = 0, passouDele = 0;

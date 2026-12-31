@@ -4,7 +4,7 @@
 //   node ferramentas/universo.mjs --json   despeja clubes, cidades e estádios (usado por clubes.py e placas.py)
 import fs from 'fs'; import vm from 'vm'; import path from 'path'; import { fileURLToPath } from 'url'; import { execFileSync } from 'child_process';
 const R = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), A = R + '/platform/android/app/src/main/assets', J = A + '/carreira/js/', le = f => fs.readFileSync(f, 'utf8');
-export const abre = () => { const w = { matchMedia: () => ({ matches: false }), VC: {} }; w.window = w; vm.createContext(w); for (const f of ['universo', 'espanha', 'inglaterra', 'dados']) vm.runInContext(le(J + f + '.js'), w); return w.VC.universo; };
+export const abre = () => { const w = { matchMedia: () => ({ matches: false }), VC: {} }; w.window = w; vm.createContext(w); for (const f of ['universo', 'espanha', 'inglaterra', 'uniformes', 'dados']) vm.runInContext(le(J + f + '.js'), w); return w.VC.universo; };
 const U = abre(), HPP = R + '/game/carreira/elencos.hpp', KIT = A + '/media/atleta/uniformes.txt', velhos = U.clubes().filter(c => c.antigo).sort((a, b) => a.antigo.num - b.antigo.num);
 const nomes = t => t.split(', '), semPos = t => nomes(t).map(x => x.slice(x.indexOf(' ') + 1)), limpo = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 // ---------- O que o motor lê ----------

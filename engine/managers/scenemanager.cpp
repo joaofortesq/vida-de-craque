@@ -10,7 +10,6 @@
 
 namespace blunted {
 
-  template<> SceneManager* Singleton<SceneManager>::singleton = 0;
 
   SceneManager::SceneManager() {
   }

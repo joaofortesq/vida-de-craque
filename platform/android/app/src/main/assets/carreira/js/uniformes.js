@@ -1,0 +1,92 @@
+// Cores e uniformes dos clubes das ligas: as cores são as do clube real que serviu de referência; nome, escudo e desenho da camisa são do jogo, sem marca nem patrocínio.
+// Formato do motor: camisa detalhe calção meia padrão número chuteira. Padrão: liso, listras, faixa, diagonal, metade, aros ou mangas; "+#cor" depois do padrão põe a terceira cor.
+(() => {
+const U = window.VC.universo, W = '#f4f4f2', K = '#15161c', NOMES = {};
+const nome = h => NOMES[h] || h, n = (id, casa, fora, cores) => { const c = U.clube(id); if (!c) throw new Error('uniforme de clube que não existe: ' + id); c.uniformes = { casa, fora }; c.cores = cores.split(',').map(x => ({ nome: x.slice(0, x.indexOf('#')), hex: x.slice(x.indexOf('#')) })); };
+// jeito curto: p(camisa, detalhe, calção, meia, padrão, número)
+const p = (a, b, c, m, d = 'liso', num = b, chu) => [a, b, c, m, d, num, chu || (a === W ? K : W)].join(' ');
+// ---------- Série A ----------
+n('br_enseada', p('#c4161c', K, W, '#c4161c', 'aros', W), p(W, '#c4161c', '#c4161c', W), `vermelho#c4161c,preto${K}`);
+n('br_peninsular', p('#00663a', W, W, '#00663a'), p(W, '#00663a', '#00663a', W), `verde#00663a,branco${W}`);
+n('br_popular', p(W, K, K, W), p(K, W, W, K), `branco${W},preto${K}`);
+n('br_constelacao', p('#0a3fa8', W, W, W), p(W, '#0a3fa8', '#0a3fa8', W), `azul#0a3fa8,branco${W}`);
+n('br_piratininga', p(W, '#d3141d', W, W, 'faixa+' + K, K), p('#d3141d', K, K, '#d3141d', 'listras+' + W, W), `branco${W},vermelho#d3141d,preto${K}`);
+n('br_alterosas', p(K, W, K, W, 'listras', W), p(W, K, W, W), `preto${K},branco${W}`);
+n('br_guanabarino', p('#7d1030', '#00613c', W, W, 'listras+' + W, W), p(W, '#7d1030', '#7d1030', W, 'liso', '#00613c'), `grená#7d1030,verde#00613c,branco${W}`);
+n('br_porto_casalense', p('#1487c9', K, K, W, 'listras+' + W, W), p(W, '#1487c9', W, W, 'liso', K), `celeste#1487c9,preto${K},branco${W}`);
+n('br_todos_os_santos', p(W, '#0a57a8', '#0a57a8', '#d8202a', 'liso', '#0a57a8'), p('#0a57a8', '#d8202a', W, '#0a57a8', 'listras+' + W, W), `branco${W},azul#0a57a8,vermelho#d8202a`);
+n('br_farol', p(K, W, K, K, 'listras', W), p(W, K, W, W), `preto${K},branco${W}`);
+n('br_cosmopolita', p('#d01125', W, W, W), p(W, '#d01125', '#d01125', W), `vermelho#d01125,branco${W}`);
+n('br_vendaval', p('#c9152a', K, K, K, 'listras', W), p(W, '#c9152a', W, W, 'liso', K), `vermelho#c9152a,preto${K}`);
+n('br_caravela', p(K, W, K, K, 'diagonal', W), p(W, K, W, W, 'diagonal'), `preto${K},branco${W}`);
+n('br_girassol', p('#ffd21a', '#0b7a3e', '#0b7a3e', '#ffd21a'), p(W, '#0b7a3e', W, W), 'amarelo#ffd21a,verde#0b7a3e');
+n('br_cidadela', p('#1450a3', '#d8202a', '#1450a3', '#1450a3', 'aros+' + W, W), p(W, '#1450a3', W, W, 'liso', '#d8202a'), `azul#1450a3,vermelho#d8202a,branco${W}`);
+n('br_triunfo', p('#d3141d', K, K, K, 'aros', W), p(W, '#d3141d', W, W, 'liso', K), `vermelho#d3141d,preto${K}`);
+n('br_mauriceia', p('#c8141e', K, K, K, 'aros', W), p(W, '#c8141e', '#c8141e', W, 'liso', K), `vermelho#c8141e,preto${K}`);
+n('br_cerrado', p('#007a48', W, W, '#007a48'), p(W, '#007a48', '#007a48', W), `verde#007a48,branco${W}`);
+n('br_desbravador', p('#00913f', W, '#00913f', '#00913f', 'listras', K), p(W, '#00913f', W, W), `verde#00913f,branco${W}`);
+n('br_guajara', p('#14234f', W, '#14234f', '#14234f'), p(W, '#14234f', W, W), `azul-marinho#14234f,branco${W}`);
+// ---------- Série B ----------
+n('br_imigrante', p(W, '#00674a', K, W, 'faixa'), p('#00674a', W, '#00674a', '#00674a', 'listras', W), `branco${W},verde#00674a`);
+n('br_litoral', p(W, K, W, W), p(K, W, K, W, 'listras', W), `branco${W},preto${K}`);
+n('br_alencarino', p(K, W, K, K, 'listras', W), p(W, K, W, W), `preto${K},branco${W}`);
+n('br_estancia', p(W, '#d8112b', W, W), p('#d8112b', W, '#d8112b', '#d8112b'), `branco${W},vermelho#d8112b`);
+n('br_nascente_paulista', p('#ffd11a', K, K, '#ffd11a', 'listras', K, K), p(W, K, W, W), `amarelo#ffd11a,preto${K}`);
+n('br_tuiuiu', p('#f5c518', '#0a7a3c', '#0a7a3c', '#f5c518'), p('#0a7a3c', '#f5c518', '#0a7a3c', '#0a7a3c'), 'amarelo#f5c518,verde#0a7a3c');
+n('br_mocidade', p('#0a8a45', W, W, W, 'listras', K), p(W, '#0a8a45', '#0a8a45', W), `verde#0a8a45,branco${W}`);
+n('br_carvoeira', p('#ffd400', K, K, '#ffd400', 'liso', K, K), p(W, K, W, W), `amarelo#ffd400,preto${K}`);
+n('br_novo_mundo', p('#0a7a45', K, K, K, 'listras', W), p(W, '#0a7a45', W, W, 'liso', K), `verde#0a7a45,preto${K}`);
+n('br_vila_pioneira', p('#d8131f', W, W, '#d8131f'), p(W, '#d8131f', '#d8131f', W), `vermelho#d8131f,branco${W}`);
+n('br_tropeiros', p(K, W, K, W, 'listras', W), p(W, K, W, W), `preto${K},branco${W}`);
+n('br_cabanos', p('#4aa8df', W, '#4aa8df', '#4aa8df', 'listras', '#14234f'), p(W, '#4aa8df', W, W), `celeste#4aa8df,branco${W}`);
+n('br_mundau', p('#d8131f', W, W, '#d8131f'), p(W, '#d8131f', '#d8131f', W), `vermelho#d8131f,branco${W}`);
+n('br_remadores', p('#d0121e', W, W, W, 'listras', K), p(W, '#d0121e', '#d0121e', W), `vermelho#d0121e,branco${W}`);
+n('br_arraial', p('#d3141d', K, K, W, 'aros+' + W, W), p(W, K, W, W, 'faixa+#d3141d', '#d3141d'), `vermelho#d3141d,preto${K},branco${W}`);
+n('br_metalurgica', p('#ffd21a', K, K, '#ffd21a', 'liso', K, K), p(W, K, K, W), `amarelo#ffd21a,preto${K}`);
+n('br_igapo', p('#f2b51d', K, K, K, 'mangas', K, K), p(K, '#f2b51d', K, K), `ouro#f2b51d,preto${K}`);
+n('br_pontilhao', p(W, K, K, W, 'diagonal'), p(K, W, W, K, 'diagonal'), `branco${W},preto${K}`);
+n('br_garapuvu', p('#1476c6', W, W, W, 'listras', K), p(W, '#1476c6', '#1476c6', W), `azul#1476c6,branco${W}`);
+n('br_maestro', p('#006a3a', W, W, '#006a3a'), p(W, '#006a3a', '#006a3a', W), `verde#006a3a,branco${W}`);
+// ---------- Espanha ----------
+n('es_corona', p(W, '#1d2b5b', W, W), p('#1d2b5b', W, '#1d2b5b', '#1d2b5b'), `branco${W},marinho#1d2b5b`);
+n('es_comtal', p('#a50044', '#0a4a98', '#0a4a98', '#0a4a98', 'listras', '#f7c31a'), p('#f2c230', '#a50044', '#f2c230', '#f2c230', 'liso', '#0a4a98', K), 'grená#a50044,azul#0a4a98');
+n('es_minerva', p('#cc2430', W, '#272e61', '#cc2430', 'listras', '#272e61'), p('#272e61', '#cc2430', '#272e61', '#272e61', 'liso', W), `vermelho#cc2430,branco${W},azul#272e61`);
+n('es_azulejeros', p('#ffe14d', '#0a5ca8', '#ffe14d', '#ffe14d', 'liso', '#0a5ca8', K), p('#14234f', '#ffe14d', '#14234f', '#14234f'), 'amarelo#ffe14d,azul#0a5ca8');
+n('es_arrantzale', p('#d8202a', W, K, K, 'listras', K), p('#1d2b5b', '#d8202a', '#1d2b5b', '#1d2b5b', 'liso', W), `vermelho#d8202a,branco${W}`);
+n('es_giraldillo', p(W, '#d0121e', W, K), p('#d0121e', W, '#d0121e', '#d0121e'), `branco${W},vermelho#d0121e`);
+n('es_alfareros', p('#0a9550', W, W, '#0a9550', 'listras', K), p(K, '#0a9550', K, K), `verde#0a9550,branco${W}`);
+n('es_izurde', p('#0a62b0', W, W, '#0a62b0', 'listras', K), p('#14234f', W, '#14234f', '#14234f'), `azul#0a62b0,branco${W}`);
+n('es_naranjal', p(W, K, K, W), p('#ee7a1a', K, '#ee7a1a', '#ee7a1a'), `branco${W},preto${K}`);
+n('es_marusia', p('#8ac3ee', W, W, '#8ac3ee', 'liso', '#14234f'), p('#14234f', '#8ac3ee', '#14234f', '#14234f'), `celeste#8ac3ee,branco${W}`);
+n('es_encierro', p('#c8141e', '#12264f', '#12264f', '#12264f', 'liso', W), p(W, '#c8141e', W, W, 'liso', '#12264f'), 'vermelho#c8141e,marinho#12264f');
+n('es_talayot', p('#d8131f', K, K, K, 'liso', W), p(W, K, W, W), `vermelho#d8131f,preto${K}`);
+n('es_atlantida', p('#ffe01a', '#0a5cb0', '#0a5cb0', '#ffe01a', 'liso', '#0a5cb0', K), p('#0a5cb0', '#ffe01a', '#0a5cb0', '#0a5cb0'), 'amarelo#ffe01a,azul#0a5cb0');
+n('es_vagoneta', p(W, '#d8202a', W, W, 'diagonal', K), p(K, '#d8202a', K, K, 'diagonal', W), `branco${W},vermelho#d8202a`);
+n('es_cierzo', p(W, '#1a4fa3', '#1a4fa3', W), p('#1a4fa3', W, W, '#1a4fa3'), `branco${W},azul#1a4fa3`);
+n('es_hulleros', p('#0a4fa8', W, W, '#0a4fa8'), p(W, '#0a4fa8', '#0a4fa8', W), `azul#0a4fa8,branco${W}`);
+n('es_trigal', p('#5a2482', W, W, W, 'listras', K), p('#14234f', '#5a2482', '#14234f', '#14234f', 'liso', W), `violeta#5a2482,branco${W}`);
+n('es_palmeral', p(W, '#0a8a45', W, W, 'faixa'), p('#0a8a45', W, '#0a8a45', '#0a8a45'), `branco${W},verde#0a8a45`);
+n('es_granado', p('#c8141e', W, '#12264f', '#c8141e', 'aros', '#12264f'), p('#12264f', W, '#12264f', '#12264f'), `vermelho#c8141e,branco${W}`);
+n('es_dehesa', p('#0a7a3c', W, W, '#0a7a3c'), p(W, '#0a7a3c', '#0a7a3c', W), `verde#0a7a3c,branco${W}`);
+// ---------- Inglaterra ----------
+n('en_borough', p('#6caddf', W, W, '#6caddf', 'liso', '#14234f'), p(K, '#6caddf', K, K, 'liso', W), `celeste#6caddf,branco${W}`);
+n('en_dockhaven', p('#c8102e', W, '#c8102e', '#c8102e'), p(W, '#c8102e', K, W), `vermelho#c8102e,branco${W}`);
+n('en_bells', p('#dd1020', W, W, W, 'mangas'), p('#14234f', '#f2b51d', '#14234f', '#14234f'), `vermelho#dd1020,branco${W}`);
+n('en_weavers', p('#d81a20', K, W, K, 'liso', W), p(W, '#d81a20', K, W, 'liso', K), `vermelho#d81a20,branco${W},preto${K}`);
+n('en_kingsmere', p('#0a3f98', W, '#0a3f98', W), p(W, '#0a3f98', W, W), `azul#0a3f98,branco${W}`);
+n('en_anvil', p('#6d0f36', '#95bfe5', W, '#95bfe5', 'mangas', W), p(W, '#6d0f36', '#6d0f36', W), 'grená#6d0f36,celeste#95bfe5');
+n('en_keelmen', p(K, W, K, K, 'listras', W), p('#0a7a3c', W, '#0a7a3c', '#0a7a3c'), `preto${K},branco${W}`);
+n('en_wharfside', p('#7a263a', '#7fc3ea', W, W, 'mangas', W), p('#7fc3ea', '#7a263a', '#7fc3ea', '#7fc3ea'), 'grená#7a263a,celeste#7fc3ea');
+n('en_pilots', p('#0a3f98', W, W, W), p('#f5d11a', '#0a3f98', '#0a3f98', '#f5d11a', 'liso', '#0a3f98', K), `azul#0a3f98,branco${W}`);
+n('en_chalkcliff', p('#0a57b8', W, '#0a57b8', W, 'listras', K), p('#f5d11a', '#0a57b8', '#0a57b8', '#f5d11a', 'liso', '#0a57b8', K), `azul#0a57b8,branco${W}`);
+n('en_glasshouse', p('#c4122e', '#1b458f', '#1b458f', '#1b458f', 'listras', W), p('#f5d11a', '#1b458f', '#f5d11a', '#f5d11a', 'liso', '#1b458f', K), 'vermelho#c4122e,azul#1b458f');
+n('en_archers', p('#d8101c', W, W, '#d8101c'), p(W, '#d8101c', '#d8101c', W), `vermelho#d8101c,branco${W}`);
+n('en_honeymead', p('#d8131f', W, K, '#d8131f', 'listras', K), p('#f2b51d', K, K, '#f2b51d', 'liso', K, K), `vermelho#d8131f,branco${W}`);
+n('en_pinebourne', p('#d0121e', K, K, K, 'listras', W), p(W, '#d0121e', W, W, 'liso', K), `vermelho#d0121e,preto${K}`);
+n('en_aireford', p(W, '#1d428a', W, W), p('#f5d11a', '#1d428a', '#1d428a', '#f5d11a', 'liso', '#1d428a', K), `branco${W},azul#1d428a`);
+n('en_blackmoor', p('#fdb913', K, K, '#fdb913', 'liso', K, K), p(W, K, W, W), `ouro#fdb913,preto${K}`);
+n('en_steelbridge', p('#e01a22', W, K, '#e01a22', 'listras', K), p('#14234f', W, '#14234f', '#14234f'), `vermelho#e01a22,branco${W}`);
+n('en_solenthaven', p('#d71920', W, K, W, 'listras', K), p('#f5d11a', '#0a4fa8', '#0a4fa8', '#f5d11a', 'liso', '#0a4fa8', K), `vermelho#d71920,branco${W}`);
+n('en_broadfen', p('#fff01a', '#0a9a4a', '#0a9a4a', '#fff01a', 'liso', '#0a9a4a', K), p('#14234f', '#fff01a', '#14234f', '#14234f'), 'amarelo#fff01a,verde#0a9a4a');
+n('en_pendlemoor', p('#6c1d45', '#99d6ea', W, '#6c1d45', 'mangas', W), p(W, '#6c1d45', W, W), 'grená#6c1d45,celeste#99d6ea');
+})();

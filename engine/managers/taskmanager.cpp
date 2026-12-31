@@ -10,7 +10,6 @@
 
 namespace blunted {
 
-  template<> TaskManager* Singleton<TaskManager>::singleton = 0;
 
   TaskManager::TaskManager() {
   }

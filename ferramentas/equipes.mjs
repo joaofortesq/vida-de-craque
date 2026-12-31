@@ -3,7 +3,7 @@
 // node ferramentas/equipes.mjs --texto br_enseada br_maestro 70 CA    escreve o texto de uma partida (para o motor no computador)
 import fs from 'fs'; import vm from 'vm'; import path from 'path'; import { fileURLToPath } from 'url';
 const R = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), J = R + '/platform/android/app/src/main/assets/carreira/js/';
-export const abre = () => { const w = { matchMedia: () => ({ matches: false }), VC: {} }; w.window = w; vm.createContext(w); for (const f of ['universo', 'espanha', 'inglaterra', 'dados', 'equipe']) vm.runInContext(fs.readFileSync(J + f + '.js', 'utf8'), w); return w.VC; };
+export const abre = () => { const w = { matchMedia: () => ({ matches: false }), VC: {} }; w.window = w; vm.createContext(w); for (const f of ['universo', 'espanha', 'inglaterra', 'uniformes', 'dados', 'equipe']) vm.runInContext(fs.readFileSync(J + f + '.js', 'utf8'), w); return w.VC; };
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const VC = abre(), U = VC.universo, E = VC.equipe, D = VC.dados, mal = []; let ok = 0; const v = (t, a) => a ? ok++ : mal.push(t);
   if (process.argv[2] === '--texto') { const [a, b, nivel, pos] = process.argv.slice(3), p = E.partida([a, b], { nivel: +nivel, pos, emprestado: [1, 5] }), c = U.camisas(a, b); console.log(Object.entries({ ...p.conf, uni1: c[0], uni2: c[1], sigla1: U.clube(a).sigla, sigla2: U.clube(b).sigla }).map(([k, x]) => k + '=' + x).join(';')); process.exit(); }

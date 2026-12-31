@@ -111,3 +111,12 @@ a source language processor.
 
 OpenAL Soft is dynamically linked in this project, which is compliant 
 with the LGPL license terms. No modifications were made to OpenAL Soft.
+
+---
+
+## Versão de PC (Windows)
+
+- **Electron 33.4.11** — MIT (`LICENSE.electron.txt` e `LICENSES.chromium.html`, dentro da pasta do jogo) — https://github.com/electron/electron
+- **SDL2 2.30.9, SDL2_image 2.8.2, SDL2_ttf 2.22.0** — zlib — https://github.com/libsdl-org
+- **OpenAL Soft 1.23.1** — LGPL, em `jogo/OpenAL32.dll`, que pode ser trocada por outra compilação
+- **MinGW-w64 e bibliotecas do GCC** — ligadas ao motor, com a exceção de biblioteca de execução do GCC

@@ -2,6 +2,7 @@
 // this work is public domain. the code is undocumented, scruffy, untested, and should generally not be used for anything important.
 // i do not offer support, so don't ask. to be used for inspiration :)
 
+#include "pc/ponte.hpp"
 #include "menutask.hpp"
 
 #include <cstdlib>
@@ -179,6 +180,10 @@ void MenuTask::ProcessPhase() {
       menuAction = e_MenuAction_Game; // Instantly start game next frame
     }
 #else
+    if (NaPonte()) { // como no Android: sem os menus antigos
+      if (!m_quickStarted) { EnvironmentManager::GetInstance().SignalQuit(); }
+      else { m_quickStarted = false; SetMatchData(new MatchData(GetTeamID(0), GetTeamID(1))); menuAction = e_MenuAction_Game; }
+    } else {
     GetContext()->gameTask->Action(e_GameTaskMessage_StartMenuScene);
     if (!m_quickStarted) {
       if (!IsReleaseVersion()) {
@@ -189,6 +194,7 @@ void MenuTask::ProcessPhase() {
     } else {
       m_quickStarted = false;
       windowManager->GetPageFactory()->CreatePage((int)e_PageID_LoadingMatch, properties, 0);
+    }
     }
 #endif
 

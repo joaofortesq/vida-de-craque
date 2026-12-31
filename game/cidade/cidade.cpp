@@ -56,7 +56,7 @@ struct Cidade::Leitor {
 namespace {
 
 boost::intrusive_ptr < Resource<Surface> > Textura(const std::string &n) {
-  return ResourceManagerPool::GetInstance().GetManager<Surface>(e_ResourceType_Surface)->Fetch(n[0] == '/' ? n : "media/cidade/" + n, true, true);
+  return ResourceManagerPool::GetInstance().GetManager<Surface>(e_ResourceType_Surface)->Fetch(n[0] == '/' || n.compare(0, 3, "eu/") == 0 ? n : "media/cidade/" + n, true, true);
 }
 
 // Materiais comprimidos moram em media/cidade/mat; o proprio motor cai para a reserva se um deles faltar (graphics_geometry.cpp)
