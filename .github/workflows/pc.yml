@@ -36,7 +36,8 @@ jobs:
           Expand-Archive vida-de-craque-pc.zip -DestinationPath C:\jogo
           curl.exe -fsSL --retry 5 -o mesa.7z https://github.com/pal1000/mesa-dist-win/releases/download/24.2.7/mesa3d-24.2.7-release-msvc.7z
           7z x mesa.7z -omesa -y | Out-Null
-          Copy-Item mesa\x64\opengl32.dll, mesa\x64\libgallium_wgl.dll "C:\jogo\Vida de Craque\jogo\"
+          Get-ChildItem mesa\x64\*.dll | ForEach-Object { $_.Name }
+          Copy-Item mesa\x64\*.dll "C:\jogo\Vida de Craque\jogo\"
           ./platform/pc/teste/roda.ps1 "C:\jogo\Vida de Craque"
       - name: Guardar as fotos
         if: always()
