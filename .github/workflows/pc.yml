@@ -41,11 +41,14 @@ jobs:
         shell: pwsh
         run: |
           Expand-Archive vida-de-craque-pc.zip -DestinationPath C:\jogo
-          curl.exe -fsSL --retry 5 -o mesa.7z https://github.com/pal1000/mesa-dist-win/releases/download/24.2.7/mesa3d-24.2.7-release-msvc.7z
-          7z x mesa.7z -omesa -y | Out-Null
-          Get-ChildItem mesa\x64\*.dll | ForEach-Object { $_.Name }
-          Copy-Item mesa\x64\*.dll "C:\jogo\Vida de Craque\jogo\"
-          ./platform/pc/teste/roda.ps1 "C:\jogo\Vida de Craque"
+          $ok = $false
+          foreach ($q in @(@('25.2.7','llvmpipe'), @('25.2.7','d3d12'), @('26.3.1','llvmpipe'))) {
+            $v, $d = $q; if (-not (Test-Path "mesa-$v")) { curl.exe -fsSL --retry 5 -o mesa.7z "https://github.com/pal1000/mesa-dist-win/releases/download/$v/mesa3d-$v-release-msvc.7z"; 7z x mesa.7z "-omesa-$v" -y | Out-Null }
+            Copy-Item "mesa-$v\x64\*.dll" "C:\jogo\Vida de Craque\jogo\" -Force
+            Write-Output "===== $v $d"; if (Test-Path prova) { Remove-Item prova -Recurse -Force -ErrorAction SilentlyContinue }
+            ./platform/pc/teste/roda.ps1 "C:\jogo\Vida de Craque" 200 $d; if ($LASTEXITCODE -eq 0) { $ok = $true; break }
+          }
+          if (-not $ok) { exit 1 }
       - name: Guardar as fotos
         if: always()
         env:

@@ -109,7 +109,7 @@ static LONG WINAPI Caiu(EXCEPTION_POINTERS *e) {
   static bool ja = false; if (ja) return EXCEPTION_EXECUTE_HANDLER; ja = true; const char *base = (const char*)GetModuleHandleA(0);
   fprintf(stderr, "QUEDA pedido: %s\n", ultimoPedido); fprintf(stderr, "QUEDA %08lx linha %lu acesso %llx\n", (unsigned long)e->ExceptionRecord->ExceptionCode, (unsigned long)GetCurrentThreadId(), e->ExceptionRecord->NumberParameters > 1 ? (unsigned long long)e->ExceptionRecord->ExceptionInformation[1] : 0ull);
   CONTEXT c = *e->ContextRecord;
-  for (int k = 0; k < 24 && c.Rip; k++) {
+  for (int k = 0; k < 60 && c.Rip; k++) {
     HMODULE m = 0; char nome[MAX_PATH] = "?"; GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)c.Rip, &m); if (m) GetModuleFileNameA(m, nome, MAX_PATH); const char *n = strrchr(nome, '\\');
     fprintf(stderr, "QUEDA %s 0x%llx\n", n ? n + 1 : nome, m && (const char*)m != base ? (unsigned long long)(c.Rip - (DWORD64)m) : (unsigned long long)(c.Rip - (DWORD64)base + 0x140000000ull));
     DWORD64 b = 0; PRUNTIME_FUNCTION f = RtlLookupFunctionEntry(c.Rip, &b, 0);
