@@ -6,7 +6,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: apk
+  group: apk-antes
   cancel-in-progress: true
 jobs:
   apk:
@@ -28,17 +28,17 @@ jobs:
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon --stacktrace
       - name: Separar o APK
         run: |
-          cp platform/android/app/build/outputs/apk/release/app-release.apk vida-de-craque-teste.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs vida-de-craque-teste.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging vida-de-craque-teste.apk | head -5
-          ls -la vida-de-craque-teste.apk
+          cp platform/android/app/build/outputs/apk/release/app-release.apk vida-de-craque-antes.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs vida-de-craque-antes.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging vida-de-craque-antes.apk | head -5
+          ls -la vida-de-craque-antes.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: vida-de-craque-teste
-          path: vida-de-craque-teste.apk
+          name: vida-de-craque-antes
+          path: vida-de-craque-antes.apk
       - name: Publicar em Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete teste --yes --cleanup-tag 2>/dev/null || true
-          gh release create teste vida-de-craque-teste.apk --prerelease --target "$GITHUB_SHA" --title "Teste: partida e treino" --notes "APK de teste para Android 8 ou mais novo (64 bits)."
+          gh release delete teste-19 --yes --cleanup-tag 2>/dev/null || true
+          gh release create teste-19 vida-de-craque-antes.apk --prerelease --target "$GITHUB_SHA" --title "Teste 19: antes da etapa 8D" --notes "APK de teste para Android 8 ou mais novo (64 bits)."
