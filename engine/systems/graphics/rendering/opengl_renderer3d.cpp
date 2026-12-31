@@ -537,7 +537,11 @@ struct GLfunctions {
     if (NaPonte()) { // janela do PC: sem borda e fora da barra de tarefas; quem aparece e a janela da carreira, por cima
       int x = SDL_WINDOWPOS_UNDEFINED, y = SDL_WINDOWPOS_UNDEFINED; if (const char *j = std::getenv("VDC_JANELA")) sscanf(j, "%d,%d", &x, &y);
       SDL_SetHint(SDL_HINT_WINDOW_NO_ACTIVATION_WHEN_SHOWN, "1");
-      window = SDL_CreateWindow("Vida de Craque (campo)", x, y, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_BORDERLESS | SDL_WINDOW_SKIP_TASKBAR);
+      window = 0; for (int vez = 0; vez < 2 && !window; vez++) { // na segunda aceita qualquer formato que a placa ofereca
+        if (vez) SDL_GL_ResetAttributes();
+        window = SDL_CreateWindow("Vida de Craque (campo)", x, y, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_BORDERLESS | SDL_WINDOW_SKIP_TASKBAR);
+        if (!window) Log(e_Warning, "OpenGLRenderer3D", "CreateContext", std::string("janela: ") + SDL_GetError());
+      }
     } else
     window = SDL_CreateWindow("Gameplay Football", SDL_WINDOWPOS_UNDEFINED,
                                 SDL_WINDOWPOS_UNDEFINED, width, height,
