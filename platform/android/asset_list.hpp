@@ -1,7 +1,7 @@
 // Gerado por ferramentas/lista_arquivos.py
 #pragma once
 
-static const char* asset_version = "ea8873ffbe73f779";
+static const char* asset_version = "c2e5f5449a2e5002";
 
 static const char* asset_dirs[] = {
   "carreira",
@@ -198,6 +198,7 @@ static const char* asset_files[] = {
   "carreira/js/controle.js",
   "carreira/js/dados.js",
   "carreira/js/encaixe.js",
+  "carreira/js/equipe.js",
   "carreira/js/espanha.js",
   "carreira/js/falas.js",
   "carreira/js/fora.js",
