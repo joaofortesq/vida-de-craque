@@ -14,7 +14,7 @@ if [ ! -d "$D/bin" ]; then
   for p in "$T"/x/SDL2*/x86_64-w64-mingw32; do cp -r "$p/include/." "$D/include/"; cp "$p"/lib/*.a "$D/lib/"; cp "$p"/bin/*.dll "$D/bin/"; done
   O=$T/x/openal-soft-1.23.1-bin; cp -r "$O/include/." "$D/include/"; cp "$O/libs/Win64/libOpenAL32.dll.a" "$D/lib/"; cp "$O/bin/Win64/soft_oal.dll" "$D/bin/OpenAL32.dll"
 fi
-cmake -S "$R" -B "$B" -DCMAKE_TOOLCHAIN_FILE="$R/platform/pc/mingw.cmake" -DDEPS_PC="$D" -DCMAKE_BUILD_TYPE=Release > /dev/null; cmake --build "$B" -j"$(nproc)"
+cmake -S "$R" -B "$B" -DCMAKE_TOOLCHAIN_FILE="$R/platform/pc/mingw.cmake" -DDEPS_PC="$D" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 > /dev/null; cmake --build "$B" -j"$(nproc)"
 pega https://github.com/electron/electron/releases/download/v$ELECTRON/electron-v$ELECTRON-win32-x64.zip electron.zip
 rm -rf "$S"; mkdir -p "$S"; unzip -qo "$T/electron.zip" -d "$S"; mv "$S/electron.exe" "$S/Vida de Craque.exe"; mv "$S/LICENSE" "$S/LICENSE.electron.txt"; rm -f "$S/resources/default_app.asar"
 find "$S/locales" -type f ! -name pt-BR.pak ! -name en-US.pak -delete
