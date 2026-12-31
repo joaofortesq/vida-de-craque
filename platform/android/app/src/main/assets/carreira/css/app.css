@@ -9,3 +9,4 @@ html,body{background:transparent}
 html:focus,body:focus,#palco:focus,:focus:not(button):not(input):not(textarea){outline:0!important}
 #ui .painel{z-index:31}
 .lista.fora{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.lista.fora button{font-size:18px;padding:8px 12px}.lista.fora button:disabled{opacity:.45}.lista.fora small{display:block;font-size:14px;opacity:.85}
+[data-clubes] small,[data-dois] small{display:block;font-size:14px;opacity:.85}[data-clubes] button:disabled{opacity:.4}
