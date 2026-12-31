@@ -18,6 +18,6 @@ cmake -S "$R" -B "$B" -DCMAKE_TOOLCHAIN_FILE="$R/platform/pc/mingw.cmake" -DDEPS
 pega https://github.com/electron/electron/releases/download/v$ELECTRON/electron-v$ELECTRON-win32-x64.zip electron.zip
 rm -rf "$S"; mkdir -p "$S"; unzip -qo "$T/electron.zip" -d "$S"; mv "$S/electron.exe" "$S/Vida de Craque.exe"; mv "$S/LICENSE" "$S/LICENSE.electron.txt"; rm -f "$S/resources/default_app.asar"
 find "$S/locales" -type f ! -name pt-BR.pak ! -name en-US.pak -delete
-cp -r "$R/platform/pc/app" "$S/resources/app"; cp -r "$R/platform/android/app/src/main/assets" "$S/jogo"; cp "$D"/bin/*.dll "$S/jogo/"; cp "$B/gameplayfootball.exe" "$S/jogo/motor.exe"; x86_64-w64-mingw32-strip "$S/jogo/motor.exe"
+cp -r "$R/platform/pc/app" "$S/resources/app"; cp -r "$R/platform/android/app/src/main/assets" "$S/jogo"; cp "$D"/bin/*.dll "$S/jogo/"; cp "$B/gameplayfootball.exe" "$S/jogo/motor.exe"; cp "$B/gameplayfootball.exe" "$T/motor-simbolos.exe"; x86_64-w64-mingw32-strip "$S/jogo/motor.exe"
 cp "$R/LICENSE" "$S/LICENSE.txt"; cp "$R/THIRD_PARTY_NOTICES.md" "$S/"; cp "$R/platform/pc/LEIA-ME.md" "$S/LEIA-ME.txt"
 rm -f "$T/vida-de-craque-pc.zip"; (cd "$T" && zip -qr vida-de-craque-pc.zip "Vida de Craque"); ls -la "$T/vida-de-craque-pc.zip"

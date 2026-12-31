@@ -93,7 +93,7 @@ elseif(WIN32)
     target_compile_definitions(gameplayfootball PRIVATE _USE_MATH_DEFINES NOMINMAX SDL_MAIN_HANDLED)
     target_compile_options(gameplayfootball PRIVATE -UWIN32) # os trechos WIN32 do motor antigo nao valem mais; o que e do Windows usa _WIN32
     target_link_directories(gameplayfootball PRIVATE ${DEPS_PC}/lib)
-    target_link_libraries(gameplayfootball SDL2_image SDL2_ttf SDL2 OpenAL32 ODE opengl32 -static-libgcc -static-libstdc++ -Wl,-Bstatic -lstdc++ -lpthread -Wl,-Bdynamic)
+    target_link_libraries(gameplayfootball SDL2_image SDL2_ttf SDL2 OpenAL32 ODE opengl32 -Wl,--stack,8388608 -static-libgcc -static-libstdc++ -Wl,-Bstatic -lstdc++ -lpthread -Wl,-Bdynamic)
 else()
     # Teste no Linux: usa as bibliotecas do sistema (nao gera o jogo final)
     find_package(PkgConfig REQUIRED)
