@@ -553,14 +553,15 @@ float Player::GetStat(const char *name) const {
 
   float multiplier = 1.0f;
   //if (team->GetID() == 0) multiplier = 0.5f; else multiplier = 1.0f;
-  if (team->GetHumanGamerCount() == 0) multiplier = 0.3f + 0.7f * team->GetMatch()->GetMatchDifficulty();
+  const bool real = Carreira::Get().ForcaReal();
+  if (team->GetHumanGamerCount() == 0 && !real) multiplier = 0.3f + 0.7f * team->GetMatch()->GetMatchDifficulty(); // nas ligas, a dificuldade mexe so na reacao e na pressao
   multiplier *= 0.7f + 0.3f * GetFatigueFactorInv(); // todo: some stats are more affected by fatigue than others
   //if (GetExternalController()) printf("stat %s: %f\n", name, playerData->GetStat(name));
   //if (GetDebug()) printf("stat %s == %f\n", name, playerData->GetStat(name) * multiplier);
 
   if (playerData->GetStat(name) == 0.0f) printf("NULLSTAT: name: %s\n", name);
   //printf("stat %s: %f * %f\n", name, playerData->GetStat(name), multiplier);
-  return playerData->GetStat(name) * multiplier;
+  return (real ? Carreira::Get().Pesa(playerData->GetStat(name)) : playerData->GetStat(name)) * multiplier;
 }
 
 void Player::ResetSituation(const Vector3 &focusPos) {

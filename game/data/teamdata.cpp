@@ -276,7 +276,7 @@ TeamData::TeamData(int teamDatabaseID) : databaseID(teamDatabaseID) {
 
 }
 
-// Estilo de jogo: a media dos oito times do banco. O de cada clube entra na 8D.2
+// Estilo de jogo: a media dos oito times do banco, para quem nao manda o seu
 static const struct { const char *nome; float v; } ESTILO[] = { { "dribble_centermagnet", 0.45f }, { "dribble_offensiveness", 0.715f }, { "position_defense_depth_factor", 0.43f }, { "position_defense_microfocus_strength", 0.565f }, { "position_defense_midfieldfocus", 0.61f }, { "position_defense_sidefocus_strength", 0.53f }, { "position_defense_width_factor", 0.61f },
   { "position_offense_depth_factor", 0.55f }, { "position_offense_microfocus_strength", 0.57f }, { "position_offense_midfieldfocus", 0.67f }, { "position_offense_sidefocus_strength", 0.68f }, { "position_offense_width_factor", 0.725f } };
 
@@ -287,7 +287,7 @@ TeamData::TeamData(int numero, const EquipeDaCarreira &e) : databaseID(numero), 
     playerData.push_back(new PlayerData(e.j[i], e, f));
   }
   Espaca();
-  for (auto &t : ESTILO) { tactics.userProperties.Set(t.nome, t.v); tactics.factoryProperties.Set(t.nome, t.v); }
+  for (int i = 0; i < 12; i++) { const float v = e.estilo.empty() ? ESTILO[i].v : e.estilo[i]; tactics.userProperties.Set(ESTILO[i].nome, v); tactics.factoryProperties.Set(ESTILO[i].nome, v); }
 }
 
 TeamData::~TeamData() {

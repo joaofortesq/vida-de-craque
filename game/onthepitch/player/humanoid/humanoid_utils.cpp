@@ -371,6 +371,9 @@ Vector3 GetTrapVector(Match *match, Player *player, const Vector3 &nextStartPos,
 
 }
 
+// Nas ligas, bola na altura da cabeca pede cabeceio, e nao finalizacao
+static const char *Finaliza(Match *match) { return Carreira::Get().ForcaReal() && match->GetBall()->Predict(0).coords[2] > 1.35f ? "technical_header" : "technical_shot"; }
+
 Vector3 GetShotVector(Match *match, Player *player, const Vector3 &nextStartPos, radian nextStartAngle, radian nextBodyAngle, const Vector3 &outgoingMovement, const Anim *currentAnim, int frameNum, const SpatialState &spatialState, const Vector3 &positionOffset, radian &xRot, radian &yRot, radian &zRot, float autoDirectionBias) {
 
   Ball *ball = match->GetBall();
@@ -510,7 +513,7 @@ Vector3 GetShotVector(Match *match, Player *player, const Vector3 &nextStartPos,
 
   float worstCaseFactor = random(0.0f, 1.0f);
   worstCaseFactor =
-      std::pow(worstCaseFactor, player->GetStat("technical_shot") * 0.7f);
+      std::pow(worstCaseFactor, player->GetStat(Finaliza(match)) * 0.7f);
 
   Vector3 shot = desiredShot * (1.0f - worstCaseFactor) +
                  worstCaseShot * worstCaseFactor;
@@ -564,7 +567,7 @@ Vector3 GetAimedShotVector(Match *match, Player *player, Vector3 alvo, float for
   Ball *ball = match->GetBall();
   Vector3 de = ball->Predict(0);
   float distancia = (alvo - de).Get2D().GetLength();
-  float precisao = player->GetStat("technical_shot");
+  float precisao = player->GetStat(Finaliza(match));
 
   float excesso = std::max(forca - 0.85f, 0.0f) / 0.15f; // faixa vermelha da barra
   float erro = (0.35f + distancia * 0.022f) * (1.35f - precisao) * (0.6f + forca * 0.8f) * (parado ? 1.0f : player->GetExternalController() ? 1.1f : 1.35f);

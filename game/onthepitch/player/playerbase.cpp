@@ -143,6 +143,7 @@ float PlayerBase::GetMaxVelocity() const {
 
 float PlayerBase::GetVelocityMultiplier() const {
   // see humanoid_utils' physics function
+  if (Carreira::Get().ForcaReal()) return 0.85f + GetStat("physical_velocity") * 0.17f; // nas ligas, quem e rapido ganha na corrida
   return 0.9f + GetStat("physical_velocity") * 0.1f;
 }
 

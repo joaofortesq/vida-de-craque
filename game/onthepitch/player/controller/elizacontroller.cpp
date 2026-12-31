@@ -396,6 +396,7 @@ void ElizaController::RequestCommand(PlayerCommandQueue &commandQueue) {
                                0.5f * (1.0f - NormalizedClamp(CastPlayer()->GetAverageVelocity(10), idleVelocity, sprintVelocity));
       const bool nosso = team->GetHumanGamerCount() != 0 && team->JogaSozinho(); // companheiros do atleta: marcam sem esperar por ele
       huntDistanceThreshold *= nosso ? 1.0f : 0.3f + GetMatch()->GetMatchDifficulty() * 0.7f;
+      if (Carreira::Get().ForcaReal()) huntDistanceThreshold *= 0.65f + 0.5f * CastPlayer()->GetStat("mental_defensivepositioning"); // quem marca bem sai mais cedo para o bote
 
       if (forceMagnet) {
 

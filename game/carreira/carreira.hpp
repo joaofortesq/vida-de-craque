@@ -39,6 +39,9 @@ class Carreira {
     float Minutos() const { return Num("minutos", 4); }
 
     bool Equipes(EquipeDaCarreira *e);                   // le as duas equipes do texto da partida. false: seguem os times do banco
+    // Forca de verdade, nas ligas: ninguem perde atributo por causa da dificuldade, e a diferenca entre os jogadores pesa mais
+    bool ForcaReal() const { return real; }
+    float Pesa(float v) const { return clamp(0.70f + (v - 0.70f) * contraste, 0.08f, 1.0f); }
     void Prepara(TeamData *nosso, TeamData *deles);      // poe o atleta no time e acerta o nivel dos outros
     void Comeca(Match *m);
     Player *Atleta() const { return atleta; }
@@ -96,7 +99,7 @@ class Carreira {
     float Agora() const;
 
     std::map<std::string, std::string> v;
-    bool ligada, proprias = false; std::string modo;  // proprias: os dois times vieram da carreira
+    bool ligada, proprias = false, real = false; float contraste = 1; std::string modo;  // proprias: os dois times vieram da carreira
     Match *match; Player *atleta; int vaga;
 
     int gols, assist, passes, certos, desarmes, chutes, noAlvo, perdas, seguidos;

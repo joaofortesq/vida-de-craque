@@ -2545,7 +2545,7 @@ Vector3 Humanoid::GetBestPossibleTouch(const Vector3 &desiredTouch, e_FunctionTy
 
   // apply stats
   if (functionType == e_FunctionType_ShortPass ||
-      functionType == e_FunctionType_LongPass) difficultyFactor *= (1.0f - CastPlayer()->GetStat("technical_shortpass") * 0.5f);
+      functionType == e_FunctionType_LongPass) difficultyFactor *= (1.0f - (Carreira::Get().ForcaReal() ? CastPlayer()->GetStat("technical_shortpass") * 0.75f + CastPlayer()->GetStat("mental_vision") * 0.25f : CastPlayer()->GetStat("technical_shortpass")) * 0.5f);
   if (functionType == e_FunctionType_HighPass) difficultyFactor *= (1.0f - CastPlayer()->GetStat("technical_highpass")  * 0.5f);
   if (Verbose()) printf("short pass stat: %f\n", CastPlayer()->GetStat("technical_shortpass"));
 

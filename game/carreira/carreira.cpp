@@ -44,12 +44,13 @@ bool Carreira::Atras() const { return Preso() && cameraAtras; }
 
 // ---------- Elenco ----------
 bool Carreira::Equipes(EquipeDaCarreira *e) {
-  proprias = false; if (!ligada || Exercicio() || Txt("eq1").empty()) return false;
+  proprias = real = false; if (!ligada || Exercicio() || Txt("eq1").empty()) return false;
   for (int t = 0; t < 2; t++) {
     std::string erro = e[t].Le(Txt(t ? "eq2" : "eq1")); e[t].arquivo = Txt(t ? "arq2" : "arq1"); if (erro.empty() && e[t].arquivo.empty()) erro = "sem folha de uniforme";
     if (erro.empty() && !t) { const int v = (int)Num("vg", -1); if (v < 0 || v > 10 || e[0].j[v].codigo != "eu") erro = "vaga do atleta"; }
     if (!erro.empty()) { Log(e_Warning, "Carreira", "Equipes", std::string(t ? "adversario" : "nosso time") + " recusado (" + erro + "): seguem os times do banco"); return false; }
   }
+  real = Txt("forca") == "real"; contraste = clamp(Num("contraste", 1.8f), 1.0f, 4.0f); if (real) { e[0].Estilo(Txt("est1")); e[1].Estilo(Txt("est2")); }
   return proprias = true;
 }
 void Carreira::Prepara(TeamData *nosso, TeamData *deles) {
