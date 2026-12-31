@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <sstream>
 
 #include "../data/teamdata.hpp"
 #include "../data/playerdata.hpp"
@@ -53,7 +54,12 @@ void Carreira::Prepara(TeamData *nosso, TeamData *deles) {
   for (int t = 0; t < 2; t++) { // cada clube com a sua gente: o goleiro fica com o primeiro nome da lista, o resto segue a ordem do elenco
     TeamData *d = t ? deles : nosso; const std::string n = Txt(t ? "time2" : "time1"); int k = 1, gol = -1;
     for (int i = 0; i < playerNum && gol < 0; i++) if (d->GetFormationEntry(i).role == e_PlayerRole_GK) gol = i;
-    for (int i = 0; i < (int)d->GetPlayerNum(); i++) d->GetPlayerData(i)->Batiza(elencos::Nome(d->GetDatabaseID(), n, i == gol ? 0 : k++));
+    std::vector<std::string> gente; { std::istringstream q(Txt(t ? "nomes2" : "nomes1")); std::string x; while (std::getline(q, x, ',')) if (!x.empty()) gente.push_back(x); }  // clube de fora do banco: a carreira manda os nomes
+    for (int i = 0; i < (int)d->GetPlayerNum(); i++) { const int vez = i == gol ? 0 : k++; d->GetPlayerData(i)->Batiza(gente.empty() ? std::string(elencos::Nome(d->GetDatabaseID(), n, vez)) : gente[vez % gente.size()]); }
+    const std::string uni = Txt(t ? "uni2" : "uni1"); if (uni.size() > 30) { // e o uniforme, por cima dos dois do time emprestado
+      CorpoAtleta::PoeCores(d->GetKitBase() + "_kit_01.png", uni); CorpoAtleta::PoeCores(d->GetKitBase() + "_kit_02.png", uni);
+      auto cor = [&](int p) { unsigned int c = std::strtoul(uni.substr(p, 6).c_str(), 0, 16); return Vector3((c >> 16) & 255, (c >> 8) & 255, c & 255); }; d->Veste(cor(1), cor(9), "databases/default/clubes/neutro_logo.png");
+    }
   }
   std::string pos = Txt("vaga", Txt("pos", "CA"));
   static const struct { const char *p; e_PlayerRole r[4]; } P[] = {

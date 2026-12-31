@@ -29,6 +29,24 @@ for k in range(0,w,16): d.line((x+k,y+h,x+k+60,y),fill='#143256',width=5)
 texto(x,y,w,h,'VAMOS JOGAR','#ffffff',.5); R['telao']=(x/W,y/W,w/W,h/W)
 placa('bar',256,928,256,48,'BAR DA VILA','#d0402f','#ffffff'); placa('vest',256,976,256,48,'VESTIÁRIO','#f4f4f0','#15161c'); placa('entra',512,928,256,48,'ENTRADA','#1746b5','#ffffff'); placa('setor',512,976,256,48,'ARQUIBANCADA','#ffc928','#15161c'); d.rectangle((768,928,1023,1023),fill='#ffffff'); R['branco']=(800/W,960/W,16/W,16/W)
 im.save(D+'placas.png',optimize=True)
+# Jogos fora da regiao do Pinhal: a mesma folha, nos mesmos lugares, com anuncios e faixas de cada pais e sem nome de estadio
+LA={'br':([('REFRI TUBAÍNA ARAÇÁ','#e8742c','#ffffff','#7a1f2b'),('BANCO DO VALE','#0f5a43','#ffffff','#ffc928'),('TINTAS ARCO','#f4f4f0','#1746b5','#d0402f'),('CAFÉ PORTO MARLIM','#3a2316','#f4e7c8','#c98d62'),('VIAÇÃO SERRA AZUL','#1b3f78','#ffffff','#e8742c'),('BISCOITO JANGADA','#ffc928','#7a1f2b','#d0402f'),('TELHAS IPÊ','#7a2e14','#f4e7c8','#ffc928'),('PLACAR NACIONAL','#15161c','#ffffff','#d0402f')],'ESTÁDIO','CAMPEONATO NACIONAL',['A TORCIDA É O 12º','ATÉ O ÚLTIMO MINUTO','JUNTOS EM TODO LUGAR','CANTA QUE ELES CORREM'],('BAR','VESTIÁRIO','ENTRADA','ARQUIBANCADA'),'VAMOS JOGAR'),
+'es':([('ACEITES EL OLIVAR ALTO','#5b6b2a','#f4e7c8','#ffc928'),('BANCO DE RIBERA','#16264f','#ffffff','#d9a93a'),('CAFÉ LA PLAZUELA','#3a2316','#f4e7c8','#c98d62'),('AZULEJOS HORNO VIEJO','#2456b8','#ffffff','#f4f4f0'),('AUTOBUSES MESETA','#d0402f','#ffffff','#ffc928'),('REFRESCOS CALA','#22b3b0','#ffffff','#f2745f'),('SEGUROS EL FARO','#f4f4f0','#16264f','#d0402f'),('DIARIO DEL BALÓN','#15161c','#ffffff','#e8742c')],'ESTADIO','LIGA ESPAÑOLA',['HASTA EL FINAL','SIEMPRE CONTIGO','ORGULLO DE BARRIO','JUGAMOS TODOS'],('BAR','VESTUARIO','ENTRADA','GRADA'),'A JUGAR'),
+'en':([('MILLSTONE BREWERY TEA','#5f3b22','#f4e7c8','#c98d62'),('QUAY & SONS TOOLS','#16264f','#ffffff','#e8742c'),('RAINFORD UMBRELLAS','#15161c','#ffffff','#6fb7e8'),('PIER CHIPS','#ffc928','#15161c','#d0402f'),('NORTHGATE BUILDING SOC.','#0f5a43','#ffffff','#ffc928'),('LOOM LANE KNITWEAR','#6a2a7a','#f1e6cf','#f4f4f0'),('THE TOUCHLINE','#ffffff','#15161c','#d0402f'),('CANAL SIDE COACHES','#1b6f8f','#ffffff','#ffc928')],'THE GROUND','ENGLISH LEAGUE',['SING FOR THE LADS','HOME AND AWAY','TOGETHER ALWAYS','PRIDE OF THE TOWN'],('TEA BAR','DRESSING ROOM','ENTRANCE','STAND'),'KICK OFF')}
+certo=dict(R)
+for pais,(ads,est,liga,fx,pl,tel) in LA.items():
+    im=Image.new('RGB',(W,W),(20,30,50)); d=ImageDraw.Draw(im)
+    for i in range(16): t,a,b,c=ads[(i+i//8)%8]; placa(f'ad{i}',i%2*512,i//2*64,512,64,t,a,b,c)
+    placa('municipal',0,512,1024,96,est,'#f4f4f0','#23252e'); placa('arena',0,608,1024,96,liga,'#10243a','#ffffff'); placa('vila',0,704,512,96,est,'#f4f4f0','#23252e'); placa('ct',512,704,512,96,{'br':'CENTRO DE TREINAMENTO','es':'CIUDAD DEPORTIVA','en':'TRAINING GROUND'}[pais],'#23252e','#ffffff')
+    for i,(t,a,b) in enumerate(zip(fx,('#23252e','#f4f4f0','#d0402f','#f4f4f0'),('#ffffff','#23252e','#ffffff','#1746b5'))): placa(f'faixa{i}',i%2*512,800+i//2*64,512,64,t,a,b,None,.7)
+    x,y,w,h=0,928,256,96; d.rectangle((x,y,x+w-1,y+h-1),fill='#0b1a30')
+    for k in range(0,w,16): d.line((x+k,y+h,x+k+60,y),fill='#143256',width=5)
+    texto(x,y,w,h,tel,'#ffffff',.5)
+    placa('bar',256,928,256,48,pl[0],'#d0402f','#ffffff'); placa('vest',256,976,256,48,pl[1],'#f4f4f0','#15161c'); placa('entra',512,928,256,48,pl[2],'#1746b5','#ffffff'); placa('setor',512,976,256,48,pl[3],'#ffc928','#15161c'); d.rectangle((768,928,1023,1023),fill='#ffffff')
+    im.save(D+f'placas_{pais}.png',optimize=True)
+assert all(R[k]==certo[k] for k in certo) # os mesmos lugares na folha
+# escudo neutro, para clube que ainda nao tem o dele
+e=Image.new('RGBA',(256,256),(0,0,0,0)); q=ImageDraw.Draw(e); pt=lambda k:[(128+x*k,128+y*k) for x,y in ((-92,-100),(92,-100),(92,10),(60,70),(0,112),(-60,70),(-92,10))]; q.polygon(pt(1),fill='#23252e'); q.polygon(pt(.9),fill='#f4f1e6'); q.polygon(pt(.8),fill='#8a8f98'); q.ellipse((88,78,168,158),fill='#f4f1e6',outline='#23252e',width=6); e.resize((128,128),Image.LANCZOS).save('platform/android/app/src/main/assets/databases/default/clubes/neutro_logo.png',optimize=True)
 # cadeira de plastico vista de frente, tom neutro (a cor vem do setor): 4 por azulejo
 q=Image.new('RGB',(256,64),(70,70,74)); e=ImageDraw.Draw(q)
 for i in range(4):

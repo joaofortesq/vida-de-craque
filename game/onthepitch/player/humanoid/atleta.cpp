@@ -139,6 +139,7 @@ Vector3 CorpoAtleta::CorDePele(int tom, unsigned int semente) {
 Vector3 CorpoAtleta::CorDeCabelo(const std::string &n) { return Hex(n == "blonde" ? "#d9c08a" : n == "darkblonde" ? "#8f6a3a" : n == "brown" ? "#3a2316" : n == "red" ? "#a33a24" : "#1f1814"); }
 
 std::vector<std::string> CorpoAtleta::Cores(const std::string &uniforme) { if (Tudo().cores.empty()) return std::vector<std::string>(7, "#8a8f98"); return ::Cores(uniforme); }
+void CorpoAtleta::PoeCores(const std::string &nome, const std::string &cores) { std::vector<std::string> v; std::istringstream q(cores); std::string x; while (q >> x) v.push_back(x); if (v.size() >= 7) Tudo().cores[Chave(nome)] = v; }
 Vector3 CorpoAtleta::Cor(const std::string &hex) { return Hex(hex); }
 
 // Os rostos rodam pelo elenco, para o time nao ter gemeos; dreads e black so com pele que combine
@@ -152,7 +153,7 @@ int CorpoAtleta::CabecaPara(const std::string &estilo, int tom, unsigned int vez
 }
 
 boost::intrusive_ptr < Resource<Surface> > CorpoAtleta::Uniforme(const std::string &nome) {
-  static std::map<std::string, boost::intrusive_ptr < Resource<Surface> > > feitos; const std::string ch = Chave(nome);
+  static std::map<std::string, boost::intrusive_ptr < Resource<Surface> > > feitos; std::string ch = Chave(nome); if (ch[0] != '#') for (const std::string &x : Cores(nome)) ch += x;  // o mesmo time pode vir com outra roupa
   if (feitos.count(ch)) return feitos[ch];
   boost::intrusive_ptr < Resource<Surface> > base = Imagem(std::string(PASTA) + "corpo.jpg"), molde = Imagem(std::string(PASTA) + "molde.png"), r(new Resource<Surface>("uniforme_" + ch));
   SDL_Surface *b = base->GetResource()->GetData(), *m = molde->GetResource()->GetData(); const std::vector<std::string> c = Cores(nome);

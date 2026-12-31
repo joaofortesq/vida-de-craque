@@ -1,7 +1,7 @@
 // Gerado por ferramentas/lista_arquivos.py
 #pragma once
 
-static const char* asset_version = "92d02337fb8d5862";
+static const char* asset_version = "ea8873ffbe73f779";
 
 static const char* asset_dirs[] = {
   "carreira",
@@ -194,21 +194,29 @@ static const char* asset_files[] = {
   "carreira/js/aparencia.js",
   "carreira/js/atleta.js",
   "carreira/js/caricatura.js",
+  "carreira/js/clube.js",
   "carreira/js/controle.js",
   "carreira/js/dados.js",
   "carreira/js/encaixe.js",
+  "carreira/js/espanha.js",
   "carreira/js/falas.js",
+  "carreira/js/fora.js",
   "carreira/js/historia.js",
+  "carreira/js/inglaterra.js",
+  "carreira/js/liga.js",
   "carreira/js/locais.js",
   "carreira/js/lugares.js",
   "carreira/js/mapa.js",
+  "carreira/js/nacional.js",
   "carreira/js/nucleo.js",
+  "carreira/js/olheiros.js",
   "carreira/js/ponte.js",
   "carreira/js/roupas.js",
   "carreira/js/sons.js",
   "carreira/js/tarefas.js",
   "carreira/js/temporada.js",
   "carreira/js/ui.js",
+  "carreira/js/universo.js",
   "carreira/js/vida.js",
   "carreira/mapa.webp",
   "carreira/sons/agua.ogg",
@@ -269,6 +277,7 @@ static const char* asset_files[] = {
   "databases/default/clubes/lit_kit_01.png",
   "databases/default/clubes/lit_kit_02.png",
   "databases/default/clubes/lit_logo.png",
+  "databases/default/clubes/neutro_logo.png",
   "databases/default/clubes/pin_kit_01.png",
   "databases/default/clubes/pin_kit_02.png",
   "databases/default/clubes/pin_logo.png",
@@ -1234,6 +1243,9 @@ static const char* asset_files[] = {
   "media/estadios/grande.bin",
   "media/estadios/municipal.bin",
   "media/estadios/placas.png",
+  "media/estadios/placas_br.png",
+  "media/estadios/placas_en.png",
+  "media/estadios/placas_es.png",
   "media/estadios/publico.bin",
   "media/estadios/publico.png",
   "media/estadios/publico3d.png",

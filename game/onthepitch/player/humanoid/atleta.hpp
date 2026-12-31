@@ -31,6 +31,7 @@ class CorpoAtleta {
     static Vector3 CorDePele(int tom, unsigned int semente);
     static Vector3 CorDeCabelo(const std::string &nome);
     static std::vector<std::string> Cores(const std::string &uniforme);  // cores do clube, de media/atleta/uniformes.txt
+    static void PoeCores(const std::string &nome, const std::string &cores);  // uniforme que vem no texto da partida, no formato de uniformes.txt
     static Vector3 Cor(const std::string &hex);  // "#rrggbb" para cor linear
     static int CabecaPara(const std::string &estilo, int tom, unsigned int vez);
     static boost::intrusive_ptr < Resource<Surface> > Uniforme(const std::string &nome);  // folha pintada com as cores do clube

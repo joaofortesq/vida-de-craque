@@ -83,7 +83,7 @@ bool Cenario::Carrega(boost::shared_ptr<Scene3D> cena, boost::intrusive_ptr<Node
     std::string n(f.Pega(16)); m.shininess = 0.1f; m.specular_amount = 0.05f; m.self_illumination = Vector3(0, 0, 1);
     if (n == "grade") { m.diffuseTexture = Imagem("media/estadios/grade.png"); m.self_illumination = Vector3(0, 0, 2); }
     else if (n[0] == 'x') { m.diffuseTexture = Imagem("media/cidade/" + n + ".png"); m.self_illumination = Vector3(0, 0, 2); }
-    else if (n == "placas" || n == "cadeiras") { m.diffuseTexture = Imagem("media/estadios/" + n + ".png"); m.normalTexture = Imagem("media/cidade/lison.png"); }
+    else if (n == "placas" || n == "cadeiras") { m.diffuseTexture = Imagem("media/estadios/" + (n == "placas" ? n + Carreira::Get().Placas() : n) + ".png"); m.normalTexture = Imagem("media/cidade/lison.png"); }
     else { m.diffuseTexture = Imagem("media/cidade/" + (n == "liso" ? "liso.png" : n + ".jpg")); m.normalTexture = Imagem("media/cidade/" + (n == "liso" ? "lison.png" : "n" + n.substr(1) + ".jpg")); }
   }
   const int np = f.I();

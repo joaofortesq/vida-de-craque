@@ -32,6 +32,8 @@ class TeamData {
 
     std::string GetName() { return name; }
     void Renomeia(const std::string &nome, const std::string &sigla) { name = nome; if (!sigla.empty()) shortName = sigla; }
+    void Veste(const Vector3 &c1, const Vector3 &c2, const std::string &escudo) { color1 = c1; color2 = c2; logo_url = escudo; } // clube que nao esta no banco: cores do radar e escudo neutro
+    std::string GetKitBase() const { return kit_url; }
     std::string GetShortName() { return shortName; }
     std::string GetLogoUrl() { return logo_url; }
     std::string GetKitUrl() { return kit_url; }

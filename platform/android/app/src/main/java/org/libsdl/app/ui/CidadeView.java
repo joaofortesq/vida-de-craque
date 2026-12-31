@@ -95,6 +95,7 @@ public class CidadeView extends View implements Controle.Alvo {
 
     private int barra = -1;       // tempo da tarefa em andamento, de 0 a 100
     private boolean tarefa;
+    private boolean semMapa;      // morando em outra cidade: o mapa de Nova Araca nao serve
 
     void ligar(CarreiraView c) { carreira = c; }
 
@@ -106,7 +107,7 @@ public class CidadeView extends View implements Controle.Alvo {
             if (ligado) {
                 hora = o.optString("h"); dia = o.optString("d"); dinheiro = o.optString("din"); alvoNome = o.optString("ob"); alvoQuando = o.optString("os"); tarde = o.optInt("tarde") == 1;
                 for (int i = 0; i < 4; i++) nivel[i] = o.getJSONArray("n").getInt(i);
-                lesao = o.optString("les"); acao = o.optString("acao"); dentro = o.optInt("dentro") == 1; novo = o.optInt("novo") == 1; verFps = o.optInt("fps") == 1; sentidoY = o.optInt("inv") == 1 ? -1 : 1; rota = o.optString("rota"); barra = o.optInt("tp", -1); tarefa = o.optInt("ta") == 1;
+                lesao = o.optString("les"); acao = o.optString("acao"); dentro = o.optInt("dentro") == 1; novo = o.optInt("novo") == 1; semMapa = o.optInt("semmapa") == 1; verFps = o.optInt("fps") == 1; sentidoY = o.optInt("inv") == 1 ? -1 : 1; rota = o.optString("rota"); barra = o.optInt("tp", -1); tarefa = o.optInt("ta") == 1;
                 lugares = numeros(o.optString("pts")); novidades = numeros(o.optString("nov")); destino = numeros(o.optString("alvo")); aqui = numeros(o.optString("aqui"));
             }
         } catch (org.json.JSONException ignored) {}
@@ -201,7 +202,7 @@ public class CidadeView extends View implements Controle.Alvo {
         p.setColor(novo ? Color.rgb(226, 50, 43) : AZUL);
         c.drawRect(cel.centerX() - k * 0.12f, cel.centerY() - k * 0.22f, cel.centerX() + k * 0.12f, cel.centerY() + k * 0.18f, p);
         }
-        mapinha(c, h, e);
+        if (!semMapa) mapinha(c, h, e);
         if (verFps) texto(c, Math.round(fps) + " FPS", cel.left - h * 0.02f, h * 0.075f, h * 0.034f, Color.argb(220, 255, 255, 255), Paint.Align.RIGHT);
         if (!rota.isEmpty() && !preso) texto(c, "Indo para: " + rota, w * 0.5f, h * 0.07f, h * 0.036f, CAL, Paint.Align.CENTER);
 
