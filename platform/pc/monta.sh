@@ -17,6 +17,8 @@ fi
 cmake -S "$R" -B "$B" -DCMAKE_TOOLCHAIN_FILE="$R/platform/pc/mingw.cmake" -DDEPS_PC="$D" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 > /dev/null; cmake --build "$B" -j"$(nproc)"
 pega https://github.com/electron/electron/releases/download/v$ELECTRON/electron-v$ELECTRON-win32-x64.zip electron.zip
 rm -rf "$S"; mkdir -p "$S"; unzip -qo "$T/electron.zip" -d "$S"; mv "$S/electron.exe" "$S/Vida de Craque.exe"; mv "$S/LICENSE" "$S/LICENSE.electron.txt"; rm -f "$S/resources/default_app.asar"
+# icone e nome do programa no Windows
+mkdir -p "$T/icone"; (cd "$T/icone"; [ -d node_modules/resedit ] || npm install --silent --no-audit --no-fund --prefix . resedit@2.0.3 >/dev/null); cp "$R/platform/pc/icone.mjs" "$T/icone/"; node "$T/icone/icone.mjs" "$S/Vida de Craque.exe" "$R/platform/pc/app/icone.ico"
 find "$S/locales" -type f ! -name pt-BR.pak ! -name en-US.pak -delete
 cp -r "$R/platform/pc/app" "$S/resources/app"; cp -r "$R/platform/android/app/src/main/assets" "$S/jogo"; cp "$D"/bin/*.dll "$S/jogo/"; cp "$B/gameplayfootball.exe" "$S/jogo/motor.exe"; cp "$B/gameplayfootball.exe" "$T/motor-simbolos.exe"; x86_64-w64-mingw32-strip "$S/jogo/motor.exe"
 cp "$R/LICENSE" "$S/LICENSE.txt"; cp "$R/THIRD_PARTY_NOTICES.md" "$S/"; cp "$R/platform/pc/LEIA-ME.md" "$S/LEIA-ME.txt"

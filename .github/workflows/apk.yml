@@ -40,5 +40,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # o APK que estava la fica guardado em "teste-anterior"
+          mkdir -p velho && if gh release download teste -D velho 2>/dev/null; then mv velho/*.apk vida-de-craque-anterior.apk; gh release delete teste-anterior --yes --cleanup-tag 2>/dev/null || true; gh release create teste-anterior vida-de-craque-anterior.apk --prerelease --target "$GITHUB_SHA" --title "APK anterior" --notes "Cópia do APK que estava na versão teste. Usa o mesmo nome de pacote: substitui o instalado."; fi
           gh release delete teste --yes --cleanup-tag 2>/dev/null || true
           gh release create teste vida-de-craque-teste.apk --prerelease --target "$GITHUB_SHA" --title "Teste: partida e treino" --notes "APK de teste para Android 8 ou mais novo (64 bits)."
