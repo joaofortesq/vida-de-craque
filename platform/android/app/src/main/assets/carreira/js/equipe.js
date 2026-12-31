@@ -1,7 +1,8 @@
 // A equipe que entra em campo: quem joga, em que posição, com que número e com que cara. Vai pronta para o motor, no texto da partida.
 //  - Os jogadores saem do universo (U.elenco). O motor não consulta mais o banco de oito times para montar estes jogos.
 //  - Nada aqui gasta o sorteio do jogo: o mesmo clube, com o mesmo atleta, dá sempre a mesma equipe.
-//  - "alvo" é a média dos titulares em campo. Por enquanto é a mesma que os times emprestados tinham, para a dificuldade não mudar (8D.1). A força de cada clube entra na 8D.2.
+//  - Nas ligas vale a força de verdade: cada jogador entra com os atributos dele, mais ou menos a fase do clube no ano, e o time joga do jeito cadastrado.
+//  - No Interior, "alvo" é a média dos titulares em campo, a mesma que os times do banco tinham: o começo da carreira não ficou mais difícil.
 (() => {
 const VC = window.VC, UN = VC.universo, D = VC.dados, E = VC.equipe = { VERSAO: 1 };
 // Vaga: papel no motor, posição da carreira, x (-1 defesa, 1 ataque), y (1 esquerda, -1 direita), camisa
@@ -42,13 +43,18 @@ E.monta = (q, { forma, lista, atleta } = {}) => {
 E.nomes = (q, numero, op) => { const e = E.monta(q, { ...op, forma: [1, 2, 8].includes(numero) ? '4-2-3-1' : '4-3-3' }); return [...e.titulares.map(t => t.j), ...e.banco.map(t => t.j), ...e.resto].slice(0, 22); };
 // Texto para o motor: versão ~ alvo ~ jogador ~ jogador... Cada jogador: id,nome,papel,x,y,número,altura,pele,cabelo,cor,atributos (dois dígitos cada, na ordem de D.ATR). O seu atleta vai como "eu"
 E.ORDEM = Object.keys(D.ATR);
-E.texto = (e, alvo) => [E.VERSAO, Math.round(alvo * 1000), ...[...e.titulares, ...e.banco].map((t, i) => { if (i === e.vaga) return ['eu', 'eu', t.papel, t.x, t.y, t.num, 175, 2, 'short01', 'black', '50'.repeat(E.ORDEM.length)].join(','); const c = E.cara(t.j); return [t.j.id, t.j.chama.replace(/[,~;=|]/g, ' '), t.papel, t.x, t.y, t.num, c.altura, c.pele, c.cabelo, c.cor, E.ORDEM.map(a => String(Math.max(1, Math.min(99, Math.round(t.j.atributos[a] - t.fora)))).padStart(2, '0')).join('')].join(','); })].join('~');
-// Média dos titulares de cada time do banco, medida com a conta do próprio motor. O seu clube usava sempre o 1; os rivais, um dos outros sete
-const BANCO = [0, .648, .684, .723, .709, .698, .677, .671, .703], RIVAL = .695;
-E.alvo = (nivel, lado, numero) => Math.min(.875, (numero ? BANCO[numero] : lado ? RIVAL : BANCO[1]) * Math.max(.55, Math.min(1.35, nivel / 58)));
-// Tudo o que uma partida entre dois clubes manda ao motor. "clubes": [o seu, o adversário]
+E.texto = (e, alvo, fase = 0) => [E.VERSAO, Math.round(alvo * 1000), ...[...e.titulares, ...e.banco].map((t, i) => { if (i === e.vaga) return ['eu', 'eu', t.papel, t.x, t.y, t.num, 175, 2, 'short01', 'black', '50'.repeat(E.ORDEM.length)].join(','); const c = E.cara(t.j); return [t.j.id, t.j.chama.replace(/[,~;=|]/g, ' '), t.papel, t.x, t.y, t.num, c.altura, c.pele, c.cabelo, c.cor, E.ORDEM.map(a => String(Math.max(1, Math.min(99, Math.round(t.j.atributos[a] - t.fora + fase)))).padStart(2, '0')).join('')].join(','); })].join('~');
+// Média dos titulares de cada time do banco, medida com a conta do próprio motor
+const BANCO = [0, .648, .684, .723, .709, .698, .677, .671, .703];
+E.alvo = (nivel, numero) => Math.min(.875, BANCO[numero] * Math.max(.55, Math.min(1.35, nivel / 58)));
+// Jeito de jogar: os doze ajustes que o motor já tem, na ordem de ESTILO em teamdata.cpp, saindo do texto do cadastro
+const MEDIO = [.45, .715, .43, .565, .61, .53, .61, .55, .57, .67, .68, .725], JEITO = [
+  [/posse|curt|toque|passe|chão|triangul|técnic|meias/i, { 8: .25, 9: .1, 7: -.12, 1: -.1 }], [/pressão|aperta|intens|linha alta|ritmo alto|corrida|coragem|ataca|pouco medo/i, { 4: .3, 3: .2, 9: .15 }], [/contra-ataque|transição|baixa|fechad|atrás|firme|ferro|paciên|linha de cinco|saída rápida/i, { 4: -.35, 2: -.2, 7: .25, 1: .15 }],
+  [/lados|ponta|cruzamento|laterais/i, { 11: .25, 0: -.28, 6: .1 }], [/direto|longa|vertical|chute|correria|físic|centroavante/i, { 7: .3, 8: -.25 }], [/marc|raça|garra|homem a homem/i, { 3: .3, 5: .15 }] ];
+E.estilo = c => { const v = [...MEDIO]; for (const [re, m] of JEITO) if (re.test(c.estilo)) for (const k in m) v[k] += m[k]; return v.map(x => Math.max(.05, Math.min(1, x)).toFixed(2)).join(','); };
+// Tudo o que uma partida entre dois clubes manda ao motor. "clubes": [o seu, o adversário]. "numeros": jogo do Interior. "fases": quanto cada clube está acima ou abaixo do normal neste ano
 const folha = n => UN.clube(n).antigo.arquivo; // de quem são as folhas de uniforme e escudo; as cores do clube vão por cima (8D.4 troca)
-E.partida = (clubes, { nivel, pos, numeros, emprestado }) => { const a = E.monta(clubes[0], { atleta: pos }), b = E.monta(clubes[1]); return { eu: a, eles: b, conf: { eq1: E.texto(a, E.alvo(nivel, 0, numeros && numeros[0])), eq2: E.texto(b, E.alvo(nivel, 1, numeros && numeros[1])), vg: a.vaga, arq1: folha(emprestado[0]), arq2: folha(emprestado[1]) } }; };
+E.partida = (clubes, { nivel, pos, numeros, emprestado, fases = [0, 0] }) => { const a = E.monta(clubes[0], { atleta: pos }), b = E.monta(clubes[1]); return { eu: a, eles: b, conf: { ...(numeros ? { eq1: E.texto(a, E.alvo(nivel, numeros[0])), eq2: E.texto(b, E.alvo(nivel, numeros[1])) } : { eq1: E.texto(a, 0, fases[0]), eq2: E.texto(b, 0, fases[1]), forca: 'real', est1: E.estilo(UN.clube(a.clube)), est2: E.estilo(UN.clube(b.clube)) }), vg: a.vaga, arq1: folha(emprestado[0]), arq2: folha(emprestado[1]) } }; };
 // Quem o motor diz que jogou tem de ser quem a carreira mandou
 E.confere = (p, r) => { if (!r || r.falhou) return []; if (r.equipes !== 'proprias') return ['o motor usou o time do banco']; const q = r.quem || [], e = []; [p.eu, p.eles].forEach((t, k) => t.titulares.forEach((v, i) => { const id = i === t.vaga ? 'eu' : v.j.id, veio = (q[k] || [])[i]; if (veio !== `${v.papel}:${id}`) e.push(`${t.clube}, vaga ${i}: ${veio} no lugar de ${v.papel}:${id}`); })); return e; };
 })();
