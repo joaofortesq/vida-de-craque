@@ -20,6 +20,8 @@ class Team;
 using namespace blunted;
 
 // Tudo vem do pedido da carreira (VDC_CARREIRA, "chave=valor;..."), montado em assets/carreira/js/ponte.js
+struct EquipeDaCarreira;
+
 class Carreira {
   public:
     static Carreira &Get();
@@ -36,6 +38,7 @@ class Carreira {
     bool EmCasa() const { return Num("casa", 1) > 0; }   // a maioria da arquibancada e nossa
     float Minutos() const { return Num("minutos", 4); }
 
+    bool Equipes(EquipeDaCarreira *e);                   // le as duas equipes do texto da partida. false: seguem os times do banco
     void Prepara(TeamData *nosso, TeamData *deles);      // poe o atleta no time e acerta o nivel dos outros
     void Comeca(Match *m);
     Player *Atleta() const { return atleta; }
@@ -93,7 +96,7 @@ class Carreira {
     float Agora() const;
 
     std::map<std::string, std::string> v;
-    bool ligada; std::string modo;
+    bool ligada, proprias = false; std::string modo;  // proprias: os dois times vieram da carreira
     Match *match; Player *atleta; int vaga;
 
     int gols, assist, passes, certos, desarmes, chutes, noAlvo, perdas, seguidos;

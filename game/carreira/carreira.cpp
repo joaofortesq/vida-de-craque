@@ -2,6 +2,7 @@
 
 #include "carreira.hpp"
 #include "elencos.hpp"
+#include "equipe.hpp"
 #include "../onthepitch/player/humanoid/atleta.hpp"
 
 #include <algorithm>
@@ -42,20 +43,27 @@ bool Carreira::Preso() const { return ligada && atleta && atleta->IsActive() && 
 bool Carreira::Atras() const { return Preso() && cameraAtras; }
 
 // ---------- Elenco ----------
+bool Carreira::Equipes(EquipeDaCarreira *e) {
+  proprias = false; if (!ligada || Exercicio() || Txt("eq1").empty()) return false;
+  for (int t = 0; t < 2; t++) {
+    std::string erro = e[t].Le(Txt(t ? "eq2" : "eq1")); e[t].arquivo = Txt(t ? "arq2" : "arq1"); if (erro.empty() && e[t].arquivo.empty()) erro = "sem folha de uniforme";
+    if (erro.empty() && !t) { const int v = (int)Num("vg", -1); if (v < 0 || v > 10 || e[0].j[v].codigo != "eu") erro = "vaga do atleta"; }
+    if (!erro.empty()) { Log(e_Warning, "Carreira", "Equipes", std::string(t ? "adversario" : "nosso time") + " recusado (" + erro + "): seguem os times do banco"); return false; }
+  }
+  return proprias = true;
+}
 void Carreira::Prepara(TeamData *nosso, TeamData *deles) {
   if (!ligada) return;
-  static const char *S[][3] = { // atributo do motor, os dois da carreira que valem para ele
-    { "physical_balance", "equ", "forc" }, { "physical_reaction", "cnc", "agi" }, { "physical_acceleration", "ace", "ace" }, { "physical_velocity", "vel", "vel" }, { "physical_stamina", "res", "res" }, { "physical_agility", "agi", "agi" }, { "physical_shotpower", "forc", "fin" },
-    { "technical_standingtackle", "des", "des" }, { "technical_slidingtackle", "des", "mar" }, { "technical_ballcontrol", "con", "con" }, { "technical_dribble", "dri", "dri" }, { "technical_shortpass", "pcu", "pcu" }, { "technical_highpass", "plo", "cru" }, { "technical_header", "cab", "imp" }, { "technical_shot", "fin", "fin" }, { "technical_volley", "fin", "con" },
-    { "mental_calmness", "cnc", "men" }, { "mental_workrate", "dis", "res" }, { "mental_resilience", "men", "men" }, { "mental_defensivepositioning", "mar", "pos" }, { "mental_offensivepositioning", "pos", "dec" }, { "mental_vision", "vis", "vis" } };
   // o banco traz profissionais; aqui todos descem (ou sobem) para o nivel do jogo da vez
   float nivel = clamp(Num("nivel", 45) / 58.0f, 0.55f, 1.35f);
-  for (int t = 0; t < 2; t++) { TeamData *d = t ? deles : nosso; for (unsigned int i = 0; i < d->GetPlayerNum(); i++) d->GetPlayerData(i)->Escala(nivel); }
+  if (!proprias) for (int t = 0; t < 2; t++) { TeamData *d = t ? deles : nosso; for (unsigned int i = 0; i < d->GetPlayerNum(); i++) d->GetPlayerData(i)->Escala(nivel); }
   for (int t = 0; t < 2; t++) { // cada clube com a sua gente: o goleiro fica com o primeiro nome da lista, o resto segue a ordem do elenco
     TeamData *d = t ? deles : nosso; const std::string n = Txt(t ? "time2" : "time1"); int k = 1, gol = -1;
+    if (!proprias) {
     for (int i = 0; i < playerNum && gol < 0; i++) if (d->GetFormationEntry(i).role == e_PlayerRole_GK) gol = i;
     std::vector<std::string> gente; { std::istringstream q(Txt(t ? "nomes2" : "nomes1")); std::string x; while (std::getline(q, x, ',')) if (!x.empty()) gente.push_back(x); }  // clube de fora do banco: a carreira manda os nomes
     for (int i = 0; i < (int)d->GetPlayerNum(); i++) { const int vez = i == gol ? 0 : k++; d->GetPlayerData(i)->Batiza(gente.empty() ? std::string(elencos::Nome(d->GetDatabaseID(), n, vez)) : gente[vez % gente.size()]); }
+    } else { const std::vector<std::string> c = CorpoAtleta::Cores(d->GetKitBase() + "_kit_01.png"); auto cor = [&](const std::string &h) { unsigned int x = std::strtoul(h.substr(1).c_str(), 0, 16); return Vector3((x >> 16) & 255, (x >> 8) & 255, x & 255); }; d->Veste(cor(c[0]), cor(c[1]), d->GetLogoUrl()); }
     const std::string uni = Txt(t ? "uni2" : "uni1"); if (uni.size() > 30) { // e o uniforme, por cima dos dois do time emprestado
       CorpoAtleta::PoeCores(d->GetKitBase() + "_kit_01.png", uni); CorpoAtleta::PoeCores(d->GetKitBase() + "_kit_02.png", uni);
       auto cor = [&](int p) { unsigned int c = std::strtoul(uni.substr(p, 6).c_str(), 0, 16); return Vector3((c >> 16) & 255, (c >> 8) & 255, c & 255); }; d->Veste(cor(1), cor(9), "databases/default/clubes/neutro_logo.png");
@@ -67,13 +75,14 @@ void Carreira::Prepara(TeamData *nosso, TeamData *deles) {
     { "MEI", { e_PlayerRole_AM, e_PlayerRole_CM, e_PlayerRole_DM, e_PlayerRole_CM } }, { "PON", { e_PlayerRole_RM, e_PlayerRole_LM, e_PlayerRole_AM, e_PlayerRole_CF } }, { "CA", { e_PlayerRole_CF, e_PlayerRole_AM, e_PlayerRole_RM, e_PlayerRole_CM } } };
   vaga = -1;
   for (auto &p : P) if (pos == p.p) for (int k = 0; k < 4 && vaga < 0; k++) for (int i = 0; i < playerNum && vaga < 0; i++) if (nosso->GetFormationEntry(i).role == p.r[k]) vaga = i;
+  if (proprias) vaga = (int)Num("vg", -1);
   if (vaga < 0) vaga = playerNum - 1;
   PlayerData *d = nosso->GetPlayerData(vaga);
   d->Atleta(Txt("nome", "Atleta"), clamp(Num("altura", 172) / 100.0f, 1.5f, 2.05f), (int)Num("pele", 2), Txt("cabelo", "short01"), Txt("corcabelo", "black"));
   d->SetAparencia(Txt("eu"), CorpoAtleta::Cor(Txt("tomdepele")));
   if (Txt("chuteira").size() == 7) d->SetBootStyle(Txt("chuteira"));
-  const int camisa = pos == "GOL" ? 1 : 10; d->SetNumero(camisa); if (camisa != vaga + 1 && camisa <= (int)nosso->GetPlayerNum()) nosso->GetPlayerData(camisa - 1)->SetNumero(vaga + 1);  // a 10 e sua; quem usava fica com o numero da sua vaga
-  for (auto &s : S) d->SetStat(s[0], clamp((Num(s[1], 45) * 0.65f + Num(s[2], 45) * 0.35f) / 100.0f, 0.12f, 0.98f));
+  const int camisa = pos == "GOL" ? 1 : 10; d->SetNumero(camisa); if (!proprias && camisa != vaga + 1 && camisa <= (int)nosso->GetPlayerNum()) nosso->GetPlayerData(camisa - 1)->SetNumero(vaga + 1);  // a 10 e sua; quem usava fica com o numero da sua vaga
+  for (int i = 0; i < EquipeDaCarreira::QUANTOS; i++) { const char *const *s = EquipeDaCarreira::Conversao(i); d->SetStat(s[0], clamp(EquipeDaCarreira::Mistura(Num(s[1], 45), Num(s[2], 45)), 0.12f, 0.98f)); }
   std::string a = Txt("time1"), b = Txt("time2"); if (!a.empty()) nosso->Renomeia(a, Txt("sigla1")); if (!b.empty()) deles->Renomeia(b, Txt("sigla2"));
 }
 
@@ -189,7 +198,9 @@ std::string Carreira::Resultado() {
   std::string pos = Txt("vaga", Txt("pos")); bool defesa = pos == "ZAG" || pos == "LAT" || pos == "VOL";
   float n = 6.0f + gols * 1.1f + assist * 0.8f + certos * 0.05f - (passes - certos) * 0.06f + desarmes * (defesa ? 0.18f : 0.12f) + std::max(0, noAlvo - gols) * 0.18f - perdas * 0.05f + (a > b ? 0.3f : a < b ? -0.3f : 0) - b * (defesa ? 0.18f : 0.05f) + (defesa && b == 0 ? 0.4f : 0);
   snprintf(t, sizeof(t), "{\"nota\":%.1f,\"gols\":%d,\"assist\":%d,\"defesas\":0,\"desarmes\":%d,\"passes\":[%d,%d],\"placar\":[%d,%d],\"faltas\":0,\"dribles\":0,\"chutes\":%d,\"camera\":\"%s\",\"moral\":%.0f}", clamp(n, 3.0f, 10.0f), gols, assist, desarmes, certos, passes, a, b, chutes, cameraAtras ? "atras" : "lado", moral);
-  return t;
+  std::string r(t); r.erase(r.size() - 1); r += std::string(",\"equipes\":\"") + (proprias ? "proprias" : "banco") + "\"";
+  if (proprias && match) { r += ",\"quem\":["; for (int k = 0; k < 2; k++) { TeamData *d = match->GetTeam(k)->GetTeamData(); r += k ? "],[" : "["; for (int i = 0; i < playerNum; i++) r += std::string(i ? "," : "") + "\"" + GetRoleName(d->GetFormationEntry(i).role) + ":" + d->GetPlayerData(i)->GetCodigo() + "\""; } r += "]]"; }
+  return r + "}";
 }
 
 static const char *DICAS[] = { "",

@@ -5,10 +5,13 @@
 #include "matchdata.hpp"
 
 #include "../carreira/carreira.hpp"
+#include "../carreira/equipe.hpp"
 
 MatchData::MatchData(int team1DatabaseID, int team2DatabaseID) {
-  teamData[0] = new TeamData(team1DatabaseID);
-  teamData[1] = new TeamData(team2DatabaseID);
+  EquipeDaCarreira e[2];
+  const bool proprias = Carreira::Get().Equipes(e);  // clubes da carreira, com os jogadores deles; senao, os times do banco
+  teamData[0] = proprias ? new TeamData(team1DatabaseID, e[0]) : new TeamData(team1DatabaseID);
+  teamData[1] = proprias ? new TeamData(team2DatabaseID, e[1]) : new TeamData(team2DatabaseID);
 
   Carreira::Get().Prepara(teamData[0], teamData[1]);
 

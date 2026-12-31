@@ -28,6 +28,7 @@ class TeamData {
 
   public:
     TeamData(int teamDatabaseID);
+    TeamData(int numero, const EquipeDaCarreira &e);  // equipe que a carreira mandou, sem consultar o banco
     virtual ~TeamData();
 
     std::string GetName() { return name; }
@@ -61,6 +62,8 @@ class TeamData {
     void Save();
 
   protected:
+    void Espaca();  // ninguem em cima de ninguem na formacao
+
     int databaseID;
 
     std::string name;

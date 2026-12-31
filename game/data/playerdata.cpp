@@ -19,6 +19,7 @@
 
 #include "gamedefines.hpp"
 #include "utils/xmlloader.hpp"
+#include "carreira/equipe.hpp"
 
 PlayerData::PlayerData(int playerDatabaseID) : databaseID(playerDatabaseID) {
 
@@ -114,6 +115,11 @@ PlayerData::PlayerData() {
   stats.Set("mental_defensivepositioning", 0.6);
   stats.Set("mental_offensivepositioning", 0.6);
   stats.Set("mental_vision", 0.6);
+}
+
+PlayerData::PlayerData(const JogadorDaEquipe &j, const EquipeDaCarreira &e, float fator) : databaseID((int)EquipeDaCarreira::Semente(j.codigo)), lastName(j.nome), skinColor(j.pele), hairStyle(j.cabelo), hairColor(j.cor), height(j.altura), bootStyle("classic"), numero(j.numero), codigo(j.codigo) {
+  if (j.papel != "-") roles.push_back(GetRoleFromString(j.papel));
+  for (int i = 0; i < EquipeDaCarreira::QUANTOS; i++) stats.Set(EquipeDaCarreira::Conversao(i)[0], EquipeDaCarreira::Limita(e.Valor(j, i) * fator));
 }
 
 void PlayerData::Escala(float k) {

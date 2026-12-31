@@ -12,11 +12,14 @@
 
 #include "base/properties.hpp"
 
+struct JogadorDaEquipe; struct EquipeDaCarreira;
+
 class PlayerData {
 
   public:
     PlayerData(int playerDatabaseID);
     PlayerData();
+    PlayerData(const JogadorDaEquipe &j, const EquipeDaCarreira &e, float fator);  // jogador que a carreira mandou, sem banco
     virtual ~PlayerData();
 
     std::string GetFirstName() const { return firstName; }
@@ -34,6 +37,7 @@ class PlayerData {
     std::string GetBootStyle() { return bootStyle; }
     std::string GetFaceTexture() { return faceTexture; }
     // corpo novo: numero nas costas, e no seu atleta o pacote de aparencia feito pela carreira
+    std::string GetCodigo() const { return codigo; }  // identificador no universo; vazio: veio do banco
     int GetNumero() const { return numero; }
     void SetNumero(int n) { numero = n; }
     std::string GetUniforme() const { return uniforme; }  // vazio = o do time
@@ -64,7 +68,7 @@ class PlayerData {
     std::string bootStyle;
     std::string faceTexture;
     int numero = 0;
-    std::string pacote, uniforme;
+    std::string pacote, uniforme, codigo;
     Vector3 corDePele;
 
 };

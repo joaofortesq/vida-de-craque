@@ -19,6 +19,7 @@
 
 #include "gamedefines.hpp"
 #include "utils/xmlloader.hpp"
+#include "carreira/equipe.hpp"
 
 #include <boost/algorithm/string.hpp>
 
@@ -63,6 +64,50 @@ Vector3 GetDefaultRolePosition(e_PlayerRole role) {
       return Vector3( 0.0,  0.0, 0);
       break;
 
+  }
+}
+
+// make sure players have some personal space, don't step in each other's aura ;)
+void TeamData::Espaca() {
+  float minDistanceFraction = 0.5f; // remember the range is 2 (-1 to 1)
+  unsigned int maxIterations = 10;
+  unsigned int iterations = 0;
+  bool changed = true;
+
+  while (changed && iterations < maxIterations) {
+
+    Vector3 offset[playerNum];
+
+    changed = false;
+    for (int p1 = 0; p1 < playerNum - 1; p1++) {
+      if (formation[p1].role == e_PlayerRole_GK) continue;
+
+      for (int p2 = p1 + 1; p2 < playerNum; p2++) {
+        if (formation[p2].role == e_PlayerRole_GK) continue;
+
+        Vector3 diff = (formation[p1].position - formation[p2].position);
+        //if (diff.GetLength() < 0.1f) diff = Vector3(0, 0.1, 0);
+
+        if (diff.GetLength() < minDistanceFraction) {
+          changed = true;
+
+          float distanceFactor = 1.0f - (diff.GetLength() / minDistanceFraction);
+
+          offset[p1] += diff.GetNormalized(Vector3(0, 1, 0)) * minDistanceFraction * distanceFactor * 0.5f;
+          offset[p2] -= diff.GetNormalized(Vector3(0, 1, 0)) * minDistanceFraction * distanceFactor * 0.5f;
+        }
+      }
+    }
+
+    if (changed) {
+      for (int p = 0; p < playerNum; p++) {
+        formation[p].position += offset[p];
+        formation[p].position.coords[0] = clamp(formation[p].position.coords[0], -1, 1);
+        formation[p].position.coords[1] = clamp(formation[p].position.coords[1], -1, 1);
+      }
+    }
+
+    iterations++;
   }
 }
 
@@ -134,47 +179,7 @@ TeamData::TeamData(int teamDatabaseID) : databaseID(teamDatabaseID) {
     iter++;
   }
 
-  // make sure players have some personal space, don't step in each other's aura ;)
-  float minDistanceFraction = 0.5f; // remember the range is 2 (-1 to 1)
-  unsigned int maxIterations = 10;
-  unsigned int iterations = 0;
-  bool changed = true;
-
-  while (changed && iterations < maxIterations) {
-
-    Vector3 offset[playerNum];
-
-    changed = false;
-    for (int p1 = 0; p1 < playerNum - 1; p1++) {
-      if (formation[p1].role == e_PlayerRole_GK) continue;
-
-      for (int p2 = p1 + 1; p2 < playerNum; p2++) {
-        if (formation[p2].role == e_PlayerRole_GK) continue;
-
-        Vector3 diff = (formation[p1].position - formation[p2].position);
-        //if (diff.GetLength() < 0.1f) diff = Vector3(0, 0.1, 0);
-
-        if (diff.GetLength() < minDistanceFraction) {
-          changed = true;
-
-          float distanceFactor = 1.0f - (diff.GetLength() / minDistanceFraction);
-
-          offset[p1] += diff.GetNormalized(Vector3(0, 1, 0)) * minDistanceFraction * distanceFactor * 0.5f;
-          offset[p2] -= diff.GetNormalized(Vector3(0, 1, 0)) * minDistanceFraction * distanceFactor * 0.5f;
-        }
-      }
-    }
-
-    if (changed) {
-      for (int p = 0; p < playerNum; p++) {
-        formation[p].position += offset[p];
-        formation[p].position.coords[0] = clamp(formation[p].position.coords[0], -1, 1);
-        formation[p].position.coords[1] = clamp(formation[p].position.coords[1], -1, 1);
-      }
-    }
-
-    iterations++;
-  }
+  Espaca();
 
 
   // team tactics
@@ -269,6 +274,20 @@ TeamData::TeamData(int teamDatabaseID) : databaseID(teamDatabaseID) {
 
   delete result;
 
+}
+
+// Estilo de jogo: a media dos oito times do banco. O de cada clube entra na 8D.2
+static const struct { const char *nome; float v; } ESTILO[] = { { "dribble_centermagnet", 0.45f }, { "dribble_offensiveness", 0.715f }, { "position_defense_depth_factor", 0.43f }, { "position_defense_microfocus_strength", 0.565f }, { "position_defense_midfieldfocus", 0.61f }, { "position_defense_sidefocus_strength", 0.53f }, { "position_defense_width_factor", 0.61f },
+  { "position_offense_depth_factor", 0.55f }, { "position_offense_microfocus_strength", 0.57f }, { "position_offense_midfieldfocus", 0.67f }, { "position_offense_sidefocus_strength", 0.68f }, { "position_offense_width_factor", 0.725f } };
+
+TeamData::TeamData(int numero, const EquipeDaCarreira &e) : databaseID(numero), name("Time"), shortName("TIM"), logo_url("databases/default/clubes/" + e.arquivo + "_logo.png"), kit_url("databases/default/clubes/" + e.arquivo), color1(0, 0, 0), color2(255, 255, 255) {
+  const float f = e.Fator();
+  for (size_t i = 0; i < e.j.size(); i++) {
+    if (i < (size_t)playerNum) { formation[i].role = GetRoleFromString(e.j[i].papel); formation[i].databasePosition = Vector3(e.j[i].x, e.j[i].y, 0); formation[i].position = formation[i].databasePosition * 0.6f + GetDefaultRolePosition(formation[i].role) * 0.4f; }
+    playerData.push_back(new PlayerData(e.j[i], e, f));
+  }
+  Espaca();
+  for (auto &t : ESTILO) { tactics.userProperties.Set(t.nome, t.v); tactics.factoryProperties.Set(t.nome, t.v); }
 }
 
 TeamData::~TeamData() {
