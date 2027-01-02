@@ -6,7 +6,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: apk
+  group: apk-antes
   cancel-in-progress: true
 jobs:
   apk:
@@ -28,19 +28,17 @@ jobs:
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon --stacktrace
       - name: Separar o APK
         run: |
-          cp platform/android/app/build/outputs/apk/release/app-release.apk vida-de-craque-teste.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs vida-de-craque-teste.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging vida-de-craque-teste.apk | head -5
-          ls -la vida-de-craque-teste.apk
+          cp platform/android/app/build/outputs/apk/release/app-release.apk vida-de-craque-antes.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs vida-de-craque-antes.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging vida-de-craque-antes.apk | head -5
+          ls -la vida-de-craque-antes.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: vida-de-craque-teste
-          path: vida-de-craque-teste.apk
+          name: vida-de-craque-antes
+          path: vida-de-craque-antes.apk
       - name: Publicar em Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # o APK que estava la fica guardado em "teste-anterior"
-          mkdir -p velho && if gh release download teste -D velho 2>/dev/null; then mv velho/*.apk vida-de-craque-anterior.apk; gh release delete teste-anterior --yes --cleanup-tag 2>/dev/null || true; gh release create teste-anterior vida-de-craque-anterior.apk --prerelease --target "$GITHUB_SHA" --title "APK anterior" --notes "Cópia do APK que estava na versão teste. Usa o mesmo nome de pacote: substitui o instalado."; fi
-          gh release delete teste --yes --cleanup-tag 2>/dev/null || true
-          gh release create teste vida-de-craque-teste.apk --prerelease --target "$GITHUB_SHA" --title "Teste: partida e treino" --notes "APK de teste para Android 8 ou mais novo (64 bits)."
+          gh release delete teste-23 --yes --cleanup-tag 2>/dev/null || true
+          gh release create teste-23 vida-de-craque-antes.apk --prerelease --target "$GITHUB_SHA" --title "Teste 23: antes da história" --notes "APK de comparação para Android 8 ou mais novo (64 bits). Instala ao lado do novo, com o nome Craque ANTES."
