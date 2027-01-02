@@ -43,7 +43,7 @@ F.mesa = async (l, meio) => {
 // ---------- A mudança ----------
 const distancia = (a, b) => { const x = UN.estado(a.estado), y = UN.estado(b.estado), p = UN.regiao(x.regiao).pais, q = UN.regiao(y.regiao).pais; return p !== q ? 'mundo' : a.id === b.id ? 'mesma' : x.id === y.id ? 'estado' : x.regiao === y.regiao ? 'regiao' : 'pais'; };
 const cap = t => t[0].toUpperCase() + t.slice(1);
-F.capitulo = async (t, x) => { const s = S(); s.capitulo = (s.capitulo || 1) + 1; const n = U().painel(`<p class="mini">Capítulo ${s.capitulo}</p><h1>${X(t)}</h1><p>${X(x)}</p><button class="ouro">Virar a página</button>`, 'cartaz'); await new Promise(r => { n.querySelector('.ouro').onclick = () => { VC.som.clique(); n.fim(); r(); }; }); V.diario(`Capítulo ${s.capitulo}: ${t}.`); };
+F.capitulo = async (t, x) => { const s = S(); s.capitulo = Math.max(s.capitulo || 1, s.rot ? Math.min(5, s.rot.cap) : 1) + 1; const n = U().painel(`<p class="mini">Capítulo ${s.capitulo}</p><h1>${X(t)}</h1><p>${X(x)}</p><button class="ouro">Virar a página</button>`, 'cartaz'); await new Promise(r => { n.querySelector('.ouro').onclick = () => { VC.som.clique(); n.fim(); r(); }; }); V.diario(`Capítulo ${s.capitulo}: ${t}.`); };
 const adeus = async (de, para, d) => {
   const s = S(), c = UN.clube(para), casa = de === K.CASA, longe = d === 'mundo';
   if (casa) {

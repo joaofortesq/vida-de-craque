@@ -35,7 +35,7 @@ V.temTreino = d => (S => (S.fase === 'semana' && d < S.peneira) || S.fase === 'b
 V.viraDia = () => {
   const S = VC.S, h = S.hoje, msg = [];
   if (S.fase !== 'fim') {
-    if (V.temTreino(S.dia) && !h.treinou && !h.dispensa) { V.relacao('marlene', -8); S.attrs.dis = c(S.attrs.dis - .4, 5, 99); msg.push('Você faltou ao treino. Marlene anotou.'); V.diario(`Faltou ao treino do ${VC.clube.dados().nome}.`); S.faltasTreino = (S.faltasTreino || 0) + 1; S.faltasSemana = (S.faltasSemana || 0) + 1; if (VC.roteiro) VC.roteiro.ponto(-16, 'Faltou ao treino'); }
+    if (V.temTreino(S.dia) && !h.treinou && !h.dispensa && !(S.lesao && S.lesao.hist)) { V.relacao('marlene', -8); S.attrs.dis = c(S.attrs.dis - .4, 5, 99); msg.push('Você faltou ao treino. Marlene anotou.'); V.diario(`Faltou ao treino do ${VC.clube.dados().nome}.`); S.faltasTreino = (S.faltasTreino || 0) + 1; S.faltasSemana = (S.faltasSemana || 0) + 1; if (VC.roteiro) VC.roteiro.ponto(-16, 'Faltou ao treino'); }
     if (h.jogo) S.faltasSemana = 0; if (VC.temporada && !h.jogo) msg.push(...VC.temporada.viraDia());
     if (V.util(S.dia) && !h.escola && S.at.idade < 18) { S.escola.falta++; V.relacao('mae', -5); V.relacao('pai', -5); msg.push('A escola avisou em casa que você faltou.'); }
     if (S.fase === 'semana' && S.dia === S.peneira && !S.flags['peneira' + S.tentativa]) { S.flags.perdeuHora = 1; }
@@ -53,7 +53,7 @@ V.dorme = ate => {
 };
 V.agenda = d => {
   const S = VC.S, w = (d - 1) % 7, a = [];
-  if (V.temTreino(d)) a.push({ h: w === 5 ? 540 : 480, ate: w === 5 ? 660 : 690, tol: 12, n: w === 5 ? 'Treino leve no CT' : 'Treino no CT', local: 'ct', id: 'treinou' });
+  const fisio = S.lesao && S.lesao.hist; if (fisio && d < S.dia + S.lesao.dias && w < 6) { if (d > S.dia || !S.hoje.tratou) a.push({ h: 540, ate: 1050, tol: 500, n: 'Fisioterapia na clínica', local: 'clinica', id: 'fisio' }); } else if (V.temTreino(d)) a.push({ h: w === 5 ? 540 : 480, ate: w === 5 ? 660 : 690, tol: 12, n: w === 5 ? 'Treino leve no CT' : 'Treino no CT', local: 'ct', id: 'treinou' });
   if (V.util(d) && S.at.idade < 18) a.push({ h: 810, ate: 870, n: 'Aula na escola', local: 'escola', id: 'escola' });
   if (w === 4 && !(S.temporada && S.temporada.pro)) a.push({ h: 1050, ate: 1170, n: 'Jogo no Campo da Vila', local: 'varzea', id: 'varzea' });
   if (S.flags.festaSim && d === 5) a.push({ h: 1260, ate: 1410, n: 'Festa com o Biel', local: 'praca', id: 'festa' });
@@ -83,7 +83,7 @@ V.aplicaTreino = (tipo, nota, int, local, peso = 1) => {
   return { ganhos: r, lesao: V.riscoLesao(i.g * peso * .8) };
 };
 V.riscoLesao = (g = 1) => { const S = VC.S; let p = Math.max(0, S.fadiga - 48) / 100 * .55 * g + (S.energia < 25 ? .08 : 0) + (S.lesao ? .3 : 0); if (S.itens.caneleira) p *= .7; if (VC.rnd() > p) return null; return V.machuca(); };
-V.machuca = () => { const S = VC.S; if (S.lesao) { S.lesao.dias += 3; S.lesao.grav = 2; S.stats.lesoes++; V.diario('A lesão piorou.'); return S.lesao; } const g = VC.rnd() < .72 || S.fadiga < 75 ? 1 : 2; S.lesao = { n: VC.um(g > 1 ? ['Entorse no tornozelo', 'Estiramento na coxa'] : ['Dor na panturrilha', 'Pancada no joelho', 'Contratura na coxa']), dias: g > 1 ? 6 : 3, grav: g }; S.stats.lesoes++; S.moral = c(S.moral - 8, 0, 100); V.diario('Machucou-se: ' + S.lesao.n + '.'); return S.lesao; };
+V.machuca = () => { const S = VC.S; if (S.lesao) { S.lesao.dias += 3; S.lesao.grav = 2; S.stats.lesoes++; if (!S.diario.slice(-12).some(d => d.t === 'A lesão piorou.' && S.dia - d.dia < 8)) V.diario('A lesão piorou.'); return S.lesao; } const g = VC.rnd() < .72 || S.fadiga < 75 ? 1 : 2; S.lesao = { n: VC.um(g > 1 ? ['Entorse no tornozelo', 'Estiramento na coxa'] : ['Dor na panturrilha', 'Pancada no joelho', 'Contratura na coxa']), dias: g > 1 ? 6 : 3, grav: g }; S.stats.lesoes++; S.moral = c(S.moral - 8, 0, 100); V.diario('Machucou-se: ' + S.lesao.n + '.'); return S.lesao; };
 // Atributos valendo em campo: cansaço, moral, lesão e chuteira entram na conta.
 V.emCampo = () => { const S = VC.S, a = { ...S.attrs }, f = .8 + .2 * c(S.energia / 80, 0, 1) - Math.max(0, S.fadiga - 50) * .003 + (S.moral - 60) * .0012; for (const k in a) a[k] *= f; if (S.lesao) for (const k of ['vel', 'ace', 'agi', 'res']) a[k] *= S.lesao.grav > 1 ? .68 : .82; if (S.itens.chuteira) { a.con += 4; a.fin += 3; } if (S.flags.respira) { a.fin += 3; a.cnc += 3; } return a; };
 V.guardaJogo = (r, comp) => { const s = VC.S.stats; s.jogos++; s.gols += r.gols; s.assist += r.assist; s.defesas += r.defesas; s.notas.push({ dia: VC.S.dia, comp, nota: r.nota, placar: r.placar.join(' x '), gols: r.gols, assist: r.assist }); if (!(s.recordes.nota >= r.nota)) s.recordes.nota = r.nota; for (const k of D.POS[VC.S.at.pos].chave) V.ganho(k, .14 * (r.nota / 7), 1); };
