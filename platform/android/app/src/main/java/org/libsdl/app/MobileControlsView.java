@@ -540,7 +540,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
             }
         }
         if (moral >= 0 && situacao >= 0) { // moral com o time: decide se arriscam o passe quando você está marcado
-            float x = Math.max(w * 0.035f, safeInsetLeft + 16f), y = h * 0.150f;
+            float x = Math.max(w * 0.035f, safeInsetLeft + 16f), y = h * 0.168f;
             textPaint.setTypeface(Typeface.DEFAULT_BOLD);
             textPaint.setTextAlign(Paint.Align.LEFT);
             textPaint.setTextSize(h * 0.030f);
@@ -548,7 +548,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
             if (missaoEstado >= 0) { // o que o tecnico pediu
                 String t = (missaoEstado == 1 ? "FEITO: " : missaoEstado == 2 ? "NÃO DEU: " : "MISSÃO: ") + missao;
                 textPaint.setTextSize(h * 0.034f);
-                float ym = h * 0.200f + (controleLigado ? h * 0.040f : 0), lm = textPaint.measureText(t);
+                float ym = h * 0.222f + (controleLigado ? h * 0.040f : 0), lm = textPaint.measureText(t);
                 cardPaint.setColor(missaoEstado == 1 ? Color.argb(220, 31, 138, 76) : missaoEstado == 2 ? Color.argb(220, 179, 32, 26) : Color.argb(220, 15, 42, 110));
                 c.drawRect(x - h * 0.012f, ym - h * 0.034f, x + lm + h * 0.014f, ym + h * 0.014f, cardPaint);
                 c.drawText(t, x, ym, textPaint);
@@ -3141,7 +3141,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
         canvas.drawText(goT1Shots + "   -   " + goT2Shots, w * 0.5f, h * 0.76f, subTextPaint);
 
         // CONTINUE Button
-        float btnW = Math.min(w * 0.22f, 240f);
+        float btnW = Math.max(h * 0.46f, Math.min(w * 0.22f, 240f));
         float btnH = h * 0.11f;
         float btnX = w * 0.5f - btnW * 0.5f;
         float btnY = h * 0.83f;
@@ -3172,7 +3172,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
 
         // 1. GAME OVER TOUCHES
         if (isGameOver) {
-            float btnW = Math.min(getWidth() * 0.22f, 240f);
+            float btnW = Math.max(getHeight() * 0.46f, Math.min(getWidth() * 0.22f, 240f));
             float btnH = getHeight() * 0.11f;
             float btnX = getWidth() * 0.5f - btnW * 0.5f;
             float btnY = getHeight() * 0.83f;
