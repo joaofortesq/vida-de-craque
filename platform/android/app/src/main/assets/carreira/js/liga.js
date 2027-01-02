@@ -52,7 +52,7 @@ L.entra = async simular => {
     if (cl) await f(null, `${cl.nome || 'Clássico'}. ${j.casa ? 'Desde cedo a rua do estádio não anda.' : 'O ônibus entra escoltado e ninguém fala alto.'}`); await VC.fora.tecnico(esc, j);
   }
   s.hoje.jogo = 1; const n = est(t), par = j.casa ? [t.eu, j.adv] : [j.adv, t.eu], base = N.resultadoDe(n, t.liga, j.r, ...par), meu = p => j.casa ? p : [p[1], p[0]]; let [gA, gB] = meu(base), r = null, min = 90, entra = 0; const nivel = Math.round((N.forca(t.eu) + N.forca(j.adv)) / 2);
-  if (esc === 'fora') { if (!simular) await f(null, `Você vê o jogo de terno, na tribuna. Acaba ${gA} a ${gB}.`); V.muda({ moral: gA > gB ? 1 : -3, atr: { vis: .1 } }, simular); }
+  if (esc === 'fora') { if (!simular) await VC.roteiro.tribuna(gA, gB); V.muda({ moral: gA > gB ? 1 : -3, atr: { vis: .1 } }, simular); }
   else if (simular) { r = L.simula(gA, gB, esc); min = esc === 'titular' ? 90 : 35; }
   else {
     const i = await e('marlene', `${adv.nome}: ${ESTILO(adv)}. O que você faz com isso?`, [{ t: 'O simples. Ajudo o time a ter a bola.', ef: { atr: { dec: .05 } } }, { t: 'Vou para cima. Quero decidir.', ef: { moral: 3, img: 2 } }, { t: 'Fecho o meu lado primeiro.', ef: { atr: { mar: .05 } } }]); let pA = 0, pB = 0;
