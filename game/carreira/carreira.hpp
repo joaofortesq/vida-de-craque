@@ -37,6 +37,9 @@ class Carreira {
     float Publico() const { return Num("publico", 60) / 100.0f; }  // parte dos lugares ocupados
     bool EmCasa() const { return Num("casa", 1) > 0; }   // a maioria da arquibancada e nossa
     float Minutos() const { return Num("minutos", 4); }
+    float Comeco() const { return ligada && !Exercicio() ? clamp(Num("comeca", 0), 0.0f, 88.0f) : 0; }   // minuto em que o atleta entra
+    float Saida() const { return ligada && !Exercicio() ? Num("sai", 0) : 0; }                          // minuto em que e substituido. 0: fica ate o fim
+    int Missao(int &feito, int &alvo) const;                                                             // -1 nao ha, 0 em andamento, 1 cumprida, 2 falhou
 
     bool Equipes(EquipeDaCarreira *e);                   // le as duas equipes do texto da partida. false: seguem os times do banco
     // Forca de verdade, nas ligas: ninguem perde atributo por causa da dificuldade, e a diferenca entre os jogadores pesa mais
@@ -126,7 +129,7 @@ class Carreira {
     void Ensina(); void Dica(int d, int botao, float dura = 0.7f);
     int dica = 0, botao = 0, situacao = 0; float dicaAte = 0, ensinaEm = 0; bool zonaCruzar = false; int marcaTipo[2] = { 0, 0 }; Vector3 marcaPos[2];
 
-    int feitas, total, etapa; float soma, inicio, limite, espera, fimEm, acabou; bool comecou, valendo;
+    int saidaAvisada = 0, missaoDita = 0; int feitas, total, etapa; float soma, inicio, limite, espera, fimEm, acabou; bool comecou, valendo;
     std::map<const void*, std::pair<int, Vector3> > papeis;
     std::vector<Vector3> alvos; size_t alvo;
     Player *marcado; float ladoGol;

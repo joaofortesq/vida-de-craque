@@ -480,6 +480,8 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
     private boolean podeCruzar = false;
     private int moral = -1;
     private float pedido = 100;
+    private String missao = "";
+    private int missaoEstado = -1;
     private String dica = "";
 
     private void lerCarreira() {
@@ -492,7 +494,7 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
         podeCruzar = "1".equals(exercicio[12]);
         moral = -1;
         pedido = 100;
-        try { if (exercicio.length > 13) moral = Integer.parseInt(exercicio[13]); if (exercicio.length > 14) pedido = Float.parseFloat(exercicio[14]); } catch (NumberFormatException ignored) {}
+        try { if (exercicio.length > 13) moral = Integer.parseInt(exercicio[13]); missaoEstado = exercicio.length > 16 ? Integer.parseInt(exercicio[16]) : -1; missao = missaoEstado >= 0 ? exercicio[15] : ""; if (exercicio.length > 14) pedido = Float.parseFloat(exercicio[14]); } catch (NumberFormatException ignored) {}
     }
 
     private String rotulo(ActionButton b) {
@@ -543,6 +545,15 @@ public class MobileControlsView extends View implements org.libsdl.app.ui.Contro
             textPaint.setTextAlign(Paint.Align.LEFT);
             textPaint.setTextSize(h * 0.030f);
             textPaint.setColor(Color.WHITE);
+            if (missaoEstado >= 0) { // o que o tecnico pediu
+                String t = (missaoEstado == 1 ? "FEITO: " : missaoEstado == 2 ? "NÃO DEU: " : "MISSÃO: ") + missao;
+                textPaint.setTextSize(h * 0.034f);
+                float ym = h * 0.200f + (controleLigado ? h * 0.040f : 0), lm = textPaint.measureText(t);
+                cardPaint.setColor(missaoEstado == 1 ? Color.argb(220, 31, 138, 76) : missaoEstado == 2 ? Color.argb(220, 179, 32, 26) : Color.argb(220, 15, 42, 110));
+                c.drawRect(x - h * 0.012f, ym - h * 0.034f, x + lm + h * 0.014f, ym + h * 0.014f, cardPaint);
+                c.drawText(t, x, ym, textPaint);
+                textPaint.setTextSize(h * 0.030f);
+            }
             c.drawText("MORAL COM O TIME", x, y, textPaint);
             float bx = x + textPaint.measureText("MORAL COM O TIME") + h * 0.018f, bw = h * 0.20f, bh = h * 0.016f;
             cardPaint.setColor(Color.argb(150, 10, 16, 30));

@@ -16,6 +16,7 @@ public class CidadeView extends View implements Controle.Alvo {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), t = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF cel = new RectF(), mapa = new RectF();
     private CarreiraView carreira;
+    private String capitulo = "";
     private boolean ligado, preso, novo, dentro, tarde, verFps = true;
     private String hora = "", dia = "", dinheiro = "", alvoNome = "", alvoQuando = "", lesao = "", rota = "";
     private final int[] nivel = new int[4];
@@ -105,7 +106,7 @@ public class CidadeView extends View implements Controle.Alvo {
             org.json.JSONObject o = new org.json.JSONObject(j);
             ligado = o.optInt("on") == 1;
             if (ligado) {
-                hora = o.optString("h"); dia = o.optString("d"); dinheiro = o.optString("din"); alvoNome = o.optString("ob"); alvoQuando = o.optString("os"); tarde = o.optInt("tarde") == 1;
+                hora = o.optString("h"); dia = o.optString("d"); dinheiro = o.optString("din"); alvoNome = o.optString("ob"); alvoQuando = o.optString("os"); capitulo = o.optString("cap"); tarde = o.optInt("tarde") == 1;
                 for (int i = 0; i < 4; i++) nivel[i] = o.getJSONArray("n").getInt(i);
                 lesao = o.optString("les"); acao = o.optString("acao"); dentro = o.optInt("dentro") == 1; novo = o.optInt("novo") == 1; semMapa = o.optInt("semmapa") == 1; verFps = o.optInt("fps") == 1; sentidoY = o.optInt("inv") == 1 ? -1 : 1; rota = o.optString("rota"); barra = o.optInt("tp", -1); tarefa = o.optInt("ta") == 1;
                 lugares = numeros(o.optString("pts")); novidades = numeros(o.optString("nov")); destino = numeros(o.optString("alvo")); aqui = numeros(o.optString("aqui"));
@@ -171,6 +172,13 @@ public class CidadeView extends View implements Controle.Alvo {
         t.setTextSize(h * 0.034f);
         la = Math.max(la, t.measureText(alvoQuando));
         float y2 = y + a + h * 0.012f;
+        if (!capitulo.isEmpty()) { // a meta do capitulo, sempre a vista
+            t.setTextSize(h * 0.030f);
+            la = Math.max(la, t.measureText(capitulo));
+            caixa(c, x, y2, x + la + h * 0.05f, y2 + h * 0.046f, AZUL);
+            escreve(c, capitulo, x + h * 0.022f, y2 + h * 0.033f, h * 0.030f, OURO);
+            y2 += h * 0.046f;
+        }
         caixa(c, x, y2, x + la + h * 0.05f, y2 + h * 0.098f, OURO);
         escreve(c, alvoNome, x + h * 0.022f, y2 + h * 0.044f, h * 0.040f, AZUL);
         escreve(c, alvoQuando, x + h * 0.022f, y2 + h * 0.083f, h * 0.034f, tarde ? Color.rgb(179, 32, 26) : AZUL);

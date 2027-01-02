@@ -45,7 +45,7 @@ U.uniforme = q => {
 // Os dois uniformes de um jogo: o visitante troca quando as camisas se confundem
 const junta = l => '#' + [1, 3, 5].map(i => Math.round(l.reduce((s, h) => s + parseInt(h.slice(i, i + 2), 16), 0) / l.length).toString(16).padStart(2, '0')).join('');
 U.vista = t => { const [a, b, , , d] = t.split(' '); return /^(listras|aros|metade)/.test(d) ? junta([a, b, ...(d.split('+').slice(1))]) : a; }; // a cor que se vê de longe
-U.camisas = (casa, fora) => { const a = U.uniforme(casa).casa, v = U.uniforme(fora), p = U.vista, l = [v.casa, v.fora, '#f4f1e6 #15161c #15161c #f4f1e6 liso #15161c #15161c', '#15161c #f4f1e6 #15161c #15161c liso #f4f1e6 #f4f1e6']; return [a, l.find(t => longe(p(a), p(t)) > 130) || l[1]]; };
+U.camisas = (casa, fora) => { const a = U.uniforme(casa).casa, v = U.uniforme(fora), p = U.vista, l = [v.casa, v.fora, '#f4f1e6 #15161c #15161c #f4f1e6 liso #15161c #15161c', '#15161c #f4f1e6 #15161c #15161c liso #f4f1e6 #f4f1e6']; return [a, l.find(t => longe(p(a), p(t)) > 130 && longe(a.slice(0, 7), t.slice(0, 7)) > 60) || l[1]]; };
 U.rivais = q => { const id = U.id(q); return rivais.filter(r => r.clubes.includes(id)).map(r => ({ clube: r.clubes.find(x => x !== id), nome: r.nome || null, peso: r.peso })); };
 U.informal = (a, b) => { const l = informais[a + b]; return l ? l.map(U.num) : null; }; // jogo de rua e coletivo: quem empresta o uniforme
 

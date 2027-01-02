@@ -35,7 +35,7 @@ V.temTreino = d => (S => (S.fase === 'semana' && d < S.peneira) || S.fase === 'b
 V.viraDia = () => {
   const S = VC.S, h = S.hoje, msg = [];
   if (S.fase !== 'fim') {
-    if (V.temTreino(S.dia) && !h.treinou && !h.dispensa) { V.relacao('marlene', -8); S.attrs.dis = c(S.attrs.dis - .4, 5, 99); msg.push('Você faltou ao treino. Marlene anotou.'); V.diario(`Faltou ao treino do ${VC.clube.dados().nome}.`); S.faltasTreino = (S.faltasTreino || 0) + 1; S.faltasSemana = (S.faltasSemana || 0) + 1; }
+    if (V.temTreino(S.dia) && !h.treinou && !h.dispensa) { V.relacao('marlene', -8); S.attrs.dis = c(S.attrs.dis - .4, 5, 99); msg.push('Você faltou ao treino. Marlene anotou.'); V.diario(`Faltou ao treino do ${VC.clube.dados().nome}.`); S.faltasTreino = (S.faltasTreino || 0) + 1; S.faltasSemana = (S.faltasSemana || 0) + 1; if (VC.roteiro) VC.roteiro.ponto(-16, 'Faltou ao treino'); }
     if (h.jogo) S.faltasSemana = 0; if (VC.temporada && !h.jogo) msg.push(...VC.temporada.viraDia());
     if (V.util(S.dia) && !h.escola && S.at.idade < 18) { S.escola.falta++; V.relacao('mae', -5); V.relacao('pai', -5); msg.push('A escola avisou em casa que você faltou.'); }
     if (S.fase === 'semana' && S.dia === S.peneira && !S.flags['peneira' + S.tentativa]) { S.flags.perdeuHora = 1; }
@@ -43,7 +43,7 @@ V.viraDia = () => {
     if (S.fase === 'base' && S.contrato && !S.contrato.pro && (S.dia - S.contrato.dia) % 30 === 29) { S.din += S.contrato.ajuda; msg.push('Caiu a ajuda de custo: ' + VC.reais(S.contrato.ajuda) + '.'); }
   }
   if (S.lesao) { S.lesao.dias -= h.tratou ? 1 : .7; if (S.lesao.dias <= 0) { msg.push('Você está recuperado da lesão.'); V.diario('Recuperado: ' + S.lesao.n + '.'); S.lesao = null; } }
-  S.dia++; S.hoje = {}; S.recados = msg; VC.nacional.atualiza(S); VC.olheiros.passa(S); if (VC.liga) VC.liga.vira(S);
+  S.dia++; S.hoje = {}; if (VC.roteiro && (S.dia - 1) % 7 === 0) VC.roteiro.semana(); S.recados = msg; VC.nacional.atualiza(S); VC.olheiros.passa(S); if (VC.liga) VC.liga.vira(S);
 };
 // Dormir: horas dormidas viram energia; comer mal atrapalha a recuperação.
 V.dorme = ate => {

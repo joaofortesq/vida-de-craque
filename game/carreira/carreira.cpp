@@ -90,6 +90,8 @@ void Carreira::Prepara(TeamData *nosso, TeamData *deles) {
 void Carreira::Comeca(Match *m) {
   if (!ligada) return;
   fimAvisado = false; match = m; atleta = m->GetTeam(0)->GetPlayerPorVaga(vaga);
+  saidaAvisada = missaoDita = 0;
+  if (!Exercicio()) for (int t = 0; t < 2; t++) m->GetMatchData()->SetGoalCount(t, (int)Num(t ? "placar2" : "placar1", 0));
   if (Exercicio()) { ladoGol = m->GetTeam(1)->GetSide(); total = (int)Num("total", 6); limite = Num("tempo", 45); }
 }
 
@@ -275,6 +277,15 @@ void Carreira::Gol(int time, Player *autor, bool contra) {
   else if (autor && autor == recebeu) assist++;
 }
 
+// O que o tecnico pediu. "gol": participar de um gol; "passe": acertar passes; "rouba": tomar bolas; "segura": nao sofrer gol; "vence": sair na frente
+int Carreira::Missao(int &feito, int &alvo) const {
+  const std::string m = Txt("missao"); feito = 0; alvo = std::max(1, (int)Num("missaon", 1)); if (m.empty() || !match || Exercicio()) return -1;
+  const int a = match->GetMatchData()->GetGoalCount(0), b = match->GetMatchData()->GetGoalCount(1);
+  if (m == "segura") { alvo = 0; return b > (int)Num("placar2", 0) ? 2 : fimAvisado ? 1 : 0; }
+  if (m == "vence") { alvo = 0; return fimAvisado ? a > b ? 1 : 2 : 0; }
+  feito = std::min(alvo, m == "gol" ? gols + assist : m == "passe" ? certos : desarmes); return feito >= alvo ? 1 : 0;
+}
+
 std::string Carreira::Resultado() {
   char t[512];
   if (Exercicio()) {
@@ -284,9 +295,11 @@ std::string Carreira::Resultado() {
   }
   int a = match ? match->GetMatchData()->GetGoalCount(0) : 0, b = match ? match->GetMatchData()->GetGoalCount(1) : 0;
   std::string pos = Txt("vaga", Txt("pos")); bool defesa = pos == "ZAG" || pos == "LAT" || pos == "VOL";
-  float n = 6.0f + gols * 1.1f + assist * 0.8f + certos * 0.05f - (passes - certos) * 0.06f + desarmes * (defesa ? 0.18f : 0.12f) + std::max(0, noAlvo - gols) * 0.18f - perdas * 0.05f + (a > b ? 0.3f : a < b ? -0.3f : 0) - b * (defesa ? 0.18f : 0.05f) + (defesa && b == 0 ? 0.4f : 0);
+  float n = 6.0f + gols * 1.1f + assist * 0.8f + certos * 0.05f - (passes - certos) * 0.06f + desarmes * (defesa ? 0.18f : 0.12f) + std::max(0, noAlvo - gols) * 0.18f - perdas * 0.05f + (a > b ? 0.3f : a < b ? -0.3f : 0) - std::max(0, b - (int)Num("placar2", 0)) * (defesa ? 0.18f : 0.05f) + (defesa && b == 0 ? 0.4f : 0);
   snprintf(t, sizeof(t), "{\"nota\":%.1f,\"gols\":%d,\"assist\":%d,\"defesas\":0,\"desarmes\":%d,\"passes\":[%d,%d],\"placar\":[%d,%d],\"faltas\":0,\"dribles\":0,\"chutes\":%d,\"camera\":\"%s\",\"moral\":%.0f}", clamp(n, 3.0f, 10.0f), gols, assist, desarmes, certos, passes, a, b, chutes, cameraAtras ? "atras" : "lado", moral);
-  std::string r(t); r.erase(r.size() - 1); r += std::string(",\"equipes\":\"") + (proprias ? "proprias" : "banco") + "\"";
+  std::string r(t); r.erase(r.size() - 1);
+  { int f, n2, m = Missao(f, n2); if (m >= 0) r += std::string(",\"missao\":") + (m == 1 || (m == 0 && (Txt("missao") == "segura" || (Txt("missao") == "vence" && a > b))) ? "1" : "0"); }
+  r += std::string(",\"equipes\":\"") + (proprias ? "proprias" : "banco") + "\"";
   if (proprias && match) { r += ",\"quem\":["; for (int k = 0; k < 2; k++) { TeamData *d = match->GetTeam(k)->GetTeamData(); r += k ? "],[" : "["; for (int i = 0; i < playerNum; i++) r += std::string(i ? "," : "") + "\"" + GetRoleName(d->GetFormationEntry(i).role) + ":" + d->GetPlayerData(i)->GetCodigo() + "\""; } r += "]]"; }
   return r + "}";
 }
@@ -307,7 +320,8 @@ std::string Carreira::Estado() {
   char t[420]; float seg = Exercicio() && valendo ? std::max(0.0f, limite - (Agora() - inicio)) : -1;
   int d = dica; if (d < 0 || d >= (int)(sizeof(DICAS) / sizeof(DICAS[0]))) d = 0;
   snprintf(t, sizeof(t), "%s|%d|%d|%.0f|%.1f|%d|%.1f|%d|%d|%s|%d|%d|%d|%d|%.0f", Txt("titulo", "Partida").c_str(), !alvos.empty() && modo != "circuito" && Exercicio() ? (int)alvo : feitas, !alvos.empty() && modo != "circuito" && Exercicio() ? (int)alvos.size() : total, total > 0 ? clamp(soma / total * 100, 0.0f, 100.0f) : 0, seg, acabou > 0 && Agora() > acabou ? 1 : 0, 0.0f, gols, assist, DICAS[d], botao, Preso() ? situacao : -1, zonaCruzar ? 1 : 0, Exercicio() ? -1 : (int)moral, Exercicio() ? 100.0f : clamp(1.0f - (pedidoPode - Agora()) / pedidoDura, 0.0f, 1.0f) * 100);
-  return t;
+  int f, n, m = Missao(f, n); std::string r(t); if (m < 0) return r + "||-1";
+  return r + "|" + Txt("missaot") + (n > 1 ? " (" + int_to_str(f) + " de " + int_to_str(n) + ")" : "") + "|" + int_to_str(m);
 }
 
 std::vector<float> Carreira::MarcasNaTela() {
@@ -465,6 +479,12 @@ void Carreira::Passo() {
     tinha = tem;
   }
   static const bool robo = std::getenv("VDC_ROBO") || std::getenv("VDC_HUMANO"); if (robo) g_medida.Passo(match, ultimo); static float disse = 0; if (robo && Agora() > disse) { disse = Agora() + 2; Log(e_Notice, "Carreira", "Passo", "min " + int_to_str(match->GetMatchTime_ms() / 1000) + "s fase " + int_to_str((int)match->GetMatchPhase()) + (match->IsInPlay() ? " jogando" : " parado") + (match->IsInSetPiece() ? " cobranca " : " ") + int_to_str(match->GetReferee()->GetBuffer().desiredSetPiece) + " time " + int_to_str(match->GetReferee()->GetBuffer().teamID) + " " + Estado() + " " + g_medida.Passes() + " " + g_medida.Chegadas() + " " + Resultado() + " | " + g_medida.Texto()); }  // so para teste
+  if (!Exercicio()) {
+    int f, n; if (Missao(f, n) == 1 && !missaoDita) { missaoDita = 1; match->SpamMessage("Missão cumprida!", 2600); }
+    const float min = match->GetMatchTime_ms() / 60000.0f; // substituido: o aviso vem um pouco antes, e a saida com a bola rolando no meio ou parada
+    if (Saida() > 0 && min >= Saida() && !saidaAvisada) { saidaAvisada = 1; espera = Agora() + 5; match->SpamMessage("A placa subiu: é o seu número", 4000); }
+    if (saidaAvisada == 1 && Agora() > espera && (Agora() > espera + 12 || match->IsInSetPiece() || !match->IsInPlay() || (!comBola && std::fabs(match->GetBall()->Predict(0).coords[0]) < 25))) { saidaAvisada = 2; match->GameOver(); }
+  }
   if (acabou > 0 || !Exercicio()) return;
   const float agora = Agora(); const float L = pitchHalfW;
   if (!comecou) { comecou = true; espera = agora + 0.05f; }

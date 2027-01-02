@@ -11,7 +11,8 @@ H.onde = () => {
   const s = S(), m = s.min, d = s.dia, w = (d - 1) % 7, r = [], p = (id, x, z, ang = 0, area = 'cidade') => r.push({ id, x, z, ang, area }); if (s.fase === 'fim') return r;
   if (m < 420 || m > 1110) p('mae', 402.9, 398, 1.2, 'casa'); else p('mae', 459.4, 397.35, 0, 'padaria'); if (m > 1140 || m < 390) p('pai', 402.4, 402.2, 2.6, 'casa');
   if (w < 6 && m > 440 && m < 740) p('marlene', 49.5, -9.4, -1.2);
-  if (w < 6 && m > 450 && m < 705) p('biel', 43.4, -12.6, .5); else if (m > 900 && m < 1140) p('biel', -29.6, 40.2, -2.2);
+  const gesso = s.flags.calou && s.rot && s.rot.cenas.queda && d - s.rot.cenas.queda < 90 || d - (s.flags.contou || s.flags.convenceu || -99) < 21; // machucado, o Biel não treina nem joga na praça
+  if (gesso) { if (m > 900 && m < 1140) p('biel', -12.5, 36.6, 0); } else if (w < 6 && m > 450 && m < 705) p('biel', 43.4, -12.6, .5); else if (m > 900 && m < 1140) p('biel', -29.6, 40.2, -2.2);
   if (w < 5 && m > 600 && m < 720) p('pai', 1123.6, 395.9, 0, 'rodoviaria'); if (s.fase !== 'semana' && w < 6 && m > 760 && m < 1080) p('marlene', 1239.2, 397.3, .5, 'sede'); if (s.fase !== 'semana' && w < 5 && m > 540 && m < 1110) p('helena', 1178.4, 397.2, 0, 'agencia');
   if (m > 720 && m < 1170) p('tonho', -30.4, 48.4, -1.4);
   if (d >= 2 && !tem('regisFora') && ((m > 900 && m < 1170))) p('regis', -24.5, 36.4, 2.8);
@@ -32,6 +33,7 @@ H.falar = async id => { if (VC.interiores.fig[id]) return VC.interiores.conversa
 
 const C = H.cenas = {};
 C.abertura = async () => {
+  await VC.roteiro.prologo(); await VC.principal.segunda();
   await f(null, 'Nova Araçá, segunda-feira, 6h30. No mural da padaria da sua mãe tem um papel que você leu tantas vezes que já sabe de cor: “PENEIRA. Domingo, 9h, Estádio Municipal.”');
   await f(null, 'Sete dias. Vão olheiros. Vai o Pinhal Alto, o time da cidade. Dizem que vai até alguém do Litoral Atlético, clube grande de verdade.');
   await C.mae1();
@@ -135,9 +137,10 @@ C.base1 = async () => {
 
 // ---------- Papo do dia a dia: muda conforme o que aconteceu ----------
 // Convites do dia: cada um vira uma tarefa de verdade
+const d30 = s => s.dia - (s.flags.contou || s.flags.convenceu || -99) < 21;
 const convite = async id => {
   const s = S(), h = s.hoje, T = VC.tarefas; if (s.energia < 15 || s.fase === 'fim') return false; const cp = V.proximo(), folga = cp && cp.dia === s.dia ? cp.h - s.min : 999;
-  if (id === 'biel' && !h.x1 && s.min > 900 && !s.lesao) { const i = await e('biel', 'Bora um contra um? Quem perder paga o suco.', [{ t: 'Bora!', nota: '30 min no Campo da Vila', off: folga < 35, ef: {} }, { t: 'Hoje não.', ef: {} }]); if (i) return false; h.x1 = 1; const r = await VC.principal.joga({ modo: 'duelo', campo: 'varzea', nivel: 40 + s.dia * .3, titulo: 'Um contra um com o Biel' }), g = r.nota >= 55; V.muda({ passa: 30, energia: -7, fadiga: 6, moral: g ? 5 : -1, din: g ? 0 : -6, rel: { biel: g ? 3 : 5 }, atr: { dri: .12 + r.nota / 900 } }); s.x1 = s.x1 || [0, 0]; s.x1[g ? 0 : 1]++; await f('biel', (g ? 'Tá, tá. O suco é meu. Sorte.' : 'Suco de laranja, sem gelo, por favor. Você paga.') + ` Placar geral: você ${s.x1[0]}, eu ${s.x1[1]}.`); return true; }
+  if (id === 'biel' && !h.x1 && !(s.rot && (s.rot.cenas.queda || d30(s))) && s.min > 900 && !s.lesao) { const i = await e('biel', 'Bora um contra um? Quem perder paga o suco.', [{ t: 'Bora!', nota: '30 min no Campo da Vila', off: folga < 35, ef: {} }, { t: 'Hoje não.', ef: {} }]); if (i) return false; h.x1 = 1; const r = await VC.principal.joga({ modo: 'duelo', campo: 'varzea', nivel: 40 + s.dia * .3, titulo: 'Um contra um com o Biel' }), g = r.nota >= 55; V.muda({ passa: 30, energia: -7, fadiga: 6, moral: g ? 5 : -1, din: g ? 0 : -6, rel: { biel: g ? 3 : 5 }, atr: { dri: .12 + r.nota / 900 } }); s.x1 = s.x1 || [0, 0]; s.x1[g ? 0 : 1]++; await f('biel', (g ? 'Tá, tá. O suco é meu. Sorte.' : 'Suco de laranja, sem gelo, por favor. Você paga.') + ` Placar geral: você ${s.x1[0]}, eu ${s.x1[1]}.`); return true; }
   if (id === 'mae' && s.pos.area === 'padaria' && !h.compras && s.min > 600 && s.min < 1140 && s.dia % 3 === 2) { const i = await e('mae', 'Filho, faltou coisa na cozinha. Você corre no mercado para mim?', [{ t: 'Vou agora.', nota: '40 min. Fica com o troco', off: folga < 45, ef: {} }, { t: 'Agora não dá, mãe.', ef: { rel: { mae: -1 } } }]); if (i) return false; h.compras = 1; const r = await T.compras(); if (!r) { V.muda({ passa: 20, rel: { mae: -2 } }); return true; } const bom = r.certos === 3 && !r.extra; V.muda({ passa: 40, din: bom && r.troco ? 10 : 4, energia: -3, rel: { mae: bom ? 5 : 2 }, atr: { cnc: r.troco ? .08 : 0 }, diario: 'Fez as compras da padaria.' }); await f('mae', bom ? 'Tudo certo, e ainda trouxe o troco. Fica com ele.' : r.certos < 3 ? 'Faltou coisa, filho. Mas obrigada por ir.' : 'E esse extra aqui? Você é igual ao seu pai.'); return true; }
   if (id === 'mae' && !h.marmita && s.min > 540 && s.min < 690 && s.dia % 4 === 3) { const i = await e('mae', 'O seu pai saiu sem a marmita de novo. O ônibus dele para na rodoviária até meio-dia.', [{ t: 'Eu levo para ele.', nota: '30 min, corrida', off: folga < 35, ef: {} }, { t: 'Ele compra um pastel lá.', ef: { rel: { pai: -1 } } }]); if (i) return false; h.marmita = 1; const r = await T.marmita(); if (r) { await f('pai', VC.um(['Atravessou a cidade por causa de arroz e feijão? …Obrigado, filho.', 'Marmita quente. Hoje a linha 12 vai sair cantando.'])); V.muda({ passa: 30, energia: -5, moral: 4, rel: { pai: 6, mae: 3 }, atr: { res: .1 }, diario: 'Levou a marmita do pai na rodoviária.' }); } else V.muda({ passa: 30, rel: { pai: -1 }, diario: 'Não chegou a tempo com a marmita do pai.' }); return true; }
   return false;
@@ -192,7 +195,7 @@ H.propostas = async p => {
     if (rel('mae') < 38) { const i = await e('mae', 'Sem a minha assinatura isso não vale. E, sendo sincera, essa semana você me deixou com medo.', [{ t: 'Eu prometo não largar a escola. Pode me cobrar.', ef: { rel: { mae: 12 }, flag: 'prometeuEscola', diario: 'Precisou reconquistar a mãe para ela assinar.' }, r: 'Vou cobrar por escrito, se precisar.' }, { t: 'Assina logo, mãe!', ef: { rel: { mae: -8 }, img: 6 }, r: 'Assim, não. Quando você quiser conversar, eu estou aqui.' }]); if (i === 1) continue; }
     ok = o;
   }
-  for (const q of L) K.proposta(q, q === ok ? 'aceita' : 'preterida'); s.clubes = []; K.assina({ ...ok, dia: s.dia, comissao: regis ? 30 : 0, agente: regis ? 'Régis Falcão' : helena ? 'Helena Prado' : null }, 'base'); if (regis) s.contrato.ajuda = Math.round(ok.ajuda * .7); s.fase = 'base'; s.pendente = null; VC.temporada.cria(false); const N = D.CLUBES[ok.clube].n;
+  for (const q of L) K.proposta(q, q === ok ? 'aceita' : 'preterida'); s.clubes = []; K.assina({ ...ok, dia: s.dia, comissao: regis ? 30 : 0, agente: regis ? 'Régis Falcão' : helena ? 'Helena Prado' : null }, 'base'); if (regis) s.contrato.ajuda = Math.round(ok.ajuda * .7); s.fase = 'base'; s.pendente = null; VC.roteiro.garante(s); VC.roteiro.comecaBase(p.total); VC.temporada.cria(false); const N = D.CLUBES[ok.clube].n;
   V.muda({ rep: K.e(ok.clube, 'litoral') ? 12 : 6, moral: 10, diario: `Assinou com o ${N}: ${VC.reais(s.contrato.ajuda)} por mês${regis ? ', já descontados 30% de Régis' : ''}.`, post: [N, `Bem-vindo, ${ap()}! Mais um talento na nossa base.`, 1] }); await f('mae', 'Assinei. Agora vai ser jogador. Mas antes passa em casa, que o bolo está no forno.');
   await U().capitulo(); VC.save.gravar(s);
 };

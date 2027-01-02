@@ -219,7 +219,7 @@ void Referee::Process() {
         if (buffer.endPhase == true) {
           if (match->GetMatchPhase() == e_MatchPhase_PreMatch) {
             match->SetMatchPhase(e_MatchPhase_1stHalf);
-          } else {
+          } else if (buffer.prepareTime > 0) {  // em zero, o atleta entrou no segundo tempo: nao houve intervalo
             // game over conditions
             if (match->GetMatchPhase() == e_MatchPhase_1stExtraTime) {
               if (match->GetScore(0) != match->GetScore(1) || Carreira::Get().Ligada()) {  // na carreira empate vale; mata-mata decide nos penaltis

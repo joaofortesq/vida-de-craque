@@ -363,7 +363,7 @@ Match::Match(MatchData *matchData, GameContext *context) : matchData(matchData),
   lastTouchTeamID = -1;
   lastGoalScorer = 0;
   bestPossessionTeamID = -1;
-  SetMatchPhase(e_MatchPhase_PreMatch);
+  SetMatchPhase(Carreira::Get().Comeco() >= 45 ? e_MatchPhase_2ndHalf : e_MatchPhase_PreMatch);  // quem sai do banco entra com o jogo andando
 
   gameSequenceInfo = GetScheduler()->GetTaskSequenceInfo("game");
 
@@ -930,8 +930,8 @@ void Match::ResetSituation(const Vector3 &focusPos) {
 
 void Match::SetMatchPhase(e_MatchPhase newMatchPhase) {
   matchPhase = newMatchPhase;
-  if (matchPhase == e_MatchPhase_1stHalf)           matchTime_ms = 0;
-  else if (matchPhase == e_MatchPhase_2ndHalf)      matchTime_ms = 2700000;
+  if (matchPhase == e_MatchPhase_1stHalf)           matchTime_ms = (unsigned long)(Carreira::Get().Comeco() * 60000);
+  else if (matchPhase == e_MatchPhase_2ndHalf)      matchTime_ms = (unsigned long)(std::max(45.0f, Carreira::Get().Comeco()) * 60000);
   else if (matchPhase == e_MatchPhase_1stExtraTime) matchTime_ms = 5400000;
   else if (matchPhase == e_MatchPhase_2ndExtraTime) matchTime_ms = 6300000;
   else if (matchPhase == e_MatchPhase_Penalties)    matchTime_ms = 7200000;
